@@ -2,7 +2,7 @@ import type { PhaseContent, PhaseId, Project } from '../../content/project-schem
 import type { GaugeKey } from '../../content/schema.ts';
 import type { Gauges } from '../gauges.ts';
 import type { Rng } from '../rng.ts';
-import type { TourMarker } from '../scene.ts';
+import type { SlabModel, TourMarker } from '../scene.ts';
 import type { Register, RiskDraw } from './register.ts';
 
 /**
@@ -91,9 +91,11 @@ export interface PhaseGame<S = unknown, G = unknown> {
  */
 export interface PhaseSite {
   /** Places round the building, each with a pin the player can pick. */
-  tour: TourMarker[];
+  tour?: TourMarker[];
   /** See `LotModel.droneRound`. */
-  droneRound: number;
+  droneRound?: number;
+  /** P-78: a slab with crates on top of the building. */
+  slab?: SlabModel;
 }
 
 /**

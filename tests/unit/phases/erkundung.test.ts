@@ -678,7 +678,8 @@ describe('replay and the whole project', () => {
 describe('the drone flight in the picture (P-114, P-115)', () => {
   const site = (table: Table) => {
     if (!game.site) throw new Error('the exploration has no site');
-    return game.site(table.state, table.ctx, table.register);
+    const found = game.site(table.state, table.ctx, table.register);
+    return { tour: found.tour ?? [], droneRound: found.droneRound ?? 0 };
   };
 
   it('flies to a place: examines its clue for one step and opens it, wherever the player was', () => {

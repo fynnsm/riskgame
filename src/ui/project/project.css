@@ -67,3 +67,19 @@
     max-height: 48dvh;
   }
 }
+
+/* P-78: on the slab a crate is small and lies on a field; its button stays above the field's. */
+.tour-marker[data-kind='crate'] {
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+}
+
+.tour-marker[data-kind='field'] {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 70%);
+}

@@ -656,6 +656,25 @@ export const T = {
         draft: 'Entwurf',
         rating: (probability: string, impact: string) =>
           `Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
+        strain: {
+          level: [
+            'Statik: alles im Lot.',
+            'Statik: leichte Schieflage. Etwas ist falsch eingestuft.',
+            'Statik: deutliche Schieflage. Mehreres ist falsch eingestuft.',
+            'Statik: starke Schieflage. Vieles ist falsch eingestuft.',
+          ],
+          probabilityHigh: 'Insgesamt ist die Wahrscheinlichkeit zu hoch angesetzt.',
+          probabilityLow: 'Insgesamt ist die Wahrscheinlichkeit zu tief angesetzt.',
+          impactHigh: 'Insgesamt ist die Auswirkung zu hoch angesetzt.',
+          impactLow: 'Insgesamt ist die Auswirkung zu tief angesetzt.',
+        },
+        slab: {
+          title: 'Statik-Check',
+          lead: 'Jedes Risiko ist eine Kiste auf der Geschossplatte. Die AI hat sie verteilt, und ein Teil liegt falsch: Dann neigt sich die Platte.',
+          hint: 'Tippe im Bild auf eine Kiste, um sie in die Hand zu nehmen, und auf ein Feld, um sie dorthin zu schieben. Grün vorne links ist tief, rot hinten rechts ist hoch.',
+          table: 'Platte als Tabelle',
+          strapHint: 'Tippe im Bild auf die Kisten, die du mit Gurten sicherst.',
+        },
         sort: {
           lead: 'Die AI hat deine Risiken vorsortiert und jede Einstufung begründet. Ein Teil davon ist falsch. Entscheide bei jeder Karte, wohin sie gehört.',
           decided: (n: number, total: number) => `${n} von ${total} Karten entschieden`,

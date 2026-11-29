@@ -127,6 +127,26 @@ export const TUNING = {
     bannerRange: 70,
   },
 
+  /** P-78: the slab with crates on top of the building. */
+  slab: {
+    /** Edge of one of its nine fields, the gap between two, and how thick the slab is. */
+    field: 1.5,
+    joint: 0.1,
+    thickness: 0.22,
+    /** How far it floats above the top floor, so that its tilt is seen. */
+    lift: 0.5,
+    /** The tilt at full strain, in radians, and how much it trembles per step of strain. */
+    maxTilt: 0.13,
+    tremble: 0.007,
+    crate: 0.42,
+    /** Where the crates of a field stand: three abreast in two rows at its back. */
+    crateColumns: [-0.46, 0, 0.46],
+    crateRows: [-0.48, -0.02],
+    /** The button of a field lies on the free strip at its front. */
+    fieldButton: 0.48,
+    /** What the camera shows of the scene while the slab is played on. */
+    viewSpan: 8.4,
+  },
   /** M-15: the site tour. Where each place lies on the plot, and how the drone flies. */
   tour: {
     spots: {

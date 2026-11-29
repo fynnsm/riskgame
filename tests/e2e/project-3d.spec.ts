@@ -219,17 +219,17 @@ test('runs the 3D view of the project with reduced motion and without WebGL as t
 });
 
 /** A button over a pin that nothing else covers, so a real click reaches it. */
-async function clickFreeMarker(page: Page): Promise<string> {
-  const markers = page.locator('.tour-marker');
+async function clickFreeMarker(page: Page, selector = '.tour-marker'): Promise<string> {
+  const markers = page.locator(selector);
   await expect.poll(() => markers.count()).toBeGreaterThan(0);
-  const id = await page.evaluate(() => {
-    for (const node of document.querySelectorAll<HTMLElement>('.tour-marker')) {
+  const id = await page.evaluate((query) => {
+    for (const node of document.querySelectorAll<HTMLElement>(query)) {
       const box = node.getBoundingClientRect();
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
       if (hit === node) return node.dataset.marker ?? null;
     }
     return null;
-  });
+  }, selector);
   if (!id) throw new Error('every marker is covered');
   await page.locator(`.tour-marker[data-marker="${id}"]`).click();
   return id;
@@ -295,5 +295,46 @@ test('takes the pins away when the game is over or the register is opened (P-76)
   await page.getByTestId('next').click();
   await expect(screen(page, 'situation')).toBeVisible();
   await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('plays the matrix on the slab: crates are picked up and pushed to a field (P-78, P-166)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(1));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const cards = table.run.register.entries.length;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-matrix-stage', 'sort');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  await expect(page.locator('.tour-marker[data-kind="crate"]')).toHaveCount(cards);
+  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
+  await expect(page.getByTestId('matrix-strain')).toBeVisible();
+
+  // A field takes the crate in hand: the card is decided.
+  await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'false');
+  await clickFreeMarker(page, '.tour-marker[data-kind="field"]');
+  await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'true');
+  await expect(page.getByTestId('matrix-decided')).toHaveAttribute('data-open', String(cards - 1));
+
+  // Another crate is picked up in the picture.
+  const first = await page.getByTestId('matrix-card').getAttribute('data-risk');
+  const other = page.locator(`.tour-marker[data-kind="crate"]:not([data-marker="crate:${first}"])`);
+  await other.first().dispatchEvent('click');
+  await expect(page.getByTestId('matrix-card')).not.toHaveAttribute('data-risk', first ?? '');
+
+  // The same by keyboard: the table lies folded in the card (M-04).
+  await page.getByTestId('matrix-fold').locator('summary').click();
+  await page.getByTestId('matrix-place-hoch-hoch').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('matrix-decided')).toHaveAttribute('data-open', String(cards - 2));
+
+  // After a reload the slab is there again, and once the fields are closed only crates remain.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
   await expect(screen(page, 'error')).toHaveCount(0);
 });

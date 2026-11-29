@@ -9,6 +9,7 @@ import type {
   GameStep,
   PhaseContext,
   PhaseInput,
+  PhaseSite,
   PlayStyle,
 } from '../project/phase.ts';
 import { definePhaseGame } from '../project/phase.ts';
@@ -22,6 +23,7 @@ import {
   setTopRisks,
 } from '../project/register.ts';
 import type { Rng } from '../rng.ts';
+import type { SlabCrate } from '../scene.ts';
 
 /**
  * Phase 2, «Sortierpuzzle» (P-150 ff.): every entry of the register is a card in a matrix of
@@ -415,6 +417,71 @@ function apply(
   }
 }
 
+export interface MatrixStrain {
+  /** 0 = every crate lies right, up to 3. */
+  level: number;
+  /** -1: rated too low on the whole, 1: too high, 0: balanced. */
+  probability: -1 | 0 | 1;
+  impact: -1 | 0 | 1;
+}
+
+/**
+ * P-164: how wrongly the weight lies. The level counts the steps between every card and its
+ * true field; the two signs say whether the player rates too high or too low on the whole.
+ * That is all the slab gives away: which card is wrong, it does not say.
+ */
+export function matrixStrain(state: MatrixState, project: Project): MatrixStrain {
+  let steps = 0;
+  let w = 0;
+  let a = 0;
+  for (const card of state.cards) {
+    const truth = trueCell(project, card.riskId);
+    steps += cellDistance(card.cell, truth);
+    w += levelValue(card.cell.w) - levelValue(truth.w);
+    a += levelValue(card.cell.a) - levelValue(truth.a);
+  }
+  return {
+    level: B.strain.filter((from) => steps >= from).length,
+    probability: Math.sign(w) as -1 | 0 | 1,
+    impact: Math.sign(a) as -1 | 0 | 1,
+  };
+}
+
+/** P-165: the matrix as a slab on the building: one crate per card, on the field it lies on. */
+function site(state: MatrixState, ctx: MatrixContext): PhaseSite {
+  const strain = matrixStrain(state, ctx.project);
+  const reviewed = state.stage === 'review' || state.stage === 'done';
+  const verdicts = { richtig: 'right', knapp: 'near', daneben: 'wrong' } as const;
+  const crates = state.cards.map((card): SlabCrate => {
+    let look: SlabCrate['look'] = card.decided ? 'placed' : 'open';
+    if (card.checked) look = 'checked';
+    return {
+      id: card.riskId,
+      col: levelValue(card.cell.a) - 1,
+      row: levelValue(card.cell.w) - 1,
+      look,
+      selected: state.stage === 'sort' && card.riskId === state.focus,
+      strapped: state.picks.includes(card.riskId),
+      verdict: reviewed ? verdicts[verdictOf(card, ctx.project)] : null,
+    };
+  });
+  // The slab sinks where too much weight was put: to the right for the impact, to the back
+  // for the probability, as the matrix is drawn.
+  const length = Math.hypot(strain.impact, strain.probability) || 1;
+  const reach = strain.level / B.strain.length;
+  return {
+    slab: {
+      crates,
+      tilt: {
+        x: (strain.impact / length) * reach,
+        z: (-strain.probability / length) * reach,
+      },
+      strain: strain.level,
+      movable: state.stage === 'sort',
+    },
+  };
+}
+
 /** P-157: two points for a card on its true field, one for the field next to it, one per right pick. */
 export function matrixScore(state: MatrixState, project: Project): GameScore {
   const forCards = state.cards
@@ -505,4 +572,5 @@ export const matrixGame = definePhaseGame<MatrixState, MatrixSpiel>({
   isDone: (state) => state.stage === 'done',
   score: (state, ctx) => matrixScore(state, ctx.project),
   autoplay,
+  site,
 });

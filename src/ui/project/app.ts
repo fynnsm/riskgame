@@ -478,6 +478,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
           class: 'tour-marker',
           attrs: { type: 'button', tabindex: '-1', 'data-marker': spot.siteId },
         });
+        // «kind:id» names what kind of place it is; the style sheet sizes the button by it.
+        if (spot.siteId.includes(':')) marker.dataset.kind = spot.siteId.split(':')[0] ?? '';
         marker.addEventListener('click', () => pickSpot(spot.siteId));
         markerHost.append(marker);
       }

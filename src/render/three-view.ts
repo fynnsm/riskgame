@@ -25,6 +25,7 @@ import type {
   SceneInsets,
   SceneModel,
   SceneView,
+  SlabModel,
   TourMarker,
 } from '../core/scene.ts';
 import type { MeasureMark } from '../core/events.ts';
@@ -162,6 +163,8 @@ type ChunkKind =
   | 'pin'
   /** M-15: the AI drone that flies its round over the site. */
   | 'drone'
+  /** P-78: the slab with its crates; it tilts as one and trembles under strain. */
+  | 'slab'
   /** M-28: the thing that announces an event; it leaves when the event has passed. */
   | 'threat'
   /** M-28: the sign over it; it pulses when the event strikes. */
@@ -836,6 +839,102 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     }
   }
 
+  /**
+   * P-78: a slab of three by three fields with crates. Green fields in the low corner, red
+   * in the high one, as a risk matrix is coloured. What a crate looks like follows the model
+   * alone; shape tells the states apart, not colour only.
+   */
+  function addSlab(
+    parts: TowerPart[],
+    chunks: Chunk[],
+    visual: LotVisual,
+    slab: SlabModel,
+    x: number,
+    y: number,
+    z: number,
+  ): void {
+    const S = TUNING.slab;
+    const chunk = chunks.length;
+    const home = new Vector3(x, y + S.lift, z);
+    chunks.push({
+      kind: 'slab',
+      floor: 0,
+      // `seed` carries the strain: the animation only needs to know how much it trembles.
+      seed: slab.strain,
+      home,
+      rotation: new Euler(slab.tilt.z * S.maxTilt, 0, -slab.tilt.x * S.maxTilt),
+    });
+    const add = (
+      color: number,
+      w: number,
+      h: number,
+      d: number,
+      px: number,
+      py: number,
+      pz: number,
+    ) => parts.push({ ...box(color, w, h, d, px, py, pz), chunk });
+    const pitch = S.field + S.joint;
+    const edge = pitch * 3 + S.joint;
+    add(C.ink, edge, S.thickness, edge, 0, 0, 0);
+    const top = S.thickness / 2;
+    const FIELD = [C.green, C.green, C.amber, C.amber, C.vividOrange, C.vividOrange, C.vividRed];
+    for (let col = 0; col < 3; col++) {
+      for (let row = 0; row < 3; row++) {
+        const fx = (col - 1) * pitch;
+        // Row 0, the lowest probability, lies at the front.
+        const fz = (1 - row) * pitch;
+        const weight = (col + 1) * (row + 1);
+        add(FIELD[Math.min(6, weight - 1)] ?? C.amber, S.field, 0.06, S.field, fx, top + 0.03, fz);
+        if (slab.movable) {
+          visual.pins.push({
+            siteId: `field:${col}:${row}`,
+            position: new Vector3(home.x + fx, home.y + top, home.z + fz + S.fieldButton),
+            selected: false,
+          });
+        }
+        const here = slab.crates.filter((crate) => crate.col === col && crate.row === row);
+        here.forEach((crate, i) => {
+          const perLayer = S.crateColumns.length * S.crateRows.length;
+          const slot = i % perLayer;
+          const cx = fx + (S.crateColumns[slot % S.crateColumns.length] ?? 0);
+          const cz = fz + (S.crateRows[Math.floor(slot / S.crateColumns.length)] ?? 0);
+          const lift = crate.selected ? 0.16 : 0;
+          const cy = top + 0.06 + S.crate / 2 + Math.floor(i / perLayer) * S.crate + lift;
+          const size = S.crate;
+          add(crate.look === 'open' ? C.crateLight : C.crate, size, size, size, cx, cy, cz);
+          const lid = cy + size / 2;
+          if (crate.verdict !== null) {
+            const tone = { right: C.green, near: C.amber, wrong: C.vividRed }[crate.verdict];
+            add(tone, size + 0.04, 0.06, size + 0.04, cx, lid + 0.03, cz);
+            // A bar across a wrong crate, so the verdict does not rest on colour.
+            if (crate.verdict === 'wrong') add(C.white, size + 0.06, 0.07, 0.1, cx, lid + 0.04, cz);
+          } else if (crate.look === 'open') {
+            // The sticker of the AI: an orange label with a mark.
+            add(C.vividOrange, size * 0.6, 0.04, size * 0.6, cx, lid + 0.02, cz);
+            add(C.white, 0.07, 0.05, size * 0.4, cx, lid + 0.03, cz);
+          } else if (crate.look === 'checked') {
+            add(C.green, size + 0.04, 0.1, size + 0.04, cx, cy, cz);
+            add(C.white, size * 0.5, 0.04, size * 0.5, cx, lid + 0.02, cz);
+          }
+          if (crate.strapped) {
+            add(C.ink, 0.08, size + 0.05, size + 0.05, cx, cy, cz);
+            add(C.ink, size + 0.05, size + 0.05, 0.08, cx, cy, cz);
+          }
+          if (crate.selected) {
+            // The crate in hand floats and carries a marker above it.
+            add(C.white, 0.16, 0.16, 0.16, cx, lid + 0.42, cz);
+            add(C.ink, 0.08, 0.2, 0.08, cx, lid + 0.24, cz);
+          }
+          visual.pins.push({
+            siteId: `crate:${crate.id}`,
+            position: new Vector3(home.x + cx, home.y + cy, home.z + cz),
+            selected: crate.selected,
+          });
+        });
+      }
+    }
+  }
+
   function lotKey(lot: LotModel): string {
     return `${night ? 'n' : 'd'}${JSON.stringify(lot)}`;
   }
@@ -1068,12 +1167,15 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     });
     if (roofed) {
       addRoof(parts, topChunk, building.kind);
-    } else if (lot.construction) {
+    } else if (lot.construction && !lot.slab) {
       addCrane(parts, topChunk, -1, -1, 1);
       addCrane(parts, topChunk, 1, -1, -1);
     }
 
-    if (lot.construction) {
+    // P-78: the slab takes the place of the module that would hang there.
+    if (lot.slab && !lot.collapsed) addSlab(parts, chunks, visual, lot.slab, topX, topY, topZ);
+
+    if (lot.construction && !lot.slab) {
       // The next module hangs from a cable that runs out of the picture, as on a real site.
       const hang = chunks.length;
       chunks.push({
@@ -1388,6 +1490,13 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           // G-41: the cranes swing round while the floor comes down.
           if (!visual.roofed) chunkEuler.y += Math.sin(dropProgress * Math.PI) * 0.45;
         }
+      } else if (chunk.kind === 'slab') {
+        if (collapsing) chunkScale.set(0, 0, 0);
+        else if (!reducedMotion && chunk.seed > 0) {
+          const tremble = TUNING.slab.tremble * chunk.seed;
+          chunkEuler.x += Math.sin(time * 9) * tremble;
+          chunkEuler.z += Math.cos(time * 7.3) * tremble;
+        }
       } else if (chunk.kind === 'hang') {
         if (collapsing) chunkScale.set(0, 0, 0);
         else if (!reducedMotion) {
@@ -1602,6 +1711,12 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       spanX = 13.5;
       spanY = tall * elevationCos + 10 * elevationSin + 1.5;
       targetGoal.set(position.x, tall * 0.45, position.z);
+      if (lot?.slab) {
+        // P-78: the game is on the slab, so the camera comes close to the top of the building.
+        spanX = TUNING.slab.viewSpan;
+        spanY = TUNING.slab.viewSpan * 0.8;
+        targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.slab.lift, position.z);
+      }
     }
     viewGoal.unit = Math.max(spanX / freeWidth, spanY / freeHeight);
   }

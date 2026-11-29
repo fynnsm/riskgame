@@ -11,6 +11,7 @@ import type { MatrixContext, MatrixState } from '../../../src/core/phases/matrix
 import {
   cellDistance,
   matrixGame,
+  matrixStrain,
   openCards,
   requiredPicks,
   reviewCards,
@@ -449,5 +450,97 @@ describe('matrix: content of the block «spiel» (P-160)', () => {
     expect(errors({ teamAussagen: [statement, statement] })).toEqual([
       'phase-2.json, Feld «spiel.teamAussagen[1].risiko»: für «R-03» gibt es schon eine Aussage des Teams',
     ]);
+  });
+});
+
+describe('matrix: the slab and its tilt (P-164, P-165)', () => {
+  const slabOf = (table: Table) => {
+    const slab = game.site?.(table.state, ctx, table.register).slab;
+    if (!slab) throw new Error('the matrix has no slab');
+    return slab;
+  };
+  const allTrue = (register: Register) =>
+    send(open(register), ...register.entries.map((entry) => placeTrue(entry.riskId)));
+
+  it('lies at rest once every card is on its true field', () => {
+    const table = allTrue(withApparent);
+    expect(matrixStrain(table.state, project)).toEqual({ level: 0, probability: 0, impact: 0 });
+    const slab = slabOf(table);
+    expect(slab.strain).toBe(0);
+    expect(slab.tilt.x).toBeCloseTo(0);
+    expect(slab.tilt.z).toBeCloseTo(0);
+  });
+
+  it('tilts more the more steps the cards are off, in the steps of the balance', () => {
+    const riskId = found.entries[0]?.riskId as string;
+    const truth = trueCell(project, riskId);
+    // The opposite corner is as far as a card can be off.
+    const far = {
+      w: truth.w === 'hoch' ? 'tief' : 'hoch',
+      a: truth.a === 'hoch' ? 'tief' : 'hoch',
+    };
+    const off = send(allTrue(found), { type: 'place', riskId, ...far });
+    const steps = cellDistance(far as typeof truth, truth);
+    expect(matrixStrain(off.state, project).level).toBe(
+      B.strain.filter((from) => steps >= from).length,
+    );
+    expect(matrixStrain(off.state, project).level).toBeGreaterThan(0);
+    const slab = slabOf(off);
+    expect(Math.hypot(slab.tilt.x, slab.tilt.z)).toBeCloseTo(slab.strain / B.strain.length);
+  });
+
+  it('says whether the player rates too high or too low, and sinks on that side', () => {
+    const low = found.entries.find((e) => trueCell(project, e.riskId).a !== 'hoch');
+    if (!low) throw new Error('the fixture has no risk below the highest impact');
+    const truth = trueCell(project, low.riskId);
+    const table = send(allTrue(found), {
+      type: 'place',
+      riskId: low.riskId,
+      w: truth.w,
+      a: 'hoch',
+    });
+    expect(matrixStrain(table.state, project)).toMatchObject({ probability: 0, impact: 1 });
+    expect(slabOf(table).tilt.x).toBeGreaterThan(0);
+    expect(slabOf(table).tilt.z).toBeCloseTo(0);
+  });
+
+  it('puts one crate per card on the field it lies on, and shows what was done with it', () => {
+    const first = found.entries[0]?.riskId as string;
+    const second = found.entries[1]?.riskId as string;
+    let table = open(found);
+    expect(slabOf(table).crates).toHaveLength(found.entries.length);
+    expect(slabOf(table).crates.every((c) => c.look === 'open' && c.verdict === null)).toBe(true);
+    expect(slabOf(table).movable).toBe(true);
+    expect(
+      slabOf(table)
+        .crates.filter((c) => c.selected)
+        .map((c) => c.id),
+    ).toEqual([first]);
+
+    table = send(table, { type: 'place', riskId: first, w: 'hoch', a: 'tief' });
+    table = send(table, { type: 'check', riskId: second });
+    const crates = slabOf(table).crates;
+    expect(crates.find((c) => c.id === first)).toMatchObject({ look: 'placed', col: 0, row: 2 });
+    const truth = trueCell(project, second);
+    expect(crates.find((c) => c.id === second)).toMatchObject({
+      look: 'checked',
+      col: ['tief', 'mittel', 'hoch'].indexOf(truth.a),
+      row: ['tief', 'mittel', 'hoch'].indexOf(truth.w),
+    });
+  });
+
+  it('straps the picked crates and gives the verdicts only in the review', () => {
+    let table = send(allTrue(found), { type: 'rank' }, { type: 'pickRanked' });
+    expect(slabOf(table).movable).toBe(false);
+    expect(slabOf(table).crates.filter((c) => c.strapped)).toHaveLength(requiredPicks(table.state));
+    expect(slabOf(table).crates.every((c) => c.verdict === null && !c.selected)).toBe(true);
+    table = send(table, { type: 'finish' });
+    expect(slabOf(table).crates.every((c) => c.verdict === 'right')).toBe(true);
+  });
+
+  it('has an empty slab for an empty register', () => {
+    const slab = slabOf(open(emptyRegister()));
+    expect(slab.crates).toEqual([]);
+    expect(slab.strain).toBe(0);
   });
 });

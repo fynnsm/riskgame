@@ -6,6 +6,7 @@ import { BALANCE } from '../../core/balance.ts';
 import type { Cell, MatrixCard, MatrixState } from '../../core/phases/matrix.ts';
 import {
   matrixScore,
+  matrixStrain,
   openCards,
   requiredPicks,
   reviewCards,
@@ -160,6 +161,33 @@ function ownRating(card: MatrixCard): HTMLElement | null {
   );
 }
 
+/** P-164: what the slab says about the whole matrix, in words. The same with and without picture. */
+function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
+  const strain = matrixStrain(state, ctx.project);
+  const S = M.strain;
+  const bias = [
+    strain.probability > 0 ? S.probabilityHigh : null,
+    strain.probability < 0 ? S.probabilityLow : null,
+    strain.impact > 0 ? S.impactHigh : null,
+    strain.impact < 0 ? S.impactLow : null,
+  ].filter((text) => text !== null);
+  return el(
+    'p',
+    {
+      class: `phase-matrix-strain phase-matrix-strain-${strain.level}`,
+      attrs: {
+        'data-testid': 'matrix-strain',
+        'data-level': String(strain.level),
+        'aria-live': 'polite',
+      },
+    },
+    [
+      el('strong', { text: S.level[strain.level] ?? '' }),
+      strain.level > 0 && bias.length > 0 ? ` ${bias.join(' ')}` : null,
+    ],
+  );
+}
+
 function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
   const focus = state.cards.find((card) => card.riskId === state.focus) ?? state.cards[0];
   if (!focus) throw new Error('The matrix has no card to show');
@@ -185,8 +213,9 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
 
   return screen('sort', [
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
-    heading(M.gameTitle),
-    el('p', { text: M.sort.lead }),
+    heading(ctx.picture ? M.slab.title : M.gameTitle),
+    el('p', { text: ctx.picture ? M.slab.lead : M.sort.lead }),
+    strainNote(state, ctx),
     el('p', {
       class: 'status',
       text: M.sort.decided(total - open.length, total),
@@ -213,9 +242,21 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
         ]),
       ],
     ),
-    el('h2', { text: M.sort.matrixHeading }),
-    matrixTable(state, ctx, focus, send),
-    el('p', { class: 'small muted', text: M.sort.legend }),
+    // P-166: with the slab in the picture the table is the way of the keyboard, folded away.
+    ...(ctx.picture
+      ? [
+          el('p', { class: 'small muted', text: M.slab.hint }),
+          el('details', { class: 'phase-matrix-fold', attrs: { 'data-testid': 'matrix-fold' } }, [
+            el('summary', { text: M.slab.table }),
+            matrixTable(state, ctx, focus, send),
+            el('p', { class: 'small muted', text: M.sort.legend }),
+          ]),
+        ]
+      : [
+          el('h2', { text: M.sort.matrixHeading }),
+          matrixTable(state, ctx, focus, send),
+          el('p', { class: 'small muted', text: M.sort.legend }),
+        ]),
     ownRating(focus),
     teamBlock(focus, ctx),
     el('div', { class: 'actions' }, [
@@ -283,6 +324,8 @@ function topScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
     heading(M.top.heading),
     el('p', { text: M.top.lead(required) }),
+    ctx.picture ? el('p', { class: 'small muted', text: M.slab.strapHint }) : null,
+    strainNote(state, ctx),
     el('p', {
       class: 'status',
       text: M.top.count(state.picks.length, required),
@@ -369,5 +412,33 @@ export const matrixView = definePhaseView<MatrixState, MatrixSpiel>({
     else if (state.stage === 'review') root = reviewScreen(state, ctx, sendInPlace);
     else root = sortScreen(state, ctx, sendInPlace);
     return root;
+  },
+  pick(spotId, state, _ctx, send) {
+    const [kind, first, second] = spotId.split(':');
+    if (kind === 'crate') {
+      const card = state.cards.find((c) => c.riskId === first);
+      if (!card) return;
+      if (state.stage === 'sort') send({ type: 'show', riskId: card.riskId });
+      if (state.stage === 'top') {
+        const picked = state.picks.includes(card.riskId);
+        const full = state.picks.length >= requiredPicks(state);
+        if (!card.noRisk && (picked || !full)) send({ type: 'pick', riskId: card.riskId });
+      }
+      return;
+    }
+    const focus = state.cards.find((c) => c.riskId === state.focus);
+    const a = PROBABILITIES[Number(first)];
+    const w = PROBABILITIES[Number(second)];
+    if (kind !== 'field' || state.stage !== 'sort' || !focus || focus.checked || !a || !w) return;
+    send({ type: 'place', riskId: focus.riskId, w, a });
+  },
+  spotName(spotId, _state, ctx) {
+    const [kind, first, second] = spotId.split(':');
+    if (kind === 'crate') {
+      return ctx.project.risiken.find((r) => r.id === first)?.titel ?? '';
+    }
+    const a = PROBABILITIES[Number(first)];
+    const w = PROBABILITIES[Number(second)];
+    return a && w ? M.sort.placeHereLabel(LEVELS[w], LEVELS[a]) : '';
   },
 });

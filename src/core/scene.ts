@@ -38,6 +38,36 @@ export interface SiteSlot {
   ring: 0 | 1;
 }
 
+/** One crate on the slab (P-78). */
+export interface SlabCrate {
+  id: string;
+  /** Column and row of its field, 0 to 2: the column counts from the left, the row from the front. */
+  col: number;
+  row: number;
+  /** `open`: still where the AI put it. `placed`: decided. `checked`: knocked on, its place is true. */
+  look: 'open' | 'placed' | 'checked';
+  /** The crate the player is holding. */
+  selected: boolean;
+  /** Strapped down as one of the heaviest. */
+  strapped: boolean;
+  /** Shown once the slab is inspected; null before. */
+  verdict: 'right' | 'near' | 'wrong' | null;
+}
+
+/**
+ * P-78: a slab of three by three fields on top of the building, with crates on it. Crates
+ * that lie wrongly make it tilt. The view draws it; it knows nothing about what a crate is.
+ */
+export interface SlabModel {
+  crates: SlabCrate[];
+  /** Which way the slab tilts and how far, each from -1 to 1; x to the right, z to the front. */
+  tilt: { x: number; z: number };
+  /** 0 = at rest, up to 3: how much it trembles. */
+  strain: number;
+  /** False once nothing can be moved any more; the fields then offer no button. */
+  movable: boolean;
+}
+
 /** Where a place of the tour lies on the canvas, in CSS pixels from its top left corner. */
 export interface MarkerSpot {
   siteId: string;
@@ -68,6 +98,8 @@ export interface LotModel {
    * rises. Absent in the game of five levels, where the drone flies once as the tour begins.
    */
   droneRound?: number;
+  /** P-78: the slab with crates on top of the building, while a game plays on it. */
+  slab?: SlabModel | null;
   /** M-28: the event that hangs over the site or has just been resolved; null otherwise. */
   threat: ThreatMark | null;
   /** M-28: the measures taken against events; they stay on the finished building. */
