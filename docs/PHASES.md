@@ -1,6 +1,6 @@
 # PHASES.md – Eine Spielart für eine Phase bauen
 
-Für alle, die eine der fünf Spielarten bauen (Requirements, Kapitel 14.9). Das Fundament steht: Register, Phasenablauf, Speichern, Textmodus und Platzhalter für alle fünf Phasen. Das Projekt ist unter `?projekt=1` von Anfang bis Schluss spielbar. Deine Aufgabe ist, **einen** Platzhalter durch eine echte Spielart zu ersetzen, ohne den anderen vier in die Quere zu kommen.
+Für alle, die eine der fünf Spielarten bauen (Requirements, Kapitel 14.9). Das Fundament steht: Register, Phasenablauf, Speichern, Textmodus und Platzhalter für alle fünf Phasen. Das Projekt ist das Spiel an der Adresse ohne Zusatz und von Anfang bis Schluss spielbar; die Tests der Spielarten laufen im Textmodus (`?renderer=none`). Deine Aufgabe ist, **einen** Platzhalter durch eine echte Spielart zu ersetzen, ohne den anderen vier in die Quere zu kommen.
 
 | Phase | Modul-ID | Spielart | Nummernkreis |
 |---|---|---|---|
@@ -96,14 +96,14 @@ Definiert in `src/ui/phases/view.ts`. Schreibe das Modul mit `definePhaseView<De
 - Text nur über `el(..., { text })` und `button(...)` aus `src/ui/dom.ts`, nie `innerHTML`.
 - Keine Regeln in der Darstellung. Sie liest den Zustand und sendet Eingaben mit `send({ type: ... })`.
 - Elemente, die Tests brauchen, bekommen `data-testid`.
-- 3D kommt später und ist nicht Teil deiner Aufgabe (P-02).
+- Das Bild (der Turm, P-72) gehört dem Ablauf, nicht der Spielart: Endet deine Spielart, setzt der Ablauf ihr Stockwerk nach deinen Punkten (P-70).
 
 ## Tests
 
 - Unit-Tests für jede Regel, Normalfall und Grenzfall. Hilfen in `tests/unit/project/fixtures.ts`: `makeProject()`, `makePhase(n)`, `makeContent()`, `makeFiles()`.
 - Wiedergabe: dieselben Eingaben mit demselben Seed ergeben denselben Zustand.
 - Simulation: `simulateProject(content, games, style, seed)` aus `src/core/project/simulate.ts` muss mit deiner Spielart weiter durchlaufen. Sorgfältiges Spielen besteht jede Phase im ersten Anlauf, riskantes kommt nicht ohne Wiederholung durch (P-65).
-- End-to-End unter `/?projekt=1&seed=<Zahl>` in beiden Fenstergrössen. Hilfen in `tests/e2e/support/project.ts`: `projectAfter(n)` liefert einen Spielstand nach `n` bestandenen Phasen, `openWith(page, url, progressWith(save))` legt ihn in den Browser. So musst du nicht durch die Phasen vor dir klicken.
+- End-to-End unter `/?renderer=none&seed=<Zahl>` in beiden Fenstergrössen. Hilfen in `tests/e2e/support/project.ts`: `projectAfter(n)` liefert einen Spielstand nach `n` bestandenen Phasen, `openWith(page, url, progressWith(save))` legt ihn in den Browser. So musst du nicht durch die Phasen vor dir klicken.
 - `tests/e2e/project.spec.ts` spielt das ganze Projekt und klickt in jeder Phase den Platzhalter. Ersetzt du deinen Platzhalter, passe dort **nur** den Schritt deiner Phase an (Funktion `toFirstSituation`), am besten mit einer kleinen Hilfsfunktion aus deiner eigenen Spec-Datei.
 - Abdeckung für `core` und `content` mindestens 90 % Zeilen und Verzweigungen.
 

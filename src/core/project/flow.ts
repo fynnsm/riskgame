@@ -1,11 +1,12 @@
 import type { PhaseContent, Project } from '../../content/project-schema.ts';
-import type { GaugeKey, Option, OptionId, Situation } from '../../content/schema.ts';
+import type { GaugeKey, Option, OptionId, Rating, Situation } from '../../content/schema.ts';
 import { GAUGE_KEYS, OPTION_IDS } from '../../content/schema.ts';
 import { BALANCE } from '../balance.ts';
 import { drawSituations } from '../draw.ts';
 import type { ChoiceRecord } from '../game.ts';
 import { GameError } from '../game.ts';
 import type { Gauges } from '../gauges.ts';
+import type { FloorRecord } from '../lean.ts';
 import { applyEffects, isCollapsed, lowestValue } from '../gauges.ts';
 import { createRng, shuffle } from '../rng.ts';
 import type { Stars } from '../scoring.ts';
@@ -40,6 +41,8 @@ export interface PhaseRun {
   game: unknown;
   /** Set once the game is over. */
   gameScore: GameScore | null;
+  /** P-70: the floor the game set on the tower, with the gauges of that moment; null before. */
+  gameFloor: FloorRecord | null;
   situationIds: string[];
   optionOrders: OptionId[][];
   step: number;
@@ -104,6 +107,7 @@ export function startPhase(env: PhaseEnv, start: PhaseStart): PhaseRun {
     gameSeed: Math.floor(rng() * UINT32),
     game: null,
     gameScore: null,
+    gameFloor: null,
     situationIds: drawn.map((s) => s.id),
     optionOrders,
     step: 0,
@@ -162,6 +166,37 @@ export function phaseStars(run: PhaseRun): Stars {
   return 1;
 }
 
+/** P-70: how the floor of a game looks, by the share of its points. A game without points is clean. */
+export function gameRating(score: GameScore): Rating {
+  const { goodFrom, fairFrom } = BALANCE.project.gameFloor;
+  const share = score.max === 0 ? 1 : score.points / score.max;
+  if (share >= goodFrom) return 'gut';
+  return share >= fairFrom ? 'vertretbar' : 'riskant';
+}
+
+/** Records the result of the game: its points and the floor it sets (P-70). */
+function withGameResult(run: PhaseRun, gameScore: GameScore): PhaseRun {
+  return {
+    ...run,
+    gameScore,
+    gameFloor: { gauges: run.gauges, rating: gameRating(gameScore) },
+  };
+}
+
+/**
+ * P-70: what the phase has added to the tower so far, lowest floor first: one floor for the
+ * game, one per decision. The top floor shows the gauges of now, as in a level.
+ */
+export function phaseFloors(run: PhaseRun): FloorRecord[] {
+  const floors: FloorRecord[] = [
+    ...(run.gameFloor ? [run.gameFloor] : []),
+    ...run.history.map((c) => ({ gauges: c.gaugesAfter, rating: c.rating })),
+  ];
+  const top = floors[floors.length - 1];
+  if (top) floors[floors.length - 1] = { ...top, gauges: run.gauges };
+  return floors;
+}
+
 function finalOutcome(run: PhaseRun): PhaseOutcome {
   if (isCollapsed(run.gauges)) return 'collapsed';
   const score = phaseScore(run);
@@ -205,7 +240,7 @@ function enterGame(run: PhaseRun, env: PhaseEnv, events: FlowEvent[]): StepResul
   const next: PhaseRun = { ...run, stage: 'game', theoryIndex: 0, game: state, lastDelta: null };
   const all = [...events, { event: 'phase.game.start', data: { phaseNr: run.phaseNr } }];
   if (!env.game.isDone(state)) return { run: next, events: all };
-  return afterGame({ ...next, gameScore: env.game.score(state, contextOf(env, run)) }, all);
+  return afterGame(withGameResult(next, env.game.score(state, contextOf(env, run))), all);
 }
 
 function afterLateReport(run: PhaseRun, env: PhaseEnv, events: FlowEvent[]): StepResult {
@@ -230,7 +265,7 @@ function gameInput(run: PhaseRun, env: PhaseEnv, input: PhaseInput): StepResult 
   if (isCollapsed(gauges)) return collapsed(next, events);
   if (!env.game.isDone(result.state)) return { run: next, events };
   const gameScore = env.game.score(result.state, ctx);
-  return afterGame({ ...next, gameScore }, [
+  return afterGame(withGameResult(next, gameScore), [
     ...events,
     { event: 'phase.game.finish', data: { phaseNr: run.phaseNr, ...gameScore } },
   ]);

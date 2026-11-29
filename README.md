@@ -1,6 +1,6 @@
 # Risk Tower
 
-Browser-Game und E-Learning zum Thema «Risikomanagement mit AI» (HWZ, Modul Project Management). Du baust fünf Gebäude. Jedes ist ein Projekt, und deine Entscheide verändern Budget, Zeit und Stabilität. Fällt eine Anzeige auf null, stürzt das Gebäude ein.
+Browser-Game und E-Learning zum Thema «Risikomanagement mit AI» (HWZ, Modul Project Management). Du führst ein IT-Projekt durch die fünf Schritte des Risikomanagements: Risiken identifizieren, bewerten, Massnahmen planen, überwachen und die Grenzen der AI erkennen. Dein Risikoregister begleitet dich durch alle fünf Phasen, und ein Turm zeigt, wie das Projekt steht. Deine Entscheide verändern Budget, Zeit und Stabilität. Fällt eine Anzeige auf null, stürzt der Turm ein, und die Phase beginnt neu.
 
 ## Starten
 
@@ -16,6 +16,7 @@ Danach die angezeigte Adresse im Browser öffnen. Lokal sind auch Fälle im Stat
 Nützliche Adressen:
 
 - `/?renderer=none` startet den Einfach-Modus ohne 3D.
+- `/?klassik=1` öffnet das frühere Spiel mit fünf Leveln.
 - `/?seed=123` legt die Ziehung des ersten Durchgangs fest (zum Nachstellen eines Fehlers).
 
 ## Befehle
@@ -33,7 +34,7 @@ Nützliche Adressen:
 
 ## Fälle schreiben
 
-Die Inhalte liegen in `content/levels/level-1.json` bis `level-5.json`. Wie ein Fall aussieht und wie man ihn mit einem LLM ins richtige Format bringt, steht in [docs/IMPORT.md](docs/IMPORT.md). Nach jeder Änderung `npm run validate:content` und `npm run simulate:balance` ausführen.
+Die Inhalte des Projekts liegen in `content/projekt/` (`projekt.json` und `phase-1.json` bis `phase-5.json`), die des früheren Spiels in `content/levels/`. Wie ein Fall aussieht und wie man ihn mit einem LLM ins richtige Format bringt, steht in [docs/IMPORT.md](docs/IMPORT.md). Nach jeder Änderung `npm run validate:content` und `npm run simulate:balance` ausführen.
 
 Alle Fälle in dieser Version sind Entwürfe von Claude (`autor: "CL"`, `status: "entwurf"`). Sie sind fachlich nicht geprüft und dazu da, ersetzt oder überarbeitet zu werden.
 

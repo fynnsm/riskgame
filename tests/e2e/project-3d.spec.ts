@@ -1,0 +1,218 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { TUNING } from '../../src/render/tuning.ts';
+import { openWith, STORAGE_KEY } from './support/progress.ts';
+import type { Table } from './support/project.ts';
+import {
+  carefulInput,
+  CONTENT,
+  open,
+  playPhase,
+  progressWith,
+  projectAfter,
+  send,
+  withCheckpoint,
+} from './support/project.ts';
+
+/**
+ * P-72: the tower of the project in the 3D view. The whole project is played click by click
+ * as text in `project.spec.ts`; here the states that matter for the picture are opened from
+ * a stored project, because a software renderer draws only a few frames per second.
+ */
+
+const screen = (page: Page, name: string) => page.locator(`[data-screen="${name}"]`);
+const app = (page: Page) => page.locator('#app');
+const host = (page: Page) => page.locator('.canvas-host');
+
+/** The current phase, played carefully up to its first situation. */
+function toSituation(table: Table): Table {
+  let current = table;
+  for (let guard = 0; current.run.stage !== 'situation'; guard++) {
+    if (guard > 2000) throw new Error('phase does not reach its situations');
+    current = send(
+      current,
+      current.run.stage === 'game' ? carefulInput(current) : { type: 'continue' },
+    );
+  }
+  return current;
+}
+
+async function floors(page: Page): Promise<number> {
+  return Number(await page.getByTestId('debug').getAttribute('data-floors'));
+}
+
+async function chooseRated(page: Page, phaseNr: number, rating: string): Promise<void> {
+  const id = await screen(page, 'situation').getAttribute('data-situation');
+  const situation = CONTENT.phases[phaseNr - 1]?.situationen.find((s) => s.id === id);
+  const option = situation?.optionen.find((o) => o.einstufung === rating);
+  if (!option) throw new Error(`No ${rating} option in ${id}`);
+  await page.locator('.option', { hasText: option.text }).click();
+  await expect(screen(page, 'feedback')).toBeVisible();
+}
+
+async function next(page: Page): Promise<void> {
+  await page.getByTestId('next').click();
+}
+
+test('opens the project with its tower in 3D at the plain address (P-01, P-72)', async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto('/?quality=1');
+  await expect(app(page)).toHaveAttribute('data-mode', 'project');
+  await expect(app(page)).toHaveAttribute('data-renderer', '3d');
+  await expect(host(page).locator('canvas')).toBeVisible();
+  await expect(screen(page, 'project-start')).toBeVisible();
+  // The start page is at noon, as in the game of five levels.
+  await expect(host(page)).toHaveAttribute('data-time-of-day', 'mittag');
+  await page.getByTestId('project-begin').click();
+  await expect(screen(page, 'briefing')).toBeVisible();
+  await expect(host(page)).toHaveAttribute('data-time-of-day', 'morgen');
+  await expect(page.getByTestId('hud')).toBeVisible();
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('sets a floor for the game and one per decision, and keeps them over a reload (P-70)', async ({
+  page,
+}) => {
+  test.slow();
+  const table = toSituation(open(projectAfter(1)));
+  await openWith(page, '/?debug=1&quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  await expect(screen(page, 'situation')).toBeVisible();
+  // Three floors of phase 1, and the floor the game of phase 2 has just set.
+  await expect.poll(() => floors(page)).toBe(4);
+  await expect(host(page)).toHaveAttribute('data-time-of-day', 'mittag');
+
+  await chooseRated(page, 2, 'gut');
+  await expect.poll(() => floors(page)).toBe(5);
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(screen(page, 'feedback')).toBeVisible();
+  await expect.poll(() => floors(page)).toBe(5);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('lets the tower fall with a gauge at zero and builds the phase anew (P-22, P-72)', async ({
+  page,
+}) => {
+  test.slow();
+  const frail = withCheckpoint(projectAfter(1), {
+    gauges: { budget: 60, zeit: 60, stabilitaet: 30 },
+  });
+  const table = toSituation(open(frail));
+  await openWith(page, '/?debug=1&quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  await chooseRated(page, 2, 'riskant');
+  await next(page);
+  // One risky decision takes 26 points of stability, two bring a gauge that started at 30 to zero.
+  await expect(screen(page, 'situation').or(screen(page, 'phase-result'))).toBeVisible();
+  if (await screen(page, 'situation').isVisible()) {
+    await chooseRated(page, 2, 'riskant');
+    await next(page);
+  }
+  await expect(screen(page, 'phase-result')).toBeVisible();
+  await expect(app(page)).toHaveAttribute('data-stage', 'result');
+  await expect(page.getByTestId('result-lead')).toBeVisible();
+  await expect(screen(page, 'error')).toHaveCount(0);
+
+  await next(page);
+  await expect(screen(page, 'briefing')).toBeVisible();
+  // The section of phase 1 stands again; the failed attempt left nothing.
+  await expect.poll(() => floors(page)).toBe(3);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('puts the roof on after phase 5 and closes at night, within the budget of triangles (P-72)', async ({
+  page,
+}) => {
+  test.slow();
+  const done = playPhase(open(projectAfter(4)));
+  // One input before the evaluation: the last «Weiter» is clicked in the browser.
+  const save = { ...done.save, inputs: done.save.inputs.slice(0, -1) };
+  await openWith(page, '/?debug=1&quality=1', progressWith(save));
+  await page.getByTestId('project-begin').click();
+  await expect(screen(page, 'feedback')).toBeVisible();
+  await expect(host(page)).toHaveAttribute('data-time-of-day', 'nacht');
+  await next(page);
+  await expect(screen(page, 'phase-result')).toBeVisible();
+  await expect.poll(() => floors(page)).toBe(15);
+
+  const debug = page.getByTestId('debug');
+  await expect
+    .poll(async () => Number(await debug.getAttribute('data-draw-calls')))
+    .toBeGreaterThan(0);
+  await page.waitForTimeout(1200);
+  const triangles = Number(await debug.getAttribute('data-triangles'));
+  // T-01: the tallest tower the project can build stays within the limit of step 1.
+  expect(triangles).toBeLessThanOrEqual(TUNING.budget.triangles[1]);
+
+  await next(page);
+  await expect(screen(page, 'project-final')).toBeVisible();
+  await expect(app(page)).toHaveAttribute('data-stage', 'final');
+  // G-53: evening first, night a few seconds in; generous for machines that draw slowly.
+  await expect(host(page)).toHaveAttribute('data-time-of-day', 'nacht', { timeout: 45_000 });
+  await expect(screen(page, 'error')).toHaveCount(0);
+  const stored = await page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY);
+  expect(JSON.parse(stored ?? '{}').project.phaseNr).toBe(6);
+});
+
+test('folds the text away to show the tower, and remembers the sound switch (G-63, F-802)', async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto('/?quality=1');
+  await expect(app(page)).toHaveAttribute('data-sheet', 'open');
+  await page.getByTestId('sheet-toggle').click();
+  await expect(app(page)).toHaveAttribute('data-sheet', 'collapsed');
+  await expect(page.getByTestId('sheet-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await page.getByTestId('sheet-toggle').click();
+  await expect(app(page)).toHaveAttribute('data-sheet', 'open');
+
+  const mute = page.getByTestId('mute');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByTestId('mute')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('keeps every control of the top bar inside the window (N-102)', async ({ page }) => {
+  await openWith(page, '/?quality=1', progressWith(projectAfter(2)));
+  await page.getByTestId('project-begin').click();
+  await expect(page.getByTestId('hud')).toBeVisible();
+  const width = page.viewportSize()?.width ?? 0;
+  for (const id of [
+    'menu',
+    'mute',
+    'register-open',
+    'gauge-budget',
+    'gauge-zeit',
+    'gauge-stabilitaet',
+  ]) {
+    const box = await page.getByTestId(id).boundingBox();
+    expect(box, id).not.toBeNull();
+    expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(width);
+  }
+  // The register is still named for screen readers where only its symbol is shown.
+  await expect(page.getByTestId('register-open')).toHaveText('Risikoregister');
+});
+
+test('runs the 3D view of the project with reduced motion and without WebGL as text (G-05, G-06)', async ({
+  page,
+}) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const table = toSituation(open(projectAfter(0)));
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  await chooseRated(page, 1, 'gut');
+  await expect(screen(page, 'error')).toHaveCount(0);
+
+  // Without a picture the same project is an ordinary page of text.
+  await page.goto('/?renderer=none');
+  await expect(app(page)).toHaveAttribute('data-renderer', 'none');
+  await page.getByTestId('project-begin').click();
+  await expect(screen(page, 'feedback')).toBeVisible();
+  await expect(page.locator('.canvas-host canvas')).toHaveCount(0);
+});

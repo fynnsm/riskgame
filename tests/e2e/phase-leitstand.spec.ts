@@ -8,7 +8,7 @@ import type { Table } from './support/project.ts';
 import { CONTENT, open, progressWith, projectAfter, send } from './support/project.ts';
 
 /** Phase 4, the control room (P-250 to P-264), played as text in both window sizes. */
-const PROJECT = '/?projekt=1';
+const PROJECT = '/?renderer=none';
 const B = BALANCE.project.phases.leitstand;
 const PHASE = CONTENT.phases[3];
 

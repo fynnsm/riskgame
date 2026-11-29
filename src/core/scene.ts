@@ -68,6 +68,11 @@ export interface SceneModel {
   allCompleted: boolean;
   /** True while the player is reading a situation and choosing; nothing may distract then. */
   deciding: boolean;
+  /**
+   * P-72: stars the closing view celebrates, where they are not the sum over the lots: the
+   * project has one tower for five phases. Absent in the game of five levels.
+   */
+  finaleStars?: number;
 }
 
 /** Pixels of the canvas hidden behind HTML panels, per side. */

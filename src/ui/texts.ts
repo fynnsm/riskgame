@@ -400,8 +400,8 @@ export const T = {
       phasesHeading: 'Die fünf Phasen',
       begin: 'Projekt starten',
       resume: 'Weiterspielen',
-      preview:
-        'Vorschau: Die Spielarten der Phasen sind noch im Bau. Wo eine fehlt, steht ein Platzhalter.',
+      tower:
+        'Dein Turm wächst mit dem Projekt: Jede Phase setzt drei Stockwerke. Neigung, Risse und Warnschilder zeigen, wie es um Budget, Zeit und Stabilität steht. Fällt eine Anzeige auf null, stürzt der Turm ein, und die Phase beginnt neu.',
     },
     unavailable: {
       heading: 'Das Projekt ist noch nicht verfügbar',
@@ -512,6 +512,12 @@ export const T = {
       confirmHeading: 'Projekt wirklich verwerfen?',
       confirmYes: 'Ja, verwerfen',
       confirmNo: 'Nein, zurück',
+      classicHeading: 'Frühere Fassung',
+      classicLead:
+        'Das erste Spiel mit fünf Leveln bleibt erreichbar. Dein Projekt bleibt dabei gespeichert.',
+      classicLink: 'Spiel mit fünf Leveln öffnen',
+      /** Shown in the menu of the game of five levels; leads back to the project. */
+      projectLink: 'Zum Projekt in fünf Phasen',
     },
     notices: {
       attemptDropped:

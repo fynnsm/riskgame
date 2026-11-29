@@ -248,6 +248,8 @@ describe('leaving the evaluation of a phase (P-22, P-24)', () => {
         max: 4,
         gauges: done.run.gauges,
         floors: [
+          // P-70: the floor of the game first, with the gauges of the moment it ended.
+          { gauges: startGauges(), rating: 'gut' },
           { gauges: done.run.history[0]!.gaugesAfter, rating: 'gut' },
           { gauges: done.run.gauges, rating: 'gut' },
         ],
@@ -376,8 +378,19 @@ describe('simulating whole projects (P-65)', () => {
       collapses: 0,
       stuckIn: null,
       lowest: expect.any(Number),
+      lowestPhaseEnd: expect.any(Number),
       stars: 15,
     });
+  });
+
+  it('plays «gemischt» with careful and middling moves, the same way for the same seed (P-71)', () => {
+    const mixed = simulateProject(content, games, 'gemischt', 5);
+    expect(mixed).toEqual(simulateProject(content, games, 'gemischt', 5));
+    // With placeholders a middling decision costs points but no acceptance is lost for good.
+    expect(mixed.finished).toBe(true);
+    expect(mixed.stars).toBeLessThanOrEqual(15);
+    // A run that never gets a phase accepted has no end of a phase to report.
+    expect(simulateProject(content, games, 'riskant', 5).lowestPhaseEnd).toBeNull();
   });
 
   it('stops a reckless player in the first phase after the allowed retries', () => {
@@ -473,5 +486,45 @@ describe('simulating whole projects (P-65)', () => {
         riskant: { ...report.riskant, cleanRate: 0.01 },
       }),
     ).toEqual(['careful-repeats', 'risky-clean']);
+  });
+
+  it('demands gauges out of the critical range of careful play, and an end for mixed play (P-71)', () => {
+    const report = simulateProjects(content, games);
+    expect(report.gemischt.finishRate).toBeGreaterThanOrEqual(
+      BALANCE.project.checks.mixedFinishMin,
+    );
+    expect(report.sorgfaeltig.retriesPerRun).toBe(0);
+    const { carefulMinPhaseGauge, carefulMinEndGauge, mixedFinishMin } = BALANCE.project.checks;
+    const careful = report.sorgfaeltig;
+    // Exactly at the bar is still fine.
+    expect(
+      projectBalanceProblems({
+        ...report,
+        sorgfaeltig: {
+          ...careful,
+          lowestPhaseEnd: carefulMinPhaseGauge,
+          lowest: carefulMinEndGauge,
+        },
+        gemischt: { ...report.gemischt, finishRate: mixedFinishMin },
+      }),
+    ).toEqual([]);
+    expect(
+      projectBalanceProblems({
+        ...report,
+        sorgfaeltig: {
+          ...careful,
+          lowestPhaseEnd: carefulMinPhaseGauge - 1,
+          lowest: carefulMinEndGauge - 1,
+        },
+        gemischt: { ...report.gemischt, finishRate: mixedFinishMin - 0.01 },
+      }),
+    ).toEqual(['careful-low-phase', 'careful-low-end', 'mixed-stuck']);
+    // Nothing finished: nothing to measure, and the other rules report it.
+    expect(
+      projectBalanceProblems({
+        ...report,
+        sorgfaeltig: { ...careful, lowestPhaseEnd: null, lowest: null },
+      }),
+    ).toEqual([]);
   });
 });

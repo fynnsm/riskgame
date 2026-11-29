@@ -1021,6 +1021,24 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
         addModule(parts, chunk, building.kind, color, mx, mz, f === 0, jitter, seed);
         if (m === 3) corner[f] = chunk;
       }
+      // P-72: a ledge marks where a new phase of the project begins. It belongs to the first
+      // module of the floor, so it drops, leans and falls with it.
+      const below = building.floors[f - 1];
+      if (below && floor.section !== undefined && floor.section !== below.section) {
+        const ledge = TUNING.tower.sectionLedge;
+        parts.push({
+          ...box(
+            C.white,
+            footprint + ledge.overhang,
+            ledge.height,
+            footprint + ledge.overhang,
+            MODULE / 2,
+            -FLOOR_HEIGHT / 2 + ledge.height / 2,
+            MODULE / 2,
+          ),
+          chunk: (corner[f] ?? 3) - 3,
+        });
+      }
     });
     // M-28: a measure is part of the floor it was taken on, so it leans and stays with it.
     lot.measures.forEach((measure, n) => {
@@ -1538,7 +1556,12 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     if (!model || model.mode === 'city' || model.focus === null) {
       // The row of lots runs diagonally across the picture; its length sets both spans.
       const row = (lotCount - 1) * lotPosition(1, 2).x * 2 + 16;
-      const tallest = 9 * FLOOR_HEIGHT;
+      // P-72: the tower of the project outgrows the buildings of the levels; the city view shows all of it.
+      const highest = Math.max(
+        0,
+        ...(model?.lots.map((l) => l.building?.floors.length ?? 0) ?? []),
+      );
+      const tallest = Math.max(9, highest + 3) * FLOOR_HEIGHT;
       spanX = row * Math.SQRT1_2 + 12;
       spanY = row * Math.SQRT1_2 * elevationSin + tallest * elevationCos + 10;
       targetGoal.set(0, 3, 0);
@@ -1662,7 +1685,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       finale:
         model?.mode === 'finale' && finaleStart !== null
           ? {
-              stars: model.lots.reduce((sum, lot) => sum + lot.stars, 0),
+              stars: model.finaleStars ?? model.lots.reduce((sum, lot) => sum + lot.stars, 0),
               seconds: reducedMotion ? 0 : clock - finaleStart,
               centre: { x: target.x, z: target.z },
             }

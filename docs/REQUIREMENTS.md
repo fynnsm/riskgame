@@ -6,7 +6,7 @@ Version 0.11 · Stand 29.11.2026 · HWZ BDA-A25, Project Management, Projekt 1 (
 
 Risk Tower ist ein Browser-Game und zugleich das ganze E-Learning der Gruppe. Die Spielerin oder der Spieler baut fünf Gebäude. Jedes Gebäude ist ein kleines Projekt, das durch Entscheide im Risikomanagement stabil bleibt oder einstürzt. Die Situationen handeln davon, wie man AI im Risikomanagement von Projekten sinnvoll einsetzt und wo ihre Grenzen liegen.
 
-**Umbau ab Version 0.11 (Entscheid Fynn, 29.11.2026):** Das Spiel wird zu «einem Projekt in fünf Phasen» umgebaut. Statt fünf getrennter Gebäude führt man ein einziges IT-Projekt durch die fünf Schritte des Risikomanagements, und das eigene Risikoregister begleitet einen von Anfang bis Schluss. Was dafür gilt, steht in Kapitel 14. Bis alle fünf Phasen gebaut sind, bleibt das Spiel mit fünf Leveln (Kapitel 3 bis 13) unverändert die Version, die man unter dem Link ohne Zusatz erhält; das Projekt ist unter `?projekt=1` erreichbar (P-01).
+**Umbau ab Version 0.11 (Entscheid Fynn, 29.11.2026):** Das Spiel wird zu «einem Projekt in fünf Phasen» umgebaut. Statt fünf getrennter Gebäude führt man ein einziges IT-Projekt durch die fünf Schritte des Risikomanagements, und das eigene Risikoregister begleitet einen von Anfang bis Schluss. Was dafür gilt, steht in Kapitel 14. Seit dem 29.11.2026 sind alle fünf Phasen gebaut, und das Projekt ist das Spiel, das man unter dem Link ohne Zusatz erhält (P-01). Das frühere Spiel mit fünf Leveln (Kapitel 3 bis 13) bleibt unter `?klassik=1` erreichbar.
 
 Dieses Dokument ist die verbindliche Grundlage für die Umsetzung. Offene Fragen stehen in `later/BRAINSTORMING.md`, das Inhaltsformat in `IMPORT.md`, die Arbeitsregeln für den Coding-Agenten in `CLAUDE.md`.
 
@@ -547,14 +547,14 @@ Die Umsetzung läuft in zwei Schritten. Zuerst das **Fundament** (14.1 bis 14.8)
 
 Herkunft: **E** = entschieden (Fynn, 29.11.2026, Konzept A), **V** = Vorschlag von Claude, von Fynn noch nicht bestätigt. Stand: **U** = umgesetzt, **O** = offen.
 
-Noch nicht bestätigt und darum als **V** geführt sind vor allem: der Übergang über `?projekt=1` (P-01), die neue Ziehung nach einem gescheiterten Anlauf (P-22), die Zahlen in P-12, P-20, P-21 und P-23, und der Entwurf des Falls «Kundenportal Talberg» (P-63).
+Noch nicht bestätigt und darum als **V** geführt sind vor allem: dass das frühere Spiel unter `?klassik=1` bleibt (P-01), die Zahlen und Regeln des Turms und der Balance (14.11), die neue Ziehung nach einem gescheiterten Anlauf (P-22), die Zahlen in P-12, P-20, P-21 und P-23, und der Entwurf des Falls «Kundenportal Talberg» (P-63).
 
 ### 14.1 Übergang
 
 | ID | Anforderung | Prio | Herk. | Stand |
 |---|---|---|---|---|
-| P-01 | Das Projekt in fünf Phasen ist unter `?projekt=1` erreichbar. Ohne den Zusatz startet das Spiel mit fünf Leveln wie bisher. Sobald alle fünf Spielarten gebaut und die Inhalte freigegeben sind, entscheidet Fynn, ob das Projekt zum Standard wird; erst dann werden Kapitel 3 bis 13 ersetzt | M | V | U |
-| P-02 | Das Projekt läuft vorerst nur als Text (wie `?renderer=none`, G-06). Das Bild (ein Gebäude in fünf Abschnitten) folgt als eigene Etappe, wenn die Spielarten stehen. Jede Spielart muss als Text vollständig spielbar sein (M-04) | M | E | U |
+| P-01 | Das Projekt in fünf Phasen ist das Spiel: Die Adresse ohne Zusatz öffnet es (Entscheid Fynn, 29.11.2026: fertigstellen und live schalten). Das frühere Spiel mit fünf Leveln bleibt unter `?klassik=1` erreichbar, mit eigenem Code-Paket, das nur dann geladen wird; im Menü führt je ein Link vom einen zum anderen. Die frühere Adresse `?projekt=1` öffnet weiterhin das Projekt. Kapitel 3 bis 13 gelten für das frühere Spiel und für alles, was das Projekt daraus übernimmt (Situationen, Anzeigen, Bild, Ton, Speichern, Logging) | M | E (Verbleib des früheren Spiels V) | U |
+| P-02 | Das Projekt hat ein Bild: einen Turm in fünf Abschnitten (14.11, P-72). Die Spielarten selbst bleiben HTML im Textfeld und sind als Text vollständig spielbar (M-04); mit `?renderer=none` oder ohne WebGL läuft das ganze Projekt ohne Bild (G-06) | M | E | U |
 | P-03 | Beide Spiele teilen sich Speicherstand, Logging und Fehlerbericht. Der Stand des einen bleibt unberührt, wenn man das andere spielt. «Projekt zurücksetzen» löscht nur das Projekt; «Fortschritt löschen» im Spiel mit fünf Leveln löscht wie bisher alles (F-705) | M | V | U |
 
 ### 14.2 Ablauf einer Phase
@@ -591,7 +591,7 @@ Noch nicht bestätigt und darum als **V** geführt sind vor allem: der Übergang
 
 | ID | Anforderung | Prio | Herk. | Stand |
 |---|---|---|---|---|
-| P-20 | Budget, Zeit und Stabilität gelten für das ganze Projekt und laufen von Phase zu Phase durch. Zu Beginn jeder Phase ab der zweiten gibt die Geschäftsleitung eine Tranche frei: je 20 Punkte Budget und Zeit, nie über 100 | M | E (Zahl V) | U |
+| P-20 | Budget, Zeit und Stabilität gelten für das ganze Projekt und laufen von Phase zu Phase durch. Zu Beginn jeder Phase ab der zweiten gibt die Geschäftsleitung eine Tranche frei: 12 Punkte Budget und 24 Punkte Zeit, nie über 100. Mehr Zeit als Budget, weil jede Phase Zeit kostet und nur Phase 3 und 4 Budget (P-71) | M | E (Zahlen V) | U |
 | P-21 | Keine Phase beginnt mit einer Anzeige unter 30. Liegt eine darunter, wird sie auf 30 gehoben. Ein schwacher Start bleibt spürbar, aber die Phase bleibt gewinnbar | M | V | U |
 | P-22 | Fällt eine Anzeige auf null, stürzt der Abschnitt ein, und die Phase beginnt neu, mit dem Register und den Anzeigen vom Start dieser Phase. Das Projekt geht nicht verloren. Dasselbe gilt für eine nicht bestandene Abnahme. Beim neuen Anlauf zieht der Seed die Situationen und den Zufall der Spielart neu; die Risiken des Projekts bleiben dieselben | M | E (neue Ziehung V) | U |
 | P-23 | Zu Beginn von Phase 2 und 3 meldet das Team höchstens zwei echte Risiken, die im Register fehlen. Jedes kann für 4 Punkte Zeit nachgetragen werden. Wer nicht nachträgt, spielt ohne sie weiter | M | E (Zahlen V) | U |
@@ -745,7 +745,7 @@ Alle Einzelheiten sind Vorschläge von Claude (Herkunft **V**) und von Fynn noch
 | P-203 | Pro Risiko zeigt jede der vier Strategien (M-21, feste Reihenfolge) eine konkrete Massnahme, ihre Kosten in Budget und Zeit und ihre Wirkung, bevor gewählt wird. Kosten: klein 2, mittel 4, gross 7 Punkte; Akzeptieren ist kostenlos. Bezahlt wird der ganze Plan beim Start des Zeitraffers, vorher nichts | M | V | U |
 | P-204 | Ein Plan muss eine Reserve lassen: Würde er Budget oder Zeit auf null bringen, ist der Start gesperrt und nennt den Grund. Weil Akzeptieren nichts kostet, gibt es immer einen Plan, der startet | M | V | U |
 | P-205 | Der Zeitraffer hat sechs Abschnitte. Beim Start der Spielart legt der Seed fest, welche vier der gezogenen echten Risiken eintreten und in welchem Abschnitt (je einer, zwei Abschnitte bleiben ruhig). Wahrscheinliche Risiken werden eher gezogen: Gewicht 1 für tief, 3 für mittel, 6 für hoch, nach der wahren Wahrscheinlichkeit. Scheinrisiken treten nie ein. Die Zahl ist fest, damit das Glück entscheidet, welche Risiken treffen, nicht wie viele | M | V | U |
-| P-206 | Tritt ein Risiko ein, wirkt sein Schaden (P-13) nach der gewählten Strategie wie in M-21: Vermeiden nichts, Vermindern jede Wirkung eine Stufe kleiner, Übertragen ohne die Wirkung auf das Budget, Akzeptieren voll. Ein Risiko ohne Massnahme trifft voll: weil es nicht im Register steht oder weil es nicht unter den wichtigsten ist. Schaden im Zeitraffer: klein 5, mittel 11, gross 20 Punkte. Fällt eine Anzeige auf null, stürzt der Abschnitt ein (P-22) | M | V | U |
+| P-206 | Tritt ein Risiko ein, wirkt sein Schaden (P-13) nach der gewählten Strategie wie in M-21: Vermeiden nichts, Vermindern jede Wirkung eine Stufe kleiner, Übertragen ohne die Wirkung auf das Budget, Akzeptieren voll. Ein Risiko ohne Massnahme trifft voll: weil es nicht im Register steht oder weil es nicht unter den wichtigsten ist. Schaden im Zeitraffer: klein 4, mittel 9, gross 16 Punkte (gesenkt mit P-71). Fällt eine Anzeige auf null, stürzt der Abschnitt ein (P-22) | M | V | U |
 | P-207 | Register: Beim Start des Zeitraffers wird die Massnahme jedes geplanten Eintrags eingetragen. Ein Eintrag, dessen Risiko eintritt, bekommt den Status «eingetreten», ausser es wurde vermieden. Ein Risiko, das nie im Register stand, bekommt auch jetzt keinen Eintrag | M | V | U |
 | P-208 | AI-Bezug: Die AI legt für jedes Risiko eine Strategie, eine Kostenschätzung und eine Begründung vor. Ein Teil der Strategien ist nicht die empfohlene, ein Teil der Schätzungen stimmt nicht; es gelten immer die tatsächlichen Kosten. Der Plan lässt sich als Ganzes übernehmen. Jede so übernommene Massnahme, die danach nicht selbst entschieden wurde, bekommt im Register den Vermerk «beruht auf ungeprüfter AI-Angabe» (P-10) | M | V | U |
 | P-209 | Punkte pro geplantem Risiko, unabhängig vom Ausgang (M-25): 2 für die empfohlene Strategie, 1 für eine andere aktive Strategie, wenn auch die empfohlene aktiv ist, sonst 0. Ein Scheinrisiko gibt 1 Punkt, wenn es akzeptiert wurde, sonst 0. Höchstzahl: 2 pro geplantem Risiko, also 10 bei fünf | M | V | U |
@@ -760,12 +760,38 @@ Festgelegt, weil das Konzept es offen lässt, bitte bestätigen:
 - **Die AI wird nicht «im Team geprüft».** Anders als in M-23 kostet das Prüfen keine Zeit: Die tatsächlichen Kosten stehen bei jeder Strategie, und wer selbst wählt, hat geprüft. Blind ist nur, wer den Plan als Ganzes übernimmt.
 - **Der Schaden eines Risikos ist vor der Wahl nicht als Zahl sichtbar**, nur Ursache, Ereignis, Folge und die eigene Bewertung aus Phase 2. Sonst wäre ein Scheinrisiko sofort erkennbar, und eine falsche Bewertung aus Phase 2 hätte keine Folgen.
 
+### 14.11 Turm, Standard und Balance über alle Phasen
+
+Aus dem Abschluss vom 29.11.2026. Alles hier ist **V**, bis Fynn es bestätigt, ausser dem Entscheid, das Projekt zum Standard zu machen (P-01).
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-70 | Jede Phase setzt drei Stockwerke: eines, wenn ihre Spielart endet, und eines pro Entscheid in den Situationen (F-407). Das Stockwerk der Spielart ist sauber ab 85 % ihrer Punkte, angeschlagen ab 60 %, sonst beschädigt (F-408); eine Spielart ohne Punkte setzt ein sauberes. Jedes Stockwerk hält die Anzeigen des Moments fest; das oberste zeigt die Anzeigen von jetzt. Eine Spielart, die den Turm zum Einsturz bringt, setzt keines | M | V | U |
+| P-71 | Balance über das ganze Projekt, geprüft von `simulate:balance` über 300 Projekte pro Spielweise: Sorgfältiges Spiel beendet keine Phase mit einer Anzeige unter 20 und das Projekt mit keiner unter 30 (kritischer Bereich). Eine fünfte Spielweise «gemischt» spielt 80 % ihrer Züge sorgfältig und 20 % vertretbar; sie muss in mindestens 90 % der Projekte den Schluss erreichen. Verletzt, bricht `npm run check` ab | M | V | U |
+| P-72 | Das Bild des Projekts ist ein einziger Turm auf einem Bauplatz der Stadt, gezeichnet von derselben 3D-Ansicht wie die Level (G-01 bis G-10 gelten): Neigung, Wackeln, Risse und Warnschilder folgen den Anzeigen (F-205); ein Gesims trennt die Abschnitte der Phasen; die Tageszeit folgt der Phase (G-21: Morgen bis Nacht); nach einer nicht bestandenen Abnahme ist der Bauplatz abgesperrt (G-51), bei einer Anzeige auf null stürzt der Turm ein (G-45) und steht beim neuen Anlauf wieder bis zum letzten abgenommenen Abschnitt; nach Phase 5 kommt das Dach, und der Schluss zeigt die Schlussansicht mit den Sternen des ganzen Projekts (G-53). Die Startseite zeigt den Turm, soweit er steht. Was das Bild zeigt, berechnet `core` (`src/core/project/scene.ts`) | M | V | U |
+| P-73 | Oberfläche über dem Bild wie in den Leveln: Anzeigen oben, Text als Blatt unten (Handy) oder Spalte rechts (Laptop), einklappbar (G-63, G-64); am Handy klappt das Blatt kurz von selbst ein, wenn ein Stockwerk gesetzt wird oder eine Phase endet. Ton-Schalter und Geräusche für Entscheid, Stockwerk, Warnung, Einsturz, Abnahme (F-801 bis F-805). Unter 480 px zeigen Menü, Ton und Register nur ihr Symbol; der Name bleibt für Bildschirmleser | M | V | U |
+| P-74 | Tests: Regeln aus P-70 bis P-72 als Unit-Tests; End-to-End in beiden Fenstergrössen: Projekt an der Adresse ohne Zusatz in 3D, Stockwerke nach Spielart und Entscheid und nach Neuladen, Einsturz und neuer Anlauf, Dach und Schluss bei Nacht innerhalb der Dreieck-Grenze (T-01), Einklappen und Ton-Schalter, reduzierte Bewegung, früheres Spiel unter `?klassik=1`. Das ganze Projekt Klick für Klick läuft als Text (P-66) | M | V | U |
+
+Gemessen am 29.11.2026 (300 Projekte pro Spielweise, alle fünf Spielarten):
+
+| | vorher (Tranche 20/20, Schaden 5/11/20) | jetzt (Tranche 12/24, Schaden 4/9/16) |
+|---|---|---|
+| sorgfältig: tiefste Anzeige am Schluss | 18 | 38 |
+| sorgfältig: tiefste Anzeige am Ende einer Phase | 6 | 25 |
+| sorgfältig: Projekte ohne Wiederholung | 100 % | 100 % |
+| gemischt: erreichen den Schluss | nicht gemessen | 100 %, 77 % ohne Wiederholung, 0.3 Wiederholungen pro Projekt |
+| vertretbar, riskant, zufällig: erreichen den Schluss | 0 % | 0 % |
+
+Die Zeit war der einzige Engpass: Gute Optionen kosten fast immer Zeit, dazu kommen Schritte, Prüfungen und der Zeitraffer von Phase 3. Das Budget lag dagegen am Schluss meist über 90. Darum gibt die Tranche jetzt mehr Zeit und weniger Budget, und der Schaden im Zeitraffer ist etwas kleiner.
+
 ### 14.10 Offen
 
 - **Reihenfolge und Termin.** Abgabetermin und Zustimmung der Gruppe zum Umbau sind offen (O-10). Bis dahin bleibt das Spiel mit fünf Leveln die Rückfallposition (P-01).
 - **Gleicher Seed beim Neustart einer Phase?** Umgesetzt ist die neue Ziehung (P-22): Man kann nicht auswendig spielen, sieht aber auch nicht dieselbe Situation ein zweites Mal. Umstellen ist eine Zeile in `src/core/balance.ts`.
-- **Härte der Kette.** Tranche 20, Untergrenze 30 und Nachmeldung für 4 Punkte Zeit sind Vorschläge. Messen lässt sich das erst, wenn die Spielarten Punkte und Kosten haben.
+- **Härte der Kette.** Tranche (12 Budget, 24 Zeit), Untergrenze 30 und Nachmeldung für 4 Punkte Zeit sind Vorschläge, gemessen in 14.11. Zu bestätigen von Fynn.
 - **Einzelne Phase wiederholen (P-25)** ist noch nicht gebaut.
-- **Bild.** Ein Gebäude in fünf Abschnitten (G-40, G-50 bis G-56) folgt nach den Spielarten (P-02).
+- **Bild.** Der Turm steht (P-72). Nicht gebaut: eine eigene Sequenz mit Banner und Sternen nach jeder Phase (G-50 bis G-52), «Stadt ansehen» und «Bild speichern» am Schluss (G-54), ein Einsturz nur des obersten Abschnitts, und Bilder zu den einzelnen Spielarten (zum Beispiel die Orte der Erkundung im Bild).
+- **Stabilität und Budget.** Wer gut entscheidet, hat die Stabilität ab Phase 1 bei 100, weil jede gute Option der Situationen sie hebt; das Budget wird nur in Phase 3 und 4 knapp. Die Zeit ist die Anzeige, die entscheidet. Das zu ändern heisst, die Wirkungen der Situationen in den Phasen-Dateien anzupassen, und gehört der Gruppe.
+- **Früheres Spiel.** Ob das Spiel mit fünf Leveln unter `?klassik=1` bleibt oder entfernt wird (P-01).
 - **Die 60 Situationen der Level** bleiben in den Level-Dateien. Welche als Übergänge in die Phasen wandern, entscheidet die Gruppe; die Phasen haben vorerst je drei eigene Entwürfe.
 - **Name.** Ob «Risk Tower» noch passt (O-5).

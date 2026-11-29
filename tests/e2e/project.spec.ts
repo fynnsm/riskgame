@@ -20,8 +20,11 @@ import {
 } from './support/project.ts';
 import { investigate } from './support/untersuchung.ts';
 
-/** The project in five phases is text for now and sits behind its own address (P-01, P-02). */
-const PROJECT = '/?projekt=1';
+/**
+ * The project in five phases is what the address opens (P-01). These tests play it as text
+ * (G-06); `project-3d.spec.ts` checks the tower in the 3D view.
+ */
+const PROJECT = '/?renderer=none';
 const SEED = 4711;
 
 const screen = (page: Page, name: string) => page.locator(`[data-screen="${name}"]`);
@@ -362,10 +365,27 @@ test('resets the project only after asking, and leaves the levels alone', async 
   expect(await storedProject(page)).toBeNull();
 });
 
-test('leaves the game with five levels as it was without the parameter', async ({ page }) => {
-  await page.goto('/?renderer=none');
+test('keeps the game with five levels under its own address and links both ways (P-01)', async ({
+  page,
+}) => {
+  await page.goto('/?klassik=1&renderer=none');
   await expect(screen(page, 'city')).toBeVisible();
   await expect(page.locator('#app')).not.toHaveAttribute('data-mode', 'project');
+  await page.getByTestId('menu').click();
+  await page.getByTestId('project-link').click();
+  await expect(screen(page, 'project-start')).toBeVisible();
+  await expect(page.locator('#app')).toHaveAttribute('data-mode', 'project');
+  await page.getByTestId('menu').click();
+  await page.getByTestId('classic-link').click();
+  await expect(screen(page, 'city')).toBeVisible();
+});
+
+test('still opens the project under the address it had while it was built (P-01)', async ({
+  page,
+}) => {
+  await page.goto('/?projekt=1&renderer=none');
+  await expect(screen(page, 'project-start')).toBeVisible();
+  await expect(page.getByTestId('tower-hint')).toBeVisible();
 });
 
 test('shows every column of the register without sideways scrolling (P-11)', async ({ page }) => {

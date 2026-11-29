@@ -21,7 +21,7 @@ import {
  * M-20 to M-27 in the browser, in both window sizes. Everything runs in the simple mode
  * (`?renderer=none`), where the events are text; one test at the end checks the 3D view.
  */
-const SIMPLE = '/?renderer=none';
+const SIMPLE = '/?klassik=1&renderer=none';
 const level3 = LEVELS[2] as Level;
 const VERIFY = BALANCE.events.verifyCostTime;
 const { klein: KLEIN, mittel: MITTEL, gross: GROSS } = BALANCE.effectPoints;
@@ -283,7 +283,7 @@ test('lists every event with strategy and judgement at the end of the level (M-2
 
 test('plays an event in the 3D view without an error', async ({ page }) => {
   test.slow();
-  await openWith(page, '/?quality=0', progressAtEvent(3, 'L3-E01', true));
+  await openWith(page, '/?klassik=1&quality=0', progressAtEvent(3, 'L3-E01', true));
   await expect(page.locator('.canvas-host canvas')).toBeVisible();
   await expect(screen(page, 'event')).toBeVisible();
   await strategy(page, 'vermindern').click();

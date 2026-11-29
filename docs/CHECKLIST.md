@@ -64,16 +64,23 @@ Automatische Tests sehen nicht, ob das Spiel gut aussieht und sich gut anfühlt.
 
 Siehe `docs/CHECKLIST-VISUAL.md`: Dort steht, was am Grafik-Update und am Ton auf echten Geräten zu prüfen ist.
 
-## Projekt in fünf Phasen (`?projekt=1`)
+## Projekt in fünf Phasen (Adresse ohne Zusatz)
 
-Vorerst nur Text (P-02). Auf Handy und Laptop:
+Auf Handy und Laptop, mit Bild:
 
-- [ ] Startseite: Fall und fünf Phasen sind verständlich, der Hinweis «Vorschau» ist sichtbar
-- [ ] Eine Phase ganz durchspielen: Briefing, Theorie, Spielart (oder Platzhalter), Situationen, Abnahme
+- [ ] Startseite: Fall und fünf Phasen sind verständlich, der Hinweis zum Turm ist sichtbar
+- [ ] Der Turm wächst: ein Stockwerk nach der Spielart, eines pro Entscheid; zwischen den Phasen ist ein Gesims zu sehen (P-70, P-72)
+- [ ] Am Handy sind Menü, Ton, Register und alle drei Anzeigen in der oberen Leiste sichtbar; das Textfeld lässt sich einklappen (P-73)
+- [ ] Jede Spielart ist im Textfeld am Handy bedienbar, ohne dass etwas abgeschnitten ist
+- [ ] Phase 5 spielt bei Nacht: Turm, Neigung und Warnschilder sind lesbar
+- [ ] Eine Anzeige auf null bringen: Der Turm stürzt ein, beim neuen Anlauf steht er wieder bis zum letzten abgenommenen Abschnitt
+- [ ] Schluss: Dach, Schlussansicht, Ton; die Bildrate bleibt am Handy brauchbar mit 15 Stockwerken
+- [ ] Eine Phase ganz durchspielen: Briefing, Theorie, Spielart, Situationen, Abnahme
 - [ ] Risikoregister aufklappen: Die Tabelle ist am Handy lesbar, nichts ist abgeschnitten
 - [ ] Eine Abnahme absichtlich nicht bestehen: Die Phase beginnt neu, das Projekt bleibt
 - [ ] Mitten in einer Phase neu laden: «Weiterspielen» führt an dieselbe Stelle
 - [ ] Schluss: Der Lebenslauf der Risiken ist lesbar und taugt als Screenshot für die Dokumentation
 - [ ] Menü → Fehlerbericht kopieren: Der Bericht enthält die Zeile `PROJEKT-REPLAY`
-- [ ] Ohne `?projekt=1` startet das Spiel mit fünf Leveln wie bisher
+- [ ] `?klassik=1` öffnet das frühere Spiel mit fünf Leveln; die Links im Menü führen hin und zurück (P-01)
+- [ ] `?renderer=none` zeigt das ganze Projekt als Text
 

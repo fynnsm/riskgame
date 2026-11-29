@@ -19,6 +19,8 @@ export interface FloorModel {
   offsetZ: number;
   /** 0 = clean, 1 = badly battered. Shows which decisions were poor (F-408). */
   damage: number;
+  /** P-72: the phase of the project that set this floor; absent in a level. */
+  section?: number;
 }
 
 /** What one decision leaves behind in the building. */

@@ -14,6 +14,7 @@ import {
   TOUR_CORRECT,
   oneBefore,
   openWith,
+  visit,
   progressAtSituation,
   progressInLevel,
   progressWhere,
@@ -26,7 +27,7 @@ const level1: Level = LEVELS[0] as Level;
 const STEPS = level1.situationenProDurchgang;
 
 /** The simple mode is the basis of these tests (CLAUDE.md, rule 8). */
-const SIMPLE = '/?renderer=none';
+const SIMPLE = '/?klassik=1&renderer=none';
 
 const screen = (page: Page, name: string) => page.locator(`[data-screen="${name}"]`);
 const gauge = (page: Page, key: string) => page.getByTestId(`gauge-${key}`);
@@ -114,7 +115,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('plays a whole level and keeps the finished building', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await expect(screen(page, 'city')).toBeVisible();
   await expect(page.getByTestId('start-level-2')).toHaveCount(0);
 
@@ -149,7 +150,7 @@ test('plays a whole level and keeps the finished building', async ({ page }) => 
 });
 
 test('collapses, explains why and restarts the level, not the game', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await throughBriefingAndTheory(page);
 
@@ -196,7 +197,7 @@ test('fails the final inspection if the building stands on too many poor decisio
   if (!plan) throw new Error('No rejected path found for this seed');
   const expected = played(level1, seed, plan);
 
-  await page.goto(`${SIMPLE}&seed=${seed}`);
+  await visit(page, `${SIMPLE}&seed=${seed}`);
   await startLevel1(page);
   await expect(page.getByTestId('rules')).toContainText('12 von 18 Punkten');
   await throughBriefingAndTheory(page);
@@ -222,7 +223,7 @@ test('fails the final inspection if the building stands on too many poor decisio
 });
 
 test('continues at the same place after a reload in the middle of a level', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await throughBriefingAndTheory(page);
   await choose(page, 'gut');
@@ -251,7 +252,7 @@ test('continues at the same place after a reload in the middle of a level', asyn
 });
 
 test('starts cleanly with a hint if the stored progress is damaged', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await page.evaluate(() => {
     window.localStorage.setItem(
       'risk-tower.progress',
@@ -288,7 +289,7 @@ test('carries finished levels over from the version before update 3 and says so 
     join(import.meta.dirname, '..', 'unit', 'data', 'progress-v2.json'),
     'utf8',
   );
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await page.evaluate((value) => window.localStorage.setItem('risk-tower.progress', value), old);
   await page.reload();
   await expect(screen(page, 'city')).toBeVisible();
@@ -304,7 +305,7 @@ test('carries finished levels over from the version before update 3 and says so 
 });
 
 test('shows the hint about a damaged progress exactly once (A4)', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await page.evaluate(() => window.localStorage.setItem('risk-tower.progress', 'kaputt'));
   await page.reload();
   await expect(page.getByTestId('notices')).toContainText('beschädigt');
@@ -314,14 +315,14 @@ test('shows the hint about a damaged progress exactly once (A4)', async ({ page 
 });
 
 for (const width of [360, 390, 430]) {
-  for (const mode of ['/', SIMPLE]) {
+  for (const mode of ['/?klassik=1', SIMPLE]) {
     test(`keeps menu button and all three gauges inside a ${width}px window (${mode}) (A5)`, async ({
       page,
     }) => {
       // The 3D view renders in software on CI machines; that alone can take most of the default time.
-      if (mode === '/') test.slow();
+      if (mode !== SIMPLE) test.slow();
       await page.setViewportSize({ width, height: 800 });
-      await page.goto(mode);
+      await visit(page, mode);
       await startLevel1(page);
       await throughBriefingAndTheory(page);
       // Feedback after a risky choice shows the longest gauge texts: value, change and «kritisch».
@@ -358,7 +359,7 @@ for (const width of [360, 390, 430]) {
 }
 
 test('shows the error report and copies it to the clipboard', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await throughBriefingAndTheory(page);
   await choose(page, 'gut');
@@ -382,7 +383,7 @@ test('shows the error report and copies it to the clipboard', async ({ page }) =
 });
 
 test('is playable with the keyboard alone', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await page.keyboard.press('Enter');
   await expect(screen(page, 'briefing')).toBeVisible();
   for (let i = 0; i <= level1.theorie.length; i++) await page.keyboard.press('Enter');
@@ -424,7 +425,7 @@ test('is playable with the keyboard alone', async ({ page }) => {
 });
 
 test('deletes the progress only after a confirmation', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await page.getByTestId('menu').click();
   await page.getByTestId('reset').click();
@@ -440,7 +441,7 @@ test('deletes the progress only after a confirmation', async ({ page }) => {
 
 test('shows an error page with the report instead of a white page', async ({ page }) => {
   page.removeAllListeners('pageerror');
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await expect(screen(page, 'city')).toBeVisible();
   await page.evaluate(() => {
     setTimeout(() => {
@@ -455,7 +456,7 @@ test('shows an error page with the report instead of a white page', async ({ pag
 
 test('renders the 3D view without errors and stays playable', async ({ page }) => {
   test.slow();
-  await page.goto('/');
+  await visit(page, '/?klassik=1');
   await expect(page.locator('#app')).toHaveAttribute('data-renderer', '3d');
   await expect(page.locator('.canvas-host canvas')).toBeVisible();
   await startLevel1(page);
@@ -469,7 +470,7 @@ test('renders the 3D view without errors and stays playable', async ({ page }) =
 test('uses the whole window: panel at the side when wide, at the bottom when tall', async ({
   page,
 }, testInfo) => {
-  await page.goto('/');
+  await visit(page, '/?klassik=1');
   const size = page.viewportSize();
   if (!size) throw new Error('No viewport');
   const canvas = await page.locator('.canvas-host canvas').boundingBox();
@@ -489,11 +490,11 @@ test('uses the whole window: panel at the side when wide, at the bottom when tal
 test('shows the debug overlay only with ?debug=1 and lets it jump to a locked level (A7)', async ({
   page,
 }) => {
-  await page.goto('/');
+  await visit(page, '/?klassik=1');
   await expect(page.getByTestId('debug')).toHaveCount(0);
 
   test.slow();
-  await page.goto('/?debug=1');
+  await visit(page, '/?klassik=1&debug=1');
   const debug = page.getByTestId('debug');
   await expect(debug).toBeVisible();
   await expect(debug).toContainText('Zeichenaufrufe');
@@ -510,11 +511,11 @@ test('shows the debug overlay only with ?debug=1 and lets it jump to a locked le
 });
 
 test('names the frame rate in the error report (A8)', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await page.getByTestId('menu').click();
   expect(await page.getByTestId('report').inputValue()).toContain('Bildrate: nicht gemessen');
 
-  await page.goto('/');
+  await visit(page, '/?klassik=1');
   // Two full seconds, so the view has at least one completed second to report.
   await page.waitForTimeout(2200);
   await page.getByTestId('menu').click();
@@ -524,12 +525,12 @@ test('names the frame rate in the error report (A8)', async ({ page }) => {
 });
 
 test('hides the label «Entwurf» from players and shows it in debug mode (A3)', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await throughBriefingAndTheory(page);
   await expect(page.getByTestId('draft')).toHaveCount(0);
 
-  await page.goto(`${SIMPLE}&debug=1`);
+  await visit(page, `${SIMPLE}&debug=1`);
   await expect(screen(page, 'situation')).toBeVisible();
   await expect(page.getByTestId('draft')).toHaveText('Entwurf');
 });
@@ -539,7 +540,7 @@ test('gives each level its time of day and keeps the start page at noon (G-21)',
 }) => {
   test.slow();
   const host = page.locator('.canvas-host');
-  await page.goto('/?quality=1');
+  await visit(page, '/?klassik=1&quality=1');
   await expect(host).toHaveAttribute('data-time-of-day', 'mittag');
 
   const times = ['morgen', 'mittag', 'nachmittag', 'abend', 'nacht'];
@@ -557,7 +558,7 @@ test('opens the closing screen with its title, turns evening into night and save
   page,
 }) => {
   test.slow();
-  await openWith(page, '/?quality=1', progressWithCompleted(5));
+  await openWith(page, '/?klassik=1&quality=1', progressWithCompleted(5));
   // The start page stays at noon, also when every building stands.
   await expect(page.locator('.canvas-host')).toHaveAttribute('data-time-of-day', 'mittag');
   await expect(page.getByTestId('intro')).toHaveCount(0);
@@ -631,7 +632,7 @@ test('leads from the last building straight to the closing screen (G-53)', async
 test('offers one main button on the start page and drops the introduction once something is built (G-55)', async ({
   page,
 }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await expect(page.getByTestId('play')).toHaveText('Spielen');
   await expect(page.getByTestId('intro')).toBeVisible();
   await page.getByTestId('play').click();
@@ -658,7 +659,7 @@ test('runs the 3D view with reduced motion: no error, and the decoration stands 
 }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?quality=1');
+  await visit(page, '/?klassik=1&quality=1');
   await expect(page.locator('.canvas-host canvas')).toBeVisible();
   await startLevel1(page);
   await throughBriefingAndTheory(page);
@@ -724,7 +725,7 @@ test('shows «Baustopp» after a collapse and tapes off a building that was not 
   test.slow();
   await playLastDecision(
     page,
-    '/?quality=1',
+    '/?klassik=1&quality=1',
     oneBefore((run) => run.outcome === 'collapsed'),
   );
   await expect(page.getByTestId('banner')).toHaveText('Baustopp');
@@ -742,7 +743,7 @@ for (const outcome of ['collapsed', 'rejected'] as const) {
     test.slow();
     await playLastDecision(
       page,
-      '/?quality=0',
+      '/?klassik=1&quality=0',
       oneBefore((run) => run.outcome === outcome),
     );
     await expect(screen(page, 'sequence')).toHaveAttribute('data-outcome', outcome);
@@ -781,7 +782,7 @@ test('celebrates in the picture: banner at once, large stars within two seconds,
   const size = page.viewportSize();
   if (!size) throw new Error('No viewport');
   const last = oneBefore((run) => run.outcome === 'completed' && starsFor(run) === 3);
-  await openWith(page, '/?quality=0', last.progress);
+  await openWith(page, '/?klassik=1&quality=0', last.progress);
   await expect(screen(page, 'situation')).toBeVisible();
   await page.locator('.option', { hasText: last.option }).click();
   await expect(screen(page, 'feedback')).toBeVisible();
@@ -857,7 +858,7 @@ test('rains confetti across the whole width for two stars and none for three (N2
   if (!size) throw new Error('No viewport');
   await playLastDecision(
     page,
-    '/?quality=0',
+    '/?klassik=1&quality=0',
     oneBefore((run) => run.outcome === 'completed' && starsFor(run) === 2),
   );
   const pieces = page.locator('.confetti-piece');
@@ -882,7 +883,7 @@ test('shows the final picture at once with reduced motion (B0.6)', async ({ page
 });
 
 test('keeps a mute switch in view and remembers the choice (F-802)', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   const mute = page.getByTestId('mute');
   await expect(mute).toBeVisible();
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
@@ -911,7 +912,7 @@ test('keeps a mute switch in view and remembers the choice (F-802)', async ({ pa
 test('shows a symbol per gauge and counts to the new value after a choice (G-60)', async ({
   page,
 }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await throughBriefingAndTheory(page);
   await expect(page.locator('.gauge-icon')).toHaveCount(3);
@@ -925,7 +926,7 @@ test('shows a symbol per gauge and counts to the new value after a choice (G-60)
 
 test('lets the text panel be folded away and brought back (G-63, G-64)', async ({ page }) => {
   test.slow();
-  await page.goto('/?quality=1');
+  await visit(page, '/?klassik=1&quality=1');
   const toggle = page.getByTestId('sheet-toggle');
   const panel = page.locator('.panel');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -950,7 +951,7 @@ test('lets the text panel be folded away and brought back (G-63, G-64)', async (
 });
 
 test('has no fold button where there is no picture to uncover', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await expect(page.getByTestId('sheet-toggle')).toBeHidden();
 });
 
@@ -965,7 +966,7 @@ for (const width of [360, 390, 430]) {
       1,
       (run) => run.phase === 'situation' && criticalGauges(run.gauges).length > 0,
     );
-    await openWith(page, '/?quality=0', critical);
+    await openWith(page, '/?klassik=1&quality=0', critical);
     const gauges = page.locator('[data-testid^="gauge-"]');
     await expect(gauges).toHaveCount(3);
 
@@ -1023,7 +1024,11 @@ for (const nummer of [1, 2, 3, 4, 5]) {
   test(`leads to the options with one tap on a phone, level ${nummer} (N7)`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width: 390, height: 844 });
-    await openWith(page, '/?quality=0', progressAtSituation(nummer, longestSituation(nummer)));
+    await openWith(
+      page,
+      '/?klassik=1&quality=0',
+      progressAtSituation(nummer, longestSituation(nummer)),
+    );
     await expect(screen(page, 'situation')).toBeVisible();
 
     // The sheet glides to its height in a fifth of a second; measured once it has arrived.
@@ -1055,6 +1060,7 @@ test('shows a loading state that needs no script and gives way to the game (N8)'
   page,
 }) => {
   await page.route('**/*.js', (route) => route.abort());
+  // Not `visit`: without scripts the game never starts, which is the point here.
   await page.goto(SIMPLE);
   await expect(page.locator('.boot')).toContainText('Risk Tower');
   await expect(page.locator('.boot')).toContainText('Wird geladen');
@@ -1066,15 +1072,16 @@ test('shows a loading state that needs no script and gives way to the game (N8)'
 });
 
 test('ignores invalid URL parameters', async ({ page }) => {
-  await page.goto('/?renderer=<script>&seed=abc');
-  await expect(screen(page, 'city')).toBeVisible();
+  // Invalid parameters are dropped: the address opens the project like the plain one (P-01).
+  await visit(page, '/?renderer=<script>&seed=abc');
+  await expect(screen(page, 'project-start')).toBeVisible();
   await expect(screen(page, 'error')).toHaveCount(0);
 });
 
 test('walks the site tour, changes a judgement and sees the resolution (M-10 to M-14)', async ({
   page,
 }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await expect(page.getByTestId('rules-tour')).toContainText('Rundgang gibt bis zu 2 Punkte');
   await page.getByTestId('next').click();
@@ -1145,7 +1152,7 @@ test('walks the site tour, changes a judgement and sees the resolution (M-10 to 
 });
 
 test('ends the site tour at once: open places count as no risk (M-12, M-13)', async ({ page }) => {
-  await page.goto(SIMPLE);
+  await visit(page, SIMPLE);
   await startLevel1(page);
   await page.getByTestId('next').click();
   for (let i = 0; i < level1.theorie.length; i++) await page.getByTestId('next').click();
@@ -1208,7 +1215,7 @@ test('shows the tour in the picture: a button on every pin opens its place (M-15
   page,
 }, testInfo) => {
   test.slow();
-  await openWith(page, '/?quality=0', progressInTour(0));
+  await openWith(page, '/?klassik=1&quality=0', progressInTour(0));
   await expect(screen(page, 'tour')).toBeVisible();
   const ids = await placeIds(page);
   const markers = page.locator('.tour-marker');

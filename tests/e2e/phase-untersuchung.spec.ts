@@ -25,7 +25,7 @@ import {
 } from './support/untersuchung.ts';
 
 /** Phase 5, «Untersuchung» (P-300 ff.): the expert opinion on the failed neighbouring project. */
-const PROJECT = '/?projekt=1';
+const PROJECT = '/?renderer=none';
 const B = BALANCE.project.phases.untersuchung;
 const PHASE = CONTENT.phases[4];
 

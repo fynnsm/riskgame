@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-/** The simple mode is the basis of these tests (CLAUDE.md, rule 8). */
-const SIMPLE = '/?renderer=none';
+/** The earlier game in simple mode (CLAUDE.md, rule 8); the project is what the address opens (P-01). */
+const SIMPLE = '/?klassik=1&renderer=none';
 
 test('the menu links to the legal page, which opens in a new tab (S-13)', async ({
   page,
@@ -22,7 +22,7 @@ test('the menu links to the legal page, which opens in a new tab (S-13)', async 
 });
 
 test('the menu of the project links to the legal page too (S-13)', async ({ page }) => {
-  await page.goto('/?projekt=1&renderer=none');
+  await page.goto('/?renderer=none');
   await page.getByTestId('menu').click();
   await expect(page.getByTestId('legal-link')).toHaveAttribute('href', './rechtliches.html');
 });

@@ -19,6 +19,8 @@ export const TUNING = {
   tower: {
     /** Seconds a new floor takes to settle. */
     dropSeconds: 0.45,
+    /** P-72: the ledge under the first floor of a phase of the project, in metres. */
+    sectionLedge: { overhang: 0.5, height: 0.2 },
     /** Height at which the next module hangs above the tower. */
     hangHeight: 3.4,
     /** Rotation in radians at full wobble. */
@@ -81,6 +83,9 @@ export const TUNING = {
   },
 
   /** B0.5: no animation holds up the player longer than this, and each can be skipped. */
+  /** P-72: the project. On a phone the text folds away this long when a phase ends. */
+  project: { resultGlimpseSeconds: 2.4 },
+
   sequence: {
     maxSeconds: 4,
     floorSetSeconds: 1.2,

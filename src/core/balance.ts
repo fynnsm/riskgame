@@ -107,16 +107,39 @@ export const BALANCE = {
     draw: { echt: 10, schein: 4 },
     /** P-34: only this many risks of the register get a measure. */
     topRisks: 5,
-    /** P-20: what the client releases at the start of every phase after the first. */
-    tranche: { budget: 20, zeit: 20 },
+    /**
+     * P-20: what the client releases at the start of every phase after the first. More time
+     * than budget, because every phase spends time (steps, checks, good decisions) and only
+     * phases 3 and 4 spend budget (P-71).
+     */
+    tranche: { budget: 12, zeit: 24 },
     /** P-21: no phase starts with a gauge below this, so that none starts beyond saving. */
     phaseStartFloor: 30,
     /** P-23: the team reports risks the player missed, at the start of these phases. */
     lateReport: { phases: [2, 3], maxRisks: 2, costTime: 4 },
     /** P-22: a phase that is played again draws its situations and its game anew. */
     retryDrawsAnew: true,
+    /**
+     * P-70: the game of a phase sets one floor of the tower, before the floors of its
+     * situations. How the floor looks follows the share of the game's points.
+     */
+    gameFloor: { goodFrom: 0.85, fairFrom: 0.6 },
     /** What `npm run simulate:balance` plays: whole projects per way of playing. */
-    checks: { runs: 300, seed: 20261129, maxRetries: 3 },
+    checks: {
+      runs: 300,
+      seed: 20261129,
+      maxRetries: 3,
+      /** P-71: careful play ends no phase with a gauge below this ... */
+      carefulMinPhaseGauge: 20,
+      /** ... and the project with none below this, so its tower never ends in the critical range. */
+      carefulMinEndGauge: 30,
+      /**
+       * P-71: «gemischt» plays this share of its moves carefully and the rest middling. Such a
+       * player must reach the end of the project in at least `mixedFinishMin` of the runs.
+       */
+      mixedCarefulShare: 0.8,
+      mixedFinishMin: 0.9,
+    },
     /** Starting values from the concept. Each block belongs to the thread of its phase. */
     phases: {
       /** Phase 1 (P-101 to P-107): steps to spend on 14 clues at five places and the AI's list. */
@@ -167,7 +190,7 @@ export const BALANCE = {
          * P-206: what a risk that happens takes from a gauge, by the step of its damage. Less
          * than a decision of the same step (`effectPoints`), because several risks strike in a row.
          */
-        damagePoints: { klein: 5, mittel: 11, gross: 20 },
+        damagePoints: { klein: 4, mittel: 9, gross: 16 },
         /** P-203: what a measure costs in points of budget or time, by the step in the content. */
         costPoints: { klein: 2, mittel: 4, gross: 7 },
         /**

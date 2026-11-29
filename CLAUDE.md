@@ -1,8 +1,8 @@
 # CLAUDE.md – Risk Tower
 
-Browser-Game und E-Learning zum Thema «Risikomanagement mit AI» (HWZ, Modul Project Management). Fünf Level, jedes ein Gebäude. Entscheide verändern Budget, Zeit und Stabilität; fällt eine Anzeige auf null, stürzt das Gebäude ein.
+Browser-Game und E-Learning zum Thema «Risikomanagement mit AI» (HWZ, Modul Project Management). Ein Projekt in fünf Phasen mit durchgehendem Risikoregister (Requirements, Kapitel 14); ein Turm zeigt den Stand. Entscheide verändern Budget, Zeit und Stabilität; fällt eine Anzeige auf null, stürzt der Turm ein, und die Phase beginnt neu.
 
-Im Umbau (Requirements, Kapitel 14): ein Projekt in fünf Phasen mit durchgehendem Risikoregister, erreichbar unter `?projekt=1`. Das Spiel mit fünf Leveln bleibt bis zum Entscheid von Fynn der Standard.
+Das frühere Spiel mit fünf Leveln (Kapitel 3 bis 13) bleibt unter `?klassik=1` erreichbar.
 
 ## Quellen der Wahrheit
 
@@ -32,7 +32,7 @@ Neue Abhängigkeiten nur nach Rückfrage, mit Begründung und Grösse.
 | `npm run test` | Unit-Tests mit Abdeckung |
 | `npm run test:e2e` | Playwright (Handy- und Laptop-Grösse) |
 | `npm run validate:content` | Inhaltsdateien gegen Schema und Regeln prüfen |
-| `npm run simulate:balance` | Balance pro Level simulieren |
+| `npm run simulate:balance` | Balance pro Level und über das ganze Projekt simulieren |
 | `npm run content:report` | Zahlen zu den Inhalten, schreibt `docs/CONTENT-REPORT.md` |
 | `npm run check` | typecheck, lint, test, validate:content, content:report (nur Vergleich), simulate:balance, build |
 | `npm run check:all` | `check` plus `test:e2e` |
