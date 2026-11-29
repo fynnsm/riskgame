@@ -162,8 +162,9 @@ body {
    * The colour as an image, not as a plain colour: a scrolling box with a plain opaque
    * colour is taken by the browser for a solid sheet as tall as its whole text, and the
    * canvas behind that sheet, also above the card, is no longer painted (G-04).
+   * The plain colour stays below the image, so the card still reads as white (D-04).
    */
-  background: linear-gradient(var(--card), var(--card));
+  background: var(--card) linear-gradient(var(--card), var(--card));
   border: var(--edge-width) solid var(--edge);
   border-radius: var(--radius-panel);
   box-shadow: var(--drop-panel);
