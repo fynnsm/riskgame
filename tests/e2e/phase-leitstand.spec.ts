@@ -138,8 +138,18 @@ test('rewards careful play with full points and closed risks (P-258, P-259, P-26
   await expect(page.locator('[data-screen="situation"]')).toBeVisible();
 
   await page.getByTestId('register-open').click();
-  await expect(page.getByTestId('register-table')).toContainText('erledigt');
-  await expect(page.getByTestId('register-table')).not.toContainText('eingetreten');
+  // Every deviation was escalated in time: its risk is closed. What phase 3 left as
+  // happened stays so, unless it was one of these risks.
+  const entries = page.getByTestId('register-table').locator('tbody tr');
+  const caseRisks = cases.map((c) => c.riskId);
+  for (const riskId of caseRisks) {
+    const title = CONTENT.project.risiken.find((r) => r.id === riskId)?.titel ?? riskId;
+    await expect(entries.filter({ hasText: title })).toContainText('erledigt');
+  }
+  const happenedBefore = table.save.checkpoint.register.entries.filter(
+    (e) => e.status === 'eingetreten' && !caseRisks.includes(e.riskId),
+  );
+  await expect(entries.filter({ hasText: 'eingetreten' })).toHaveCount(happenedBefore.length);
   await page.getByTestId('register-close').click();
 
   await page.getByTestId('menu').click();
