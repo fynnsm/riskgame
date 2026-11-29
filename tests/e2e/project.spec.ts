@@ -7,6 +7,7 @@ import { emptyRegister, standardRegister } from '../../src/core/project/register
 import { drawRisks } from '../../src/core/project/register.ts';
 import { exploreCarefully } from './support/erkundung.ts';
 import { playMatrix } from './support/phase-matrix.ts';
+import { playMassnahmen } from './support/phase-massnahmen.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import {
   CONTENT,
@@ -45,9 +46,10 @@ async function toFirstSituation(page: Page, phaseNr: number, careful = true): Pr
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
-  // Phases 1, 2 and 5 have their games; the others still show their placeholder.
+  // Phases 1, 2, 3 and 5 have their games; the others still show their placeholder.
   if (phaseNr === 1) await exploreCarefully(page, projectAfter(0, SEED));
   else if (phaseNr === 2) await playMatrix(page, careful ? 'truth' : 'ai');
+  else if (phaseNr === 3) await playMassnahmen(page);
   else if (phaseNr === 5) await investigate(page);
   else {
     await expect(page.getByTestId('placeholder')).toBeVisible();
