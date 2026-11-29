@@ -88,6 +88,22 @@ describe('design tokens (D-01, D-05)', () => {
   });
 });
 
+describe('legal page (D-10)', () => {
+  const LEGAL = readTokens(readFileSync(join(ROOT, 'public', 'rechtliches.css'), 'utf8'));
+
+  it('uses the colours and the title face of the kit, value for value', () => {
+    // The page stands alone (S-11) and so carries a copy; this keeps the copy honest.
+    expect(LEGAL.size).toBeGreaterThanOrEqual(8);
+    for (const [name, value] of LEGAL) expect(value, name).toBe(TOKENS.get(name));
+  });
+
+  it('names no colour of its own outside that copy', () => {
+    const css = readFileSync(join(ROOT, 'public', 'rechtliches.css'), 'utf8');
+    const rules = css.slice(css.indexOf('}', css.indexOf(':root')));
+    expect(rules).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+
 describe('contrast helper', () => {
   it('measures black on white as 21 and a colour on itself as 1', () => {
     const tokens = new Map([
