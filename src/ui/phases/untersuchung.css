@@ -1,0 +1,122 @@
+/* Phase 5, «Untersuchung»: the records of the case file and the findings of the expert. */
+
+.phase-untersuchung-record {
+  background: #eef2f7;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+
+.phase-untersuchung-kind {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.phase-untersuchung-head {
+  margin: 2px 0 8px;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+}
+
+.phase-untersuchung-body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Prompts and logs are machine text; the rest reads as prose. */
+.phase-untersuchung-record[data-kind='prompt'] .phase-untersuchung-body,
+.phase-untersuchung-record[data-kind='protokoll'] .phase-untersuchung-body {
+  font-family: var(--pixel);
+  font-size: 0.92rem;
+}
+
+.phase-untersuchung-check {
+  border-left: 4px solid var(--ok);
+  background: #fbf6e6;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 8px 12px;
+  margin: 10px 0;
+}
+
+.phase-untersuchung-check strong {
+  display: block;
+}
+
+.phase-untersuchung-hint {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.phase-untersuchung-label {
+  display: block;
+  font-weight: 700;
+}
+
+.phase-untersuchung-result {
+  font-weight: 700;
+}
+
+.phase-untersuchung-result[data-result='right'],
+.phase-untersuchung-result[data-result='gut'] {
+  color: var(--good);
+}
+
+.phase-untersuchung-result[data-result='wrongKind'],
+.phase-untersuchung-result[data-result='vertretbar'] {
+  color: var(--ok);
+}
+
+.phase-untersuchung-result[data-result='wrong'],
+.phase-untersuchung-result[data-result='riskant'] {
+  color: var(--risky);
+}
+
+.phase-untersuchung-facts {
+  margin: 8px 0;
+}
+
+.phase-untersuchung-facts dt {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.phase-untersuchung-facts dd {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.phase-untersuchung-summary li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.phase-untersuchung-summary li > span:last-child {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.phase-untersuchung-defs dt {
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.phase-untersuchung-defs dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.phase-untersuchung-findings h2 {
+  margin-bottom: 2px;
+}

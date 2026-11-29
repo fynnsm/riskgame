@@ -152,9 +152,27 @@ export function checkUntersuchungRules(phase: PhaseContent<UntersuchungSpiel>): 
   return issues;
 }
 
+/**
+ * P-64: the published build judges released evidence only. The phase stays on offer while the
+ * released pieces alone still fill the pool for every finding; the main causes carry no status.
+ */
+export function selectReleasedEvidence(spiel: UntersuchungSpiel): {
+  spiel: UntersuchungSpiel;
+  available: boolean;
+} {
+  const beweisstuecke = spiel.beweisstuecke.filter((piece) => piece.status === 'freigegeben');
+  const available = VERDICTS.every(
+    (verdict) =>
+      beweisstuecke.filter((piece) => piece.befund === verdict).length >=
+      UNTERSUCHUNG_LIMITS.minPerVerdict[verdict],
+  );
+  return { spiel: { ...spiel, beweisstuecke }, available };
+}
+
 /** Phase 5: the content of its game (P-300 ff.). */
 export const untersuchungContent: PhaseContentModule<UntersuchungSpiel> = {
   id: 'untersuchung',
   spielSchema: untersuchungSpielSchema,
   checkRules: (phase) => checkUntersuchungRules(phase),
+  selectReleased: (spiel) => selectReleasedEvidence(spiel),
 };

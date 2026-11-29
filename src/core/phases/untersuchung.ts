@@ -24,13 +24,7 @@ const B = BALANCE.project.phases.untersuchung;
  * and its resolution, then the look at the player's own register.
  */
 export type UntersuchungStage =
-  | 'brief'
-  | 'evidence'
-  | 'verdict'
-  | 'cause'
-  | 'causeResult'
-  | 'report'
-  | 'done';
+  'brief' | 'evidence' | 'verdict' | 'cause' | 'causeResult' | 'report' | 'done';
 
 /** How a finding compares with the truth (P-302). */
 export type VerdictResult = 'right' | 'wrongKind' | 'wrong';
@@ -81,6 +75,11 @@ export function ownFindings(register: Register, project: Project): OwnFindings {
     uncheckedRatings: ids((e) => e.bewertung !== null && !e.bewertung.geprueft),
     apparent: ids((e) => apparentRisk(project, e.riskId) !== null),
   };
+}
+
+/** How many places in the register the report points at; an entry can count under several patterns. */
+export function ownFindingsCount(own: OwnFindings): number {
+  return own.aiUnchecked.length + own.uncheckedRatings.length + own.apparent.length;
 }
 
 /** P-301: the pieces of one run, so many of each finding, in an order the seed decides. */
@@ -283,12 +282,11 @@ function apply(
   }
 }
 
-function score(state: UntersuchungState, ctx: Ctx): GameScore {
+/** P-302, P-304: the points of the findings plus those of the main cause named. */
+export function investigationScore(state: UntersuchungState, spiel: UntersuchungSpiel): GameScore {
   const verdicts = state.records.reduce((sum, record) => sum + record.points, 0);
   const cause =
-    state.causeId === null
-      ? 0
-      : B.causePoints[findCause(ctx.phase.spiel, state.causeId).einstufung];
+    state.causeId === null ? 0 : B.causePoints[findCause(spiel, state.causeId).einstufung];
   return { points: verdicts + cause, max: maxPoints() };
 }
 
@@ -330,7 +328,7 @@ export const untersuchungGame = definePhaseGame<UntersuchungState, UntersuchungS
   start: (ctx, register) => start(ctx, register),
   apply: (state, input, ctx, register) => apply(state, input, ctx, register),
   isDone: (state) => state.stage === 'done',
-  score,
+  score: (state, ctx) => investigationScore(state, ctx.phase.spiel),
   autoplay(state, ctx, _register, style, rng): PhaseInput {
     const { spiel } = ctx.phase;
     switch (state.stage) {

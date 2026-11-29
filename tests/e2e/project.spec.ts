@@ -14,6 +14,7 @@ import {
   projectAfter,
   withCheckpoint,
 } from './support/project.ts';
+import { investigate } from './support/untersuchung.ts';
 
 /** The project in five phases is text for now and sits behind its own address (P-01, P-02). */
 const PROJECT = '/?projekt=1';
@@ -38,8 +39,12 @@ async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
-  await expect(page.getByTestId('placeholder')).toBeVisible();
-  await next(page);
+  // Phase 5 has its game; the others still show their placeholder.
+  if (phaseNr === 5) await investigate(page);
+  else {
+    await expect(page.getByTestId('placeholder')).toBeVisible();
+    await next(page);
+  }
   await expect(screen(page, 'situation')).toBeVisible();
 }
 

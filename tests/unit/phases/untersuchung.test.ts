@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { readProjectFiles } from '../../../scripts/read-project.ts';
 import type { UntersuchungSpiel, Verdict } from '../../../src/content/phases/untersuchung.ts';
 import {
+  selectReleasedEvidence,
   UNTERSUCHUNG_LIMITS,
   untersuchungContent,
   VERDICTS,
 } from '../../../src/content/phases/untersuchung.ts';
 import type { PhaseContent } from '../../../src/content/project-schema.ts';
+import { loadProject } from '../../../src/content/project-load.ts';
 import { validateProject, validateProjectJson } from '../../../src/content/project-validate.ts';
 import { BALANCE } from '../../../src/core/balance.ts';
 import { GameError } from '../../../src/core/game.ts';
@@ -20,6 +22,7 @@ import {
   judge,
   maxPoints,
   ownFindings,
+  ownFindingsCount,
   untersuchungGame,
 } from '../../../src/core/phases/untersuchung.ts';
 import type { PhaseContext, PhaseInput, PlayStyle } from '../../../src/core/project/phase.ts';
@@ -142,6 +145,30 @@ describe('the content of the investigation (P-306, IMPORT.md)', () => {
       expect(UNTERSUCHUNG_LIMITS.minPerVerdict[verdict]).toBeGreaterThan(B.mix[verdict]);
     }
     expect(VERDICTS.reduce((sum, v) => sum + B.mix[v], 0)).toBe(B.evidence);
+  });
+
+  it('hides draft evidence in the published build and stays on offer with a full pool (P-64)', () => {
+    const spiel = makeUntersuchungSpiel();
+    expect(selectReleasedEvidence(spiel)).toEqual({ spiel, available: true });
+    // One draft among five pieces of a finding still leaves the pool full.
+    (spiel.beweisstuecke[0] as Loose).status = 'entwurf';
+    const one = selectReleasedEvidence(spiel);
+    expect(one.available).toBe(true);
+    expect(one.spiel.beweisstuecke.map((p) => p.id)).not.toContain('B-01');
+    expect(one.spiel.hauptursachen).toEqual(spiel.hauptursachen);
+    expect(loadProject(makeFiles(), RULES, false).available).toBe(true);
+  });
+
+  it('takes the project off offer when too little released evidence remains (P-64)', () => {
+    const spiel = makeUntersuchungSpiel();
+    for (const piece of spiel.beweisstuecke) {
+      if (piece.befund === 'datenschutz') (piece as Loose).status = 'entwurf';
+    }
+    expect(selectReleasedEvidence(spiel).available).toBe(false);
+    const content = makeContent();
+    (content.phases[4] as Loose).spiel = spiel;
+    expect(loadProject(makeFiles(content), RULES, false).available).toBe(false);
+    expect(loadProject(makeFiles(content), RULES, true).available).toBe(true);
   });
 
   it.each<[string, (spiel: Loose) => void, string]>([
@@ -517,6 +544,8 @@ describe('the main cause and the report (P-304, P-305)', () => {
       apparent: ['SR-01'],
     });
     expect(begin(makeCtx(), register).state.own).toEqual(found);
+    expect(ownFindingsCount(found)).toBe(4);
+    expect(ownFindingsCount(ownFindings(emptyRegister(), project))).toBe(0);
   });
 });
 
