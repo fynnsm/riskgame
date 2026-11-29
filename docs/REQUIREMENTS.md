@@ -1,10 +1,12 @@
 # Risk Tower (Arbeitstitel) – Requirements
 
-Version 0.10 · Stand 24.11.2026 · HWZ BDA-A25, Project Management, Projekt 1 (Gruppe Jess), Thema «Risikomanagement mit AI»
+Version 0.11 · Stand 29.11.2026 · HWZ BDA-A25, Project Management, Projekt 1 (Gruppe Jess), Thema «Risikomanagement mit AI»
 
 ## 1. Zweck
 
 Risk Tower ist ein Browser-Game und zugleich das ganze E-Learning der Gruppe. Die Spielerin oder der Spieler baut fünf Gebäude. Jedes Gebäude ist ein kleines Projekt, das durch Entscheide im Risikomanagement stabil bleibt oder einstürzt. Die Situationen handeln davon, wie man AI im Risikomanagement von Projekten sinnvoll einsetzt und wo ihre Grenzen liegen.
+
+**Umbau ab Version 0.11 (Entscheid Fynn, 29.11.2026):** Das Spiel wird zu «einem Projekt in fünf Phasen» umgebaut. Statt fünf getrennter Gebäude führt man ein einziges IT-Projekt durch die fünf Schritte des Risikomanagements, und das eigene Risikoregister begleitet einen von Anfang bis Schluss. Was dafür gilt, steht in Kapitel 14. Bis alle fünf Phasen gebaut sind, bleibt das Spiel mit fünf Leveln (Kapitel 3 bis 13) unverändert die Version, die man unter dem Link ohne Zusatz erhält; das Projekt ist unter `?projekt=1` erreichbar (P-01).
 
 Dieses Dokument ist die verbindliche Grundlage für die Umsetzung. Offene Fragen stehen in `later/BRAINSTORMING.md`, das Inhaltsformat in `IMPORT.md`, die Arbeitsregeln für den Coding-Agenten in `CLAUDE.md`.
 
@@ -36,6 +38,8 @@ Bewertungsraster und Abgabetermine liegen noch nicht vor (siehe `later/BRAINSTOR
 4. **Situationen:** Acht Situationen, zufällig aus einem grösseren Pool. Jede hat drei Optionen. Jede Wahl verändert Budget, Zeit und Stabilität und setzt ein Stockwerk auf das Gebäude.
 5. **Ende des Levels:** Fällt eine Anzeige auf null, stürzt das Gebäude ein, die Auswertung erklärt warum, und das Level beginnt neu. Bleibt es stehen, folgt die Bauabnahme: Wer zu wenige Punkte hat, besteht nicht und wiederholt das Level. Sonst bleibt das Gebäude so stehen, wie es abgeschlossen wurde, gerade oder schief.
 6. **Schluss:** Nach Level 5 zeigt die Stadt alle fünf Gebäude und die Gesamtauswertung.
+
+Der Ablauf des Projekts in fünf Phasen steht in Kapitel 14.2.
 
 ## 4. Funktionale Anforderungen
 
@@ -532,3 +536,125 @@ Vorschlag, zu entscheiden von Fynn (ändert Werte in `src/core/balance.ts`):
 2. «Immer akzeptieren»: mindestens 40 % der Durchgänge scheitern **oder enden mit einer Anzeige im kritischen Bereich** (gemessen 52 %). Wer nichts tut, bekommt dann meist ein schiefes Gebäude mit Warnschild statt eines Einsturzes.
 3. Zufälliges Spielen in Leveln mit Ereignissen: 60 bis 95 % statt 60 bis 90 %.
 
+## 14. Ein Projekt, fünf Phasen (Update 4)
+
+Aus dem Entscheid vom 29.11.2026 (Fynn): Konzept A «Ein Projekt, fünf Phasen» mit einem IT-Projekt als durchgehendem Fall (O-3). Das Konzept mit Begründung und Zeitbudget steht im Dokument «Risk Tower: Ein Projekt, fünf Phasen (Konzept A)». Dieses Kapitel ist die verbindliche Fassung davon.
+
+Die Umsetzung läuft in zwei Schritten. Zuerst das **Fundament** (14.1 bis 14.8): Register, Phasenablauf, Schema, Speicherstand, Textmodus und die Schnittstelle für die Spielarten. Danach die **fünf Spielarten** (14.9), jede in einem eigenen Modul, sodass sie parallel entstehen können. Wie ein Modul gebaut wird, steht in `docs/PHASES.md`.
+
+Herkunft: **E** = entschieden (Fynn, 29.11.2026, Konzept A), **V** = Vorschlag von Claude, von Fynn noch nicht bestätigt. Stand: **U** = umgesetzt, **O** = offen.
+
+Noch nicht bestätigt und darum als **V** geführt sind vor allem: der Übergang über `?projekt=1` (P-01), die neue Ziehung nach einem gescheiterten Anlauf (P-22), die Zahlen in P-12, P-20, P-21 und P-23, und der Entwurf des Falls «Kundenportal Talberg» (P-63).
+
+### 14.1 Übergang
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-01 | Das Projekt in fünf Phasen ist unter `?projekt=1` erreichbar. Ohne den Zusatz startet das Spiel mit fünf Leveln wie bisher. Sobald alle fünf Spielarten gebaut und die Inhalte freigegeben sind, entscheidet Fynn, ob das Projekt zum Standard wird; erst dann werden Kapitel 3 bis 13 ersetzt | M | V | U |
+| P-02 | Das Projekt läuft vorerst nur als Text (wie `?renderer=none`, G-06). Das Bild (ein Gebäude in fünf Abschnitten) folgt als eigene Etappe, wenn die Spielarten stehen. Jede Spielart muss als Text vollständig spielbar sein (M-04) | M | E | U |
+| P-03 | Beide Spiele teilen sich Speicherstand, Logging und Fehlerbericht. Der Stand des einen bleibt unberührt, wenn man das andere spielt. «Projekt zurücksetzen» löscht nur das Projekt; «Fortschritt löschen» im Spiel mit fünf Leveln löscht wie bisher alles (F-705) | M | V | U |
+
+### 14.2 Ablauf einer Phase
+
+1. **Start:** Die Startseite stellt den Fall und die fünf Phasen vor.
+2. **Briefing:** Die Phase nennt ihren Prozessschritt und ihre Lernziele. Ab Phase 2 gibt die Geschäftsleitung eine Tranche frei (P-20).
+3. **Nachmeldung** (nur Phase 2 und 3, nur wenn im Register echte Risiken fehlen): Das Team meldet übersehene Risiken (P-23).
+4. **Theorie:** Zwei bis vier Karten zum Prozessschritt.
+5. **Spielart:** Das Minigame der Phase. Es liest und verändert das Register.
+6. **Situationen:** Zwei bis drei Situationen im bisherigen Format als Übergang.
+7. **Abnahme:** Bestanden, nicht bestanden oder eingestürzt. Im ersten Fall geht es mit Register und Anzeigen in die nächste Phase, sonst beginnt diese Phase neu (P-22).
+8. **Schluss:** Nach Phase 5 zeigt das Spiel den Lebenslauf jedes Risikos (P-40).
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-04 | Es gibt fünf Phasen in fester Reihenfolge, je eine pro Prozessschritt: Identifizieren, Bewerten, Massnahmen, Überwachen, Grenzen der AI. Die Themen aus F-401 bis F-405 bleiben | M | E | U |
+| P-05 | Jede Phase läuft in den Abschnitten aus 14.2 ab. In jedem Abschnitt ist genau festgelegt, welche Eingaben gelten; alles andere wird abgelehnt | M | E | U |
+| P-06 | Für die Situationen einer Phase gelten F-201 bis F-212 unverändert (drei Optionen, Wirkung auf die Anzeigen, Punkte 2/1/0, gemischte Reihenfolge). Pro Durchgang werden sie aus dem Pool der Phase gezogen | M | E | U |
+| P-07 | Die Theorie kann übersprungen werden, sobald die Phase einmal begonnen wurde (zweiter Anlauf), wie F-505 | S | V | U |
+
+### 14.3 Risikoregister
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-10 | Das Register ist Teil des Spielstands und gehört der Spielerin oder dem Spieler. Pro Eintrag hält es fest: Risiko, Herkunft (Erkundung, Nachmeldung, Überwachung), Phase der Aufnahme, ob sauber formuliert, Bewertung (Wahrscheinlichkeit und Auswirkung je tief, mittel, hoch; im Team geprüft oder nicht), ob unter den wichtigsten, Massnahme (eine der vier Strategien aus M-21), Status (offen, eingetreten, erledigt) und den Vermerk «beruht auf ungeprüfter AI-Angabe» | M | E | U |
+| P-11 | Das Register ist während des ganzen Projekts mit einem Knopf aufklappbar und zeigt alle Einträge mit Bewertung, Massnahme und Status | M | E | U |
+| P-12 | Hinter dem Register liegt ein fester Vorrat pro Projekt. Pro Projekt-Durchgang zieht der Seed 10 echte und 4 Scheinrisiken; der Vorrat hat mindestens je 4 und 1 mehr (also 14 und 5), damit zwei Durchgänge sich unterscheiden. Die Ziehung gilt für das ganze Projekt und ändert sich bei einem neuen Anlauf einer Phase nicht | M | V | U |
+| P-13 | Jedes echte Risiko hat Ort, Ursache, Ereignis und Folge, eine wahre Wahrscheinlichkeit und Auswirkung, eine AI-Schätzung mit Begründung, die davon abweichen kann, einen Schaden auf die Anzeigen und eine empfohlene Strategie. Jedes Scheinrisiko hat eine Erklärung, warum es keines ist, und ebenfalls eine AI-Schätzung | M | E | U (Schema) |
+| P-14 | Nur was im Register steht, kann in späteren Phasen bewertet und behandelt werden. Auch Scheinrisiken können aufgenommen werden; sie bleiben bis zum Schluss sichtbar | M | E | U |
+| P-15 | Ein Eintrag kann nur ein Risiko der Ziehung sein, und jedes höchstens einmal. Bewertung, Massnahme und Status lassen sich nur an vorhandenen Einträgen setzen. Verstösse sind Fehler der Spielart, kein Spielzug, und brechen mit einer klaren Meldung ab | M | V | U |
+| P-16 | Solange eine Spielart nicht gebaut ist, setzt ihr Platzhalter das Register auf einen Standardstand: alle gezogenen echten Risiken, richtig bewertet, die fünf wichtigsten mit der empfohlenen Massnahme. So bleibt das Projekt von Anfang bis Schluss spielbar, und jede Spielart kann einzeln entwickelt und getestet werden | M | V | U |
+
+### 14.4 Anzeigen, Abnahme, Scheitern
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-20 | Budget, Zeit und Stabilität gelten für das ganze Projekt und laufen von Phase zu Phase durch. Zu Beginn jeder Phase ab der zweiten gibt die Geschäftsleitung eine Tranche frei: je 20 Punkte Budget und Zeit, nie über 100 | M | E (Zahl V) | U |
+| P-21 | Keine Phase beginnt mit einer Anzeige unter 30. Liegt eine darunter, wird sie auf 30 gehoben. Ein schwacher Start bleibt spürbar, aber die Phase bleibt gewinnbar | M | V | U |
+| P-22 | Fällt eine Anzeige auf null, stürzt der Abschnitt ein, und die Phase beginnt neu, mit dem Register und den Anzeigen vom Start dieser Phase. Das Projekt geht nicht verloren. Dasselbe gilt für eine nicht bestandene Abnahme. Beim neuen Anlauf zieht der Seed die Situationen und den Zufall der Spielart neu; die Risiken des Projekts bleiben dieselben | M | E (neue Ziehung V) | U |
+| P-23 | Zu Beginn von Phase 2 und 3 meldet das Team höchstens zwei echte Risiken, die im Register fehlen. Jedes kann für 4 Punkte Zeit nachgetragen werden. Wer nicht nachträgt, spielt ohne sie weiter | M | E (Zahlen V) | U |
+| P-24 | Abnahme pro Phase: Punkte der Spielart plus Punkte der Situationen, Schwelle 69 % wie F-211. Sterne pro Phase nach den Regeln zu F-603 (Anteil der Punkte und tiefste Anzeige am Ende der Phase); am Schluss die Summe (höchstens 15) | M | E | U |
+| P-25 | Eine bestandene Phase lässt sich nach dem ersten Durchspielen einzeln wiederholen, mit dem Standardregister aus P-16, damit sie nicht vom früheren Spiel abhängt | S | E | O |
+
+### 14.5 Spielarten als Module
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-30 | Jede Spielart ist ein Modul mit drei Teilen: Regeln (`src/core/phases/<id>.ts`), Inhaltsschema und Inhaltsregeln (`src/content/phases/<id>.ts`), Darstellung (`src/ui/phases/<id>.ts`). Die fünf Module heissen `erkundung`, `matrix`, `massnahmen`, `leitstand`, `untersuchung`. Der Ablauf kennt nur die Schnittstelle, kein Modul im Einzelnen | M | E | U |
+| P-31 | Die Regeln einer Spielart sind reine Funktionen: Start aus Projekt, Phase, Ziehung, Seed, Register und Anzeigen; ein Schritt aus Zustand und Eingabe ergibt neuen Zustand, neues Register und eine Wirkung auf die Anzeigen; dazu «fertig?», Punkte und ein Spielzug pro Spielweise für die Simulation. Kein Zufall ausser aus dem Seed, keine Uhr (M-03) | M | E | U |
+| P-32 | Die Darstellung zeichnet den Zustand und sendet Eingaben; sie enthält keine Regeln. Sie ist reines HTML, mit Tastatur bedienbar (N-104) und setzt Text nur mit `textContent` (S-04) | M | E | U |
+| P-33 | Zahlen einer Spielart stehen in `BALANCE.project.phases.<id>`, ihre Texte in `T.project.phases.<id>`, ihre Inhalte im Block `spiel` der Datei `content/projekt/phase-N.json`. Ein Modul ändert ausserhalb dieser Stellen und seiner eigenen Dateien nichts; braucht es mehr von der Schnittstelle, wird das Fundament erweitert, nicht umgangen | M | E | U |
+| P-34 | Aus der Bewertung im Register ergibt sich eine Rangfolge (Wahrscheinlichkeit mal Auswirkung, bei Gleichstand in der Reihenfolge der Aufnahme). Nur die obersten fünf bekommen in Phase 3 eine Massnahme | M | E | U (Logik) |
+
+### 14.6 Schluss
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-40 | Nach Phase 5 zeigt das Spiel den Lebenslauf jedes gezogenen echten Risikos: gefunden, nachgemeldet oder übersehen; richtig, falsch oder nicht bewertet; unter den wichtigsten oder nicht; welche Massnahme und ob es die empfohlene war; Status. Dazu die fälschlich aufgenommenen Scheinrisiken und die Zahl der zu Recht weggelassenen | M | E | U |
+| P-41 | Die Auswertung zeigt pro Phase Sterne, Punkte und Anzahl Anläufe, dazu die Summe der Sterne und die aktive Spielzeit (F-108) | M | E | U |
+| P-42 | Das abgeschlossene Projekt bleibt gespeichert und sichtbar, bis ein neues begonnen wird | S | V | U |
+
+### 14.7 Speichern, Logging, Fehlerbericht
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-50 | Spielstand Version 4: zusätzlich zum bisherigen Stand das Projekt mit Seed, Phase, Anlauf, Prüfpunkt (Register und Anzeigen vom Start der Phase), den Eingaben des laufenden Anlaufs und den Ergebnissen der bestandenen Phasen. Ein Stand der Version 3 wird vollständig übernommen, auch ein laufendes Level | M | E | U |
+| P-51 | Der Zustand einer Phase wird nicht gespeichert, sondern beim Laden aus Prüfpunkt, Seed und Eingaben neu gespielt. Darum braucht keine Spielart ein eigenes Speicherformat, und derselbe Ablauf ergibt immer denselben Zustand (Q-06). Eingaben sind schlichte Daten: ein Typ und höchstens sieben einfache Werte | M | V | U |
+| P-52 | Lässt sich ein gespeicherter Anlauf nicht mehr nachspielen (geänderte Regeln oder Inhalte), wird nur dieser Anlauf verworfen, mit Hinweis. Passt auch der Prüfpunkt nicht mehr, wird das Projekt verworfen, mit Hinweis. Die Level bleiben in beiden Fällen erhalten. Ist nur das Projekt im Stand unlesbar, gilt dasselbe (F-704) | M | V | U |
+| P-53 | Log-Ereignisse `project.start`, `project.resume`, `project.reset`, `project.finish`, `phase.start`, `phase.late.add`, `phase.theory.skip`, `phase.game.start`, `phase.game.finish`, `choice.made`, `phase.collapse`, `phase.finish`, `phase.retry`, `phase.next`, je mit IDs und Anzeigewerten. Jede Spielart loggt ihre Züge unter `phase.<id>.…` | M | E | U |
+| P-54 | Der Fehlerbericht enthält für das Projekt Seed, Phase, Anlauf, Prüfpunkt und Eingaben in einer Zeile `PROJEKT-REPLAY`, aus der sich der Ablauf als Test nachstellen lässt (L-07). Er enthält nur IDs und Zahlen (L-06) | M | E | U |
+
+### 14.8 Inhalte und Prüfung
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| P-60 | Schema der Inhalte Version 3. Das Projekt besteht aus `content/projekt/projekt.json` (Fall, Orte, Risiken) und `phase-1.json` bis `phase-5.json` (Lernziele, Theorie, Situationen, Block `spiel`). Die Level-Dateien tragen ebenfalls Version 3 und sind sonst unverändert | M | E | U |
+| P-61 | `validate:content` prüft das Projekt als Ganzes mit Datei, Feld und Grund; `docs/IMPORT.md` beschreibt die Formate und alle Regeln. Jede Spielart bringt Schema und Regeln für ihren Block `spiel` mit | M | E | U |
+| P-62 | `content:report` zeigt für das Projekt Risiken und Situationen mit Status und Autor, die Verteilung der AI-Schätzungen und der empfohlenen Strategien | M | E | U |
+| P-63 | Der Fall der ersten Version ist ein IT-Projekt: «Kundenportal Talberg», die Einführung eines Kundenportals bei einem erfundenen Energieversorger, mit fünf Orten, 14 echten und 5 Scheinrisiken. Alle Texte sind Entwürfe von Claude Code (Autor «CC», Status `entwurf`) und fachlich nicht geprüft. Für den Fall als Ganzes ist eine Person der Gruppe verantwortlich | M | V | U (Entwurf) |
+| P-64 | Für Entwürfe gilt F-906: Der veröffentlichte Build bietet das Projekt nur an, wenn genug freigegebene Risiken und Situationen für einen Durchgang vorhanden sind | M | E | U |
+| P-65 | `simulate:balance` spielt das ganze Projekt pro Spielweise (sorgfältig, vertretbar, riskant, zufällig) und bricht ab, wenn sorgfältiges Spielen eine Phase wiederholen muss oder riskantes Spielen ohne Wiederholung durchkommt. Weitere Bedingungen folgen mit den Spielarten | M | E | U |
+| P-66 | Tests: jede Regel aus 14.3 bis 14.7 als Unit-Test, die Wiedergabe aus Seed und Eingaben, und End-to-End in beiden Fenstergrössen: ganzes Projekt, nicht bestandene Abnahme und Einsturz mit Neustart der Phase, Neuladen mitten in der Phase, defekter Stand, Fehlerbericht kopieren, Tastatur | M | E | U |
+
+### 14.9 Die fünf Spielarten
+
+Jede Spielart entsteht in einem eigenen Arbeitsstrang. Hier steht, was sie leisten muss und was sie am Register ändert. Die Einzelheiten (Schritte, Punkte, Inhaltsformat) legt jeder Strang fest und trägt sie **zuerst hier** und in `docs/IMPORT.md` ein, dann in den Code. Für alle gilt: kein Zeitdruck, keine Geschicklichkeit, als Text spielbar (M-04), AI-Bezug in jeder Phase.
+
+Die Nummern P-100 bis P-149 sind für Phase 1 reserviert, P-150 bis P-199 für Phase 2, P-200 bis P-249 für Phase 3, P-250 bis P-299 für Phase 4, P-300 bis P-349 für Phase 5.
+
+| ID | Phase und Spielart | Was man tut | Wirkung auf das Register | Baut auf | Stand |
+|---|---|---|---|---|---|
+| P-100 | 1 Identifizieren: Erkundung (`erkundung`) | Fünf Orte des Projekts besuchen. An jedem liegen Hinweise (Gespräch, Dokument, Beobachtung, Vorschlag der AI). Es gibt 12 Erkundungsschritte für rund 18 Hinweise. Pro Hinweis: ins Register oder nicht; bei der Aufnahme die saubere Formulierung (Ursache, Ereignis, Folge) aus drei Varianten wählen. Ein AI-Brainstorming liefert auf einen Schlag mehrere Risiken, darunter generische oder erfundene | Neue Einträge mit Herkunft «Erkundung», auch Scheinrisiken; Vermerk, ob sauber formuliert und ob ungeprüft von der AI übernommen | Rundgang M-10 bis M-15 | O |
+| P-150 | 2 Bewerten: Sortierpuzzle (`matrix`) | Jede Karte aus dem eigenen Register in eine Matrix mit drei mal drei Feldern setzen, danach die fünf wichtigsten wählen. Die AI hat vorsortiert und begründet; ein Teil ist falsch. «Im Team prüfen» zeigt die wahre Einstufung, kostet Zeit und geht nur viermal | Bewertung pro Eintrag, «geprüft», die fünf wichtigsten; Vermerk bei ungeprüft übernommener AI-Einstufung | Prüfung im Team M-23 | O |
+| P-200 | 3 Massnahmen: Planen und Zeitraffer (`massnahmen`) | Für jedes der fünf wichtigsten Risiken eine der vier Strategien wählen und aus Budget und Zeit bezahlen; der Rest ist Reserve. Dann läuft das Projekt in sechs Abschnitten im Zeitraffer, und der Seed entscheidet, welche Risiken eintreten. Vorgesorgte treffen abgeschwächt, übersehene und falsch eingestufte voll. Die AI schlägt einen Plan mit Kostenschätzung vor, der nicht blind übernommen werden darf | Massnahme pro Eintrag, Status «eingetreten» | Ereignisse M-20 bis M-28 | O |
+| P-250 | 4 Überwachen: Leitstand (`leitstand`) | Sechs Projektwochen. Jede bringt drei bis vier Meldungen (Kennzahl, Warnung der AI, Meldung aus dem Team). Pro Woche zwei davon prüfen und bei jeder entscheiden: nichts tun, beobachten, eskalieren. Früh erkannte Abweichungen kosten wenig, spät erkannte viel. Ein Teil der AI-Warnungen ist Fehlalarm, eine echte Abweichung meldet die AI nicht | Status offen, eingetreten, erledigt; neu erkannte Risiken mit Herkunft «Überwachung» | neu | O |
+| P-300 | 5 Grenzen der AI: Untersuchung (`untersuchung`) | Ein Nachbarprojekt ist gescheitert. Als Gutachterin oder Gutachter zehn Beweisstücke einordnen (Halluzination, Datenschutzverstoss, fehlende Verantwortung, in Ordnung) und die Hauptursache benennen. Danach prüft der Bericht das eigene Register auf dieselben Muster | Liest die Vermerke «ungeprüfte AI-Angabe» und zeigt sie; ändert sonst nichts | Einstufung des Rundgangs M-11 | O |
+
+### 14.10 Offen
+
+- **Reihenfolge und Termin.** Abgabetermin und Zustimmung der Gruppe zum Umbau sind offen (O-10). Bis dahin bleibt das Spiel mit fünf Leveln die Rückfallposition (P-01).
+- **Gleicher Seed beim Neustart einer Phase?** Umgesetzt ist die neue Ziehung (P-22): Man kann nicht auswendig spielen, sieht aber auch nicht dieselbe Situation ein zweites Mal. Umstellen ist eine Zeile in `src/core/balance.ts`.
+- **Härte der Kette.** Tranche 20, Untergrenze 30 und Nachmeldung für 4 Punkte Zeit sind Vorschläge. Messen lässt sich das erst, wenn die Spielarten Punkte und Kosten haben.
+- **Einzelne Phase wiederholen (P-25)** ist noch nicht gebaut.
+- **Bild.** Ein Gebäude in fünf Abschnitten (G-40, G-50 bis G-56) folgt nach den Spielarten (P-02).
+- **Die 60 Situationen der Level** bleiben in den Level-Dateien. Welche als Übergänge in die Phasen wandern, entscheidet die Gruppe; die Phasen haben vorerst je drei eigene Entwürfe.
+- **Name.** Ob «Risk Tower» noch passt (O-5).

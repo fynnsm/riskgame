@@ -62,3 +62,17 @@ Automatische Tests sehen nicht, ob das Spiel gut aussieht und sich gut anfühlt.
 ## Ton, Licht und Bewegung
 
 Siehe `docs/CHECKLIST-VISUAL.md`: Dort steht, was am Grafik-Update und am Ton auf echten Geräten zu prüfen ist.
+
+## Projekt in fünf Phasen (`?projekt=1`)
+
+Vorerst nur Text (P-02). Auf Handy und Laptop:
+
+- [ ] Startseite: Fall und fünf Phasen sind verständlich, der Hinweis «Vorschau» ist sichtbar
+- [ ] Eine Phase ganz durchspielen: Briefing, Theorie, Spielart (oder Platzhalter), Situationen, Abnahme
+- [ ] Risikoregister aufklappen: Die Tabelle ist am Handy lesbar, nichts ist abgeschnitten
+- [ ] Eine Abnahme absichtlich nicht bestehen: Die Phase beginnt neu, das Projekt bleibt
+- [ ] Mitten in einer Phase neu laden: «Weiterspielen» führt an dieselbe Stelle
+- [ ] Schluss: Der Lebenslauf der Risiken ist lesbar und taugt als Screenshot für die Dokumentation
+- [ ] Menü → Fehlerbericht kopieren: Der Bericht enthält die Zeile `PROJEKT-REPLAY`
+- [ ] Ohne `?projekt=1` startet das Spiel mit fünf Leveln wie bisher
+

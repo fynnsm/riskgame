@@ -136,7 +136,7 @@ Option:
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
-| `schemaVersion` | ja | `2` |
+| `schemaVersion` | ja | `3` |
 | `id` | ja | `level-1` bis `level-5` |
 | `nummer` | ja | 1 bis 5 |
 | `titel` | ja | Titel des Levels |
@@ -159,7 +159,7 @@ Gekürzt auf eine Karte und eine Situation. Eine echte Level-Datei braucht minde
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "level-1",
   "nummer": 1,
   "titel": "Risiken mit AI identifizieren",
@@ -418,3 +418,175 @@ Prüfe vor der Ausgabe eines Rundgangs oder von Ereignissen zusätzlich: Stimmen
 - Kein ß, keine echten Namen, kein HTML oder Markdown in den Feldern?
 - Alle Texte innerhalb der Maximallängen?
 - Gültiges JSON ohne Kommentare und ohne Komma nach dem letzten Element?
+
+## Ein Projekt, fünf Phasen (ab Schema 3)
+
+Das Projekt in fünf Phasen (Requirements, Kapitel 14) hat eigene Dateien in `content/projekt/`:
+
+| Datei | Inhalt |
+|---|---|
+| `projekt.json` | Der Fall, seine Orte und der Vorrat an Risiken |
+| `phase-1.json` bis `phase-5.json` | Pro Phase: Lernziele, Theorie, Situationen und der Block `spiel` für die Spielart |
+
+Alle sechs Dateien gehören zusammen. `npm run validate:content` prüft sie als Ganzes; fehlt eine oder ist eine ungültig, gilt das Projekt als ungültig. Es gelten dieselben Grundregeln wie für Situationen: nur JSON, keine Fachinhalte erfinden, Schweizer Schreibweise ohne ß, Du-Form, CHF, keine echten Namen, nur reiner Text, `status` zuerst immer `"entwurf"`.
+
+Weil alle Phasen vom selben Fall und denselben Risiken handeln, ist eine Person der Gruppe für den Fall als Ganzes verantwortlich. Ändert sich ein Risiko, prüfe, ob Hinweise, Meldungen oder Situationen in den Phasen-Dateien noch dazu passen.
+
+### Format «Projekt-Datei»
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `schemaVersion` | ja | `3` |
+| `id` | ja | `projekt-<Nummer>`, z. B. `projekt-1` |
+| `titel` | ja | Name des Falls, max. 80 Zeichen |
+| `beschreibung` | ja | Der Fall in wenigen Sätzen, max. 400 Zeichen |
+| `gebaeude` | ja | Das Gebäude, das im Bild für das Projekt steht: `"wohnhaus"`, `"buero"`, `"schule"`, `"spital"` oder `"turm"` |
+| `orte` | ja | 3 bis 6 Orte mit `id`, `name` (max. 40) und `beschreibung` (max. 200) |
+| `risiken` | ja | Echte Risiken und Scheinrisiken, siehe unten |
+
+**Echtes Risiko** (`"art": "echt"`):
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `id` | ja | `R-<zweistellige Nummer>`, z. B. `R-07` |
+| `titel` | ja | Kurzer Name, max. 60 Zeichen |
+| `ort` | ja | `id` eines Orts dieses Projekts: wo man in Phase 1 davon erfährt |
+| `ursache`, `ereignis`, `folge` | ja | Die saubere Formulierung in drei Teilen, je ein Satz, je max. 160 Zeichen. Ursache: was heute schon so ist. Ereignis: was unsicher ist und eintreten kann. Folge: was das für das Projekt bedeutet |
+| `wahrscheinlichkeit`, `auswirkung` | ja | Die wahre Einstufung: `"tief"`, `"mittel"` oder `"hoch"` |
+| `aiSchaetzung` | ja | Was die AI dazu sagt: `wahrscheinlichkeit`, `auswirkung` und `begruendung` (max. 200 Zeichen). Darf von der wahren Einstufung abweichen |
+| `schaden` | ja | Was das Risiko mit den Anzeigen macht, wenn es eintritt und nichts vorgekehrt wurde: `budget`, `zeit`, `stabilitaet` mit den Werten aus «Wirkungen» |
+| `empfohleneStrategie` | ja | `"vermeiden"`, `"vermindern"`, `"uebertragen"` oder `"akzeptieren"` |
+| `quelle` | nein | Woher das Risiko stammt, max. 200 Zeichen |
+| `autor`, `status` | ja | Wie bei Situationen |
+
+**Scheinrisiko** (`"art": "schein"`): etwas, das wie ein Risiko klingt und keines ist. Zum Beispiel ein Problem, das schon besteht, etwas, das sicher eintritt, oder eine Erfindung der AI.
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `id` | ja | `SR-<zweistellige Nummer>`, z. B. `SR-02` |
+| `titel`, `ort` | ja | Wie beim echten Risiko |
+| `beschreibung` | ja | Wie es der Spielerin oder dem Spieler begegnet, max. 240 Zeichen |
+| `erklaerung` | ja | Warum es kein Risiko ist, max. 300 Zeichen. Daraus lernt man |
+| `aiSchaetzung` | ja | Wie beim echten Risiko. Die AI stuft auch Scheinrisiken ein |
+| `quelle`, `autor`, `status` | | Wie beim echten Risiko |
+
+Regeln, die geprüft werden:
+
+- IDs von Orten und Risiken sind eindeutig; jedes Risiko nennt einen Ort des Projekts.
+- Mindestens 14 echte Risiken und 5 Scheinrisiken (pro Durchgang werden 10 und 4 gezogen, der Vorrat hat je 4 und 1 mehr).
+- Der `schaden` eines echten Risikos hat mindestens eine negative Wirkung und keine positive.
+- Jede der vier Strategien ist bei mindestens einem Risiko die empfohlene.
+- Mindestens 3 AI-Schätzungen der echten Risiken weichen von der wahren Einstufung ab, und mindestens 3 treffen sie. Weder blindes Vertrauen noch blindes Misstrauen soll sich lohnen.
+
+Beispiel, gekürzt auf einen Ort und je ein Risiko:
+
+```json
+{
+  "schemaVersion": 3,
+  "id": "projekt-1",
+  "titel": "Kundenportal Talberg",
+  "beschreibung": "Die Energie Talberg AG ersetzt ihr altes Kundenportal. Du leitest das Projekt: neun Monate, festes Budget.",
+  "gebaeude": "turm",
+  "orte": [
+    {
+      "id": "lieferant",
+      "name": "Softwarelieferant",
+      "beschreibung": "Ein kleines Softwarehaus entwickelt das Portal und den AI-Assistenten im Auftrag."
+    }
+  ],
+  "risiken": [
+    {
+      "art": "echt",
+      "id": "R-01",
+      "titel": "Ausfall der leitenden Entwicklerin",
+      "ort": "lieferant",
+      "ursache": "Das Wissen über die Architektur liegt bei einer einzigen Entwicklerin des Lieferanten.",
+      "ereignis": "Sie fällt für mehrere Wochen aus oder kündigt.",
+      "folge": "Die Entwicklung steht still, bis jemand eingearbeitet ist.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "hoch",
+        "begruendung": "Kleine Teams hängen oft an einzelnen Personen; ein Ausfall trifft den Zeitplan direkt."
+      },
+      "schaden": { "budget": "-klein", "zeit": "-gross", "stabilitaet": "0" },
+      "empfohleneStrategie": "vermindern",
+      "autor": "FM",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-01",
+      "titel": "Das alte Portal ist langsam",
+      "ort": "lieferant",
+      "beschreibung": "Im Kundendienst klagen alle, dass das heutige Portal quälend langsam lädt.",
+      "erklaerung": "Das ist kein Risiko, sondern ein Problem, das schon besteht. Ein Risiko liegt in der Zukunft und ist unsicher.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "mittel",
+        "begruendung": "Langsame Systeme führen häufig zu Unzufriedenheit bei Anwendern."
+      },
+      "autor": "FM",
+      "status": "entwurf"
+    }
+  ]
+}
+```
+
+### Format «Phasen-Datei»
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `schemaVersion` | ja | `3` |
+| `id` | ja | `phase-1` bis `phase-5`, passend zu `nummer` und zum Dateinamen |
+| `nummer` | ja | 1 bis 5 |
+| `titel` | ja | Titel der Phase, max. 80 Zeichen |
+| `prozessschritt` | ja | Phase 1 `"identifizieren"`, 2 `"bewerten"`, 3 `"massnahmen"`, 4 `"ueberwachen"`, 5 `"grenzen"` (wie bei den Leveln) |
+| `einleitung` | ja | Worum es in der Phase geht, max. 400 Zeichen |
+| `lernziele` | ja | 1 bis 4 Einträge mit `id` (`P<Phase>-Z<Nummer>`) und `text` (max. 160 Zeichen) |
+| `theorie` | ja | 2 bis 4 Schritte vom Typ `karte` oder `video` wie in der Level-Datei, mit `id` `P<Phase>-T<Nummer>` |
+| `situationenProDurchgang` | ja | Wie viele Situationen pro Durchgang gezogen werden (Vorschlag 2 bis 3) |
+| `situationen` | ja | Mindestens so viele wie `situationenProDurchgang`. Format «Situation» wie oben, mit `id` `P<Phase>-S<zweistellige Nummer>` und einem `lernziel` dieser Phase |
+| `spiel` | ja | Die Inhalte der Spielart dieser Phase. Solange die Spielart nicht gebaut ist: `{}` |
+
+Für die Situationen gelten alle Regeln aus «Regeln, die geprüft werden» oben. Das Format des Blocks `spiel` legt jede Spielart selbst fest und beschreibt es hier, sobald sie gebaut ist:
+
+| Phase | Spielart | Block `spiel` |
+|---|---|---|
+| 1 | Erkundung | noch nicht festgelegt, vorerst `{}` |
+| 2 | Sortierpuzzle | noch nicht festgelegt, vorerst `{}` |
+| 3 | Planen und Zeitraffer | noch nicht festgelegt, vorerst `{}` |
+| 4 | Leitstand | noch nicht festgelegt, vorerst `{}` |
+| 5 | Untersuchung | noch nicht festgelegt, vorerst `{}` |
+
+Beispiel, gekürzt (die Situation hat das Format aus dem Beispiel oben):
+
+```json
+{
+  "schemaVersion": 3,
+  "id": "phase-1",
+  "nummer": 1,
+  "titel": "Risiken finden",
+  "prozessschritt": "identifizieren",
+  "einleitung": "Das Projekt startet. Bevor du planst, musst du wissen, was schiefgehen kann.",
+  "lernziele": [
+    { "id": "P1-Z1", "text": "Du kannst Risiken aus mehreren Quellen erheben und AI-Vorschläge prüfen." }
+  ],
+  "theorie": [
+    { "typ": "karte", "id": "P1-T1", "titel": "Was ist ein Risiko?", "text": "Ein Risiko ist ein unsicheres Ereignis, das die Ziele deines Projekts beeinflusst." },
+    { "typ": "karte", "id": "P1-T2", "titel": "Ursache, Ereignis, Folge", "text": "Ein sauber formuliertes Risiko nennt alle drei." }
+  ],
+  "situationenProDurchgang": 2,
+  "situationen": [],
+  "spiel": {}
+}
+```
+
+### Prüfe vor der Ausgabe (Projekt)
+
+- Jede `id` passt zu ihrem Muster und kommt nur einmal vor.
+- Jedes Risiko nennt einen vorhandenen Ort.
+- Ursache, Ereignis und Folge sind drei verschiedene Sätze; das Ereignis ist unsicher und liegt in der Zukunft.
+- Die AI-Schätzung hat eine Begründung, die plausibel klingt, auch wo sie falsch ist.
+- `status` ist `"entwurf"`.
