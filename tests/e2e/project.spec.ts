@@ -5,6 +5,7 @@ import { BALANCE } from '../../src/core/balance.ts';
 import { phaseStartGauges } from '../../src/core/project/project.ts';
 import { emptyRegister, standardRegister } from '../../src/core/project/register.ts';
 import { drawRisks } from '../../src/core/project/register.ts';
+import { exploreCarefully } from './support/erkundung.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import {
   CONTENT,
@@ -28,7 +29,11 @@ async function begin(page: Page): Promise<void> {
   await expect(screen(page, 'briefing')).toBeVisible();
 }
 
-/** From the briefing of a phase to its first situation: theory, then the placeholder of the game. */
+/**
+ * From the briefing of a phase to its first situation: theory, then the game of the phase.
+ * Phase 1 is explored carefully; it must be the first phase of a project started with SEED.
+ * The other phases still have a placeholder.
+ */
 async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
   await expect(screen(page, 'briefing')).toBeVisible();
   await next(page);
@@ -38,8 +43,12 @@ async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
-  await expect(page.getByTestId('placeholder')).toBeVisible();
-  await next(page);
+  if (phaseNr === 1) {
+    await exploreCarefully(page, projectAfter(0, SEED));
+  } else {
+    await expect(page.getByTestId('placeholder')).toBeVisible();
+    await next(page);
+  }
   await expect(screen(page, 'situation')).toBeVisible();
 }
 
@@ -282,10 +291,17 @@ test('is playable by keyboard alone (N-104)', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(screen(page, 'briefing')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  for (const stage of ['theory', 'theory', 'game', 'situation']) {
+  for (const stage of ['theory', 'theory', 'game']) {
     await page.keyboard.press('Enter');
     await expect(page.locator('#app')).toHaveAttribute('data-stage', stage);
   }
+  // Enter does not end the exploration by accident (P-112); its own keys are tested in
+  // phase-erkundung.spec.ts. Here the keyboard leaves it the direct way.
+  await page.getByTestId('erk-finish').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-view="review"]')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#app')).toHaveAttribute('data-stage', 'situation');
   await page.keyboard.press('2');
   await expect(screen(page, 'feedback')).toBeVisible();
   await page.keyboard.press('Enter');
