@@ -394,7 +394,8 @@ export const T = {
    * phase owns the block under its name in `phases` and changes nothing else in this file.
    */
   project: {
-    eyebrow: (n: number, title: string) => `Phase ${n} von 5 · ${title}`,
+    /** D-07: the phase bar says which phase runs, so the line above a title names the step only. */
+    eyebrow: (title: string, step: string) => `${title} · ${step}`,
     /** D-06: the bar above the picture that says where the project stands. */
     phaseBar: {
       position: (n: number, total: number) => `Phase ${n} von ${total}`,
@@ -406,6 +407,16 @@ export const T = {
       phasesHeading: 'Die fünf Phasen',
       begin: 'Projekt starten',
       resume: 'Weiterspielen',
+      /** D-08: the start page is the signboard of the building site. */
+      short:
+        'Du führst ein Projekt durch das ganze Risikomanagement. Dein Turm zeigt, wie es steht.',
+      more: 'Worum es geht',
+      facts: {
+        lead: 'Projektleitung',
+        you: 'Du',
+        course: 'Ablauf',
+        phases: (count: number) => `${count} Phasen`,
+      },
       tower:
         'Dein Turm wächst mit dem Projekt: Jede Phase setzt drei Stockwerke. Neigung, Risse und Warnschilder zeigen, wie es um Budget, Zeit und Stabilität steht. Fällt eine Anzeige auf null, stürzt der Turm ein, und die Phase beginnt neu.',
     },

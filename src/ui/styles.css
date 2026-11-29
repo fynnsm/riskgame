@@ -36,6 +36,9 @@
 
   /* Bars: the unlit part, and the ground of a gauge in the critical range. */
   --track: #dbe3ec;
+
+  /* The posts a signboard stands on. */
+  --wood: #8a6a3c;
   --risky-soft: #ffe9e4;
 
   --radius: 10px;
