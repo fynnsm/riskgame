@@ -1,0 +1,66 @@
+/* Standalone on purpose: the legal page must not depend on the game's bundle (S-11). */
+:root {
+  --ink: #17202b;
+  --ink-soft: #46546a;
+  --paper: #f3f8fc;
+  --accent: #1b4b82;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 16px 20px 64px;
+}
+
+h1 {
+  font-size: 1.7rem;
+  margin: 8px 0 0;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 32px 0 8px;
+}
+
+h3 {
+  font-size: 1.05rem;
+  margin: 20px 0 4px;
+}
+
+p {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* N-302: a touch target of at least 44 px. */
+[data-testid='legal-back'] {
+  display: inline-block;
+  padding: 12px 0;
+}
+
+.muted {
+  color: var(--ink-soft);
+}

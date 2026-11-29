@@ -309,6 +309,9 @@ export const T = {
     resetHeading: 'Fortschritt',
     reset: 'Fortschritt löschen',
     version: (version: string, commit: string) => `Version ${version} (${commit})`,
+    /** S-13: the legal page is a static file next to the game, see public/rechtliches.html. */
+    legal: 'Rechtliches und Datenschutz',
+    legalHref: './rechtliches.html',
   },
 
   confirmReset: {

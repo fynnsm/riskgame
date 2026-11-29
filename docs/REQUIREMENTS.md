@@ -236,6 +236,9 @@ Die App ist eine statische Seite ohne Server. Die Risiken liegen deshalb bei fre
 | S-08 | GitHub: `main` ist geschützt (Pull Request und grüne CI), Workflows haben minimale Rechte, Secret Scanning mit Push-Schutz ist aktiv, alle mit Schreibrecht nutzen 2FA | S | V |
 | S-09 | Fälle sind anonymisiert: keine echten Namen von Firmen, Kunden oder Personen und keine vertraulichen Daten von Arbeitgebern, weil das Repository öffentlich ist | M | V |
 | S-10 | Nur eigene oder CC0-lizenzierte Assets; Nachweis in `CREDITS.md` | S | V |
+| S-11 | Eine Seite «Rechtliches» (`public/rechtliches.html`) enthält Kontakt, Datenschutzhinweis (Hosting bei GitHub Pages, Speicher im Browser, Fehlerbericht, Videos), Haftungsausschluss, den Hinweis auf erfundene Fälle und auf mit AI erstellte Inhalte sowie die Lizenz. Sie ist eine statische Datei ohne Skript und ohne fremde Ressourcen, damit sie auch ohne JavaScript und bei einem Fehler im Spiel lesbar ist; ihr Text steht deshalb in der Datei selbst und nicht in `texts.ts` | M | V |
+| S-12 | Die ausgelieferte Seite nennt keine Personendaten der Gruppe: keine Namen, keine Adressen, keine E-Mail-Adressen, keine Telefonnummern. Kontakt läuft über die Issues des Repositorys. Ein Test prüft die ausgelieferten Quellen auf E-Mail-Adressen | M | E |
+| S-13 | Das Menü des Spiels und des Projekts verlinkt die Seite «Rechtliches»; der Link öffnet ein neues Fenster, damit ein laufender Durchgang nicht unterbrochen wird | M | V |
 
 Grenze von S-05: GitHub Pages erlaubt keine eigenen HTTP-Header. Ein Schutz gegen das Einbetten der Seite in fremde Seiten (frame-ancestors) ist per Meta-Tag nicht möglich. Für ein Lernspiel ohne Konten ist das vertretbar.
 

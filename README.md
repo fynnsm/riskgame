@@ -56,6 +56,7 @@ Der Workflow `.github/workflows/ci.yml` prüft jeden Push und Pull Request. Die 
 - [CREDITS.md](CREDITS.md): Herkunft von Assets und Bibliotheken
 - [CONTRIBUTING.md](CONTRIBUTING.md): Wie Änderungen ins Repository kommen
 - [SECURITY.md](SECURITY.md): Sicherheitslücken melden
+- [public/rechtliches.html](public/rechtliches.html): Seite «Rechtliches» mit Datenschutzhinweis und Haftungsausschluss (S-11)
 
 ## Lizenz
 

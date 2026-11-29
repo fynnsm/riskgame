@@ -20,6 +20,7 @@ import {
   deltaList,
   gaugeMeters,
   heading,
+  legalLink,
   notices,
   ratingBadge,
   reportBlock,
@@ -523,6 +524,7 @@ export function projectMenuScreen(
           button(P.menu.reset, handlers.askReset, { testId: 'project-reset' }),
         ])
       : null,
+    legalLink(),
     el('p', {
       class: 'muted small',
       attrs: { 'data-testid': 'version' },
