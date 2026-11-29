@@ -1,0 +1,26 @@
+name: Fehler
+description: Etwas im Spiel funktioniert nicht wie erwartet.
+labels: [bug]
+body:
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du getan, was hast du erwartet, was kam stattdessen?
+    validations:
+      required: true
+  - type: textarea
+    id: fehlerbericht
+    attributes:
+      label: Fehlerbericht
+      description: Im Spiel «Fehlerbericht kopieren» wählen und hier einfügen. Er enthält Version, Seed und Wahlfolge, aber keine Personendaten.
+  - type: input
+    id: geraet
+    attributes:
+      label: Gerät und Browser
+      placeholder: z. B. iPhone 13, Safari
+  - type: textarea
+    id: bild
+    attributes:
+      label: Bildschirmfoto
+      description: Optional, per Drag-and-drop.

@@ -54,3 +54,9 @@ Der Workflow `.github/workflows/ci.yml` prüft jeden Push und Pull Request. Die 
 - [docs/TESTANLEITUNG.md](docs/TESTANLEITUNG.md): Anleitung für die Testrunde der Gruppe
 - [CLAUDE.md](CLAUDE.md): Arbeitsregeln für den Coding-Agenten
 - [CREDITS.md](CREDITS.md): Herkunft von Assets und Bibliotheken
+- [CONTRIBUTING.md](CONTRIBUTING.md): Wie Änderungen ins Repository kommen
+- [SECURITY.md](SECURITY.md): Sicherheitslücken melden
+
+## Lizenz
+
+Code und Inhalte stehen unter der [MIT-Lizenz](LICENSE). Bibliotheken und ihre Lizenzen stehen in [CREDITS.md](CREDITS.md).
