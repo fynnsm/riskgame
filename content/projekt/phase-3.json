@@ -167,6 +167,142 @@
       "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
       "autor": "CC",
       "status": "entwurf"
+    },
+    {
+      "id": "P3-S04",
+      "lernziel": "P3-Z1",
+      "titel": "Akzeptieren ist auch ein Entscheid",
+      "situation": "Für das Risiko, dass die Auftraggeberin das Unternehmen verlässt, will das Team keine Massnahme: zu unwahrscheinlich, zu teuer. Jemand sagt: «Dann können wir es auch gleich aus dem Register löschen.» Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du planst trotzdem eine kleine Massnahme, damit kein Risiko ohne dasteht.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Geschützt bist du, aber gegen ein Risiko, das den Aufwand nicht wert ist. Das Geld fehlt dir als Reserve für das, was wahrscheinlicher eintritt."
+        },
+        {
+          "id": "B",
+          "text": "Du löschst den Eintrag. Ohne Massnahme gibt es dazu nichts mehr zu verwalten.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Gelöscht ist nicht akzeptiert. Niemand beobachtet das Risiko mehr, und wenn es doch eintritt, sieht es aus, als hätte es niemand gekannt."
+        },
+        {
+          "id": "C",
+          "text": "Du hältst fest: bewusst akzeptiert, wer es beobachtet und wann ihr neu entscheidet.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Akzeptieren ist eine der vier Strategien und gehört ins Register wie jede andere. Mit einer zuständigen Person und einem Auslöser merkst du, wenn sich die Lage ändert."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P3-S05",
+      "lernziel": "P3-Z2",
+      "titel": "Die Kostenschätzung der AI",
+      "situation": "Für den Budgetantrag von morgen brauchst du die Kosten einer Sicherheitsprüfung der Anmeldung durch eine externe Firma. Die AI nennt dir eine Zahl. Eine Offerte hast du nicht. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Was kostet ein Penetrationstest für die Anmeldung eines Kundenportals?",
+        "antwort": "Ein Penetrationstest für eine Anmeldung kostet in der Regel rund CHF 4’000 und dauert zwei Tage."
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du setzt CHF 4’000 in den Antrag. Für ein Budget reicht eine Grössenordnung.",
+          "wirkung": {
+            "budget": "+klein",
+            "zeit": "0",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Zahl klingt genau, hat aber keine Grundlage in eurem Umfang oder in den Preisen der Anbieter. Ist der Test dreimal so teuer, fehlt das Geld, oder er wird gestrichen."
+        },
+        {
+          "id": "B",
+          "text": "Du holst heute zwei Richtofferten ein und stellst den Antrag mit Vorbehalt.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Zwei Anrufe geben dir Preise von Firmen, die den Auftrag auch ausführen würden. Der Vorbehalt sagt der Geschäftsleitung ehrlich, wie sicher die Zahl ist."
+        },
+        {
+          "id": "C",
+          "text": "Du verdreifachst die Zahl der AI zur Sicherheit und reichst den Antrag ein.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du bist wohl auf der sicheren Seite, bindest aber Geld, das anderswo fehlt. Und auch die dreifache Zahl bleibt geraten."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P3-S06",
+      "lernziel": "P3-Z2",
+      "titel": "Die Nebenwirkung",
+      "situation": "Damit keine echten Kundendaten abfliessen, wird nur noch mit anonymisierten Daten getestet. Ein Tester warnt: Die Eigenheiten der Altdaten, an denen die Migration scheitern kann, gehen beim Anonymisieren verloren. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du bleibst dabei und nimmst das neue Risiko mit eigener Massnahme ins Register.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Fast jede Massnahme hat Nebenwirkungen. Wer sie als eigenes Risiko führt, kann gezielt antworten, hier etwa mit künstlichen Daten, die die typischen Fehler der Altdaten nachbilden."
+        },
+        {
+          "id": "B",
+          "text": "Du gehst zurück zu echten Daten. Fehler in der Migration zu finden, ist wichtiger.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Du tauschst ein Risiko gegen ein grösseres: Ein Datenabfluss aus der Testumgebung bringt Meldepflicht und Vertrauensverlust. Die Warnung des Testers verlangt eine Antwort, aber nicht diese."
+        },
+        {
+          "id": "C",
+          "text": "Du lässt eine zweite, streng gesicherte Umgebung mit echten Daten aufbauen.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "-klein",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Beide Risiken sind damit kleiner, aber zu einem hohen Preis, und echte Daten liegen weiter ausserhalb der Produktion. Günstigere Wege hast du nicht geprüft."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
     }
   ],
   "spiel": {
@@ -732,6 +868,126 @@
         "status": "entwurf"
       },
       {
+        "risiko": "R-15",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du legst mit dem Lieferanten jetzt Kriterien und Testfälle für die Abnahme fest und hängst sie als Nachtrag an den Vertrag.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-klein"
+            }
+          },
+          "vermindern": {
+            "text": "Du nimmst jede Etappe einzeln ab, damit Uneinigkeit früh sichtbar wird.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vereinbarst eine Schiedsstelle, die im Streitfall verbindlich über die Abnahme entscheidet.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du klärst bei der Abnahme, was «im Wesentlichen funktioniert» heisst."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "uebertragen",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Eine Schiedsstelle entscheidet rasch und neutral. So blockiert ein Streit den Start nicht."
+        },
+        "erklaerung": "Die Ursache ist eine Lücke im Vertrag, und die lässt sich heute schliessen, solange sich beide Seiten gut verstehen. Eine Schiedsstelle entscheidet erst, wenn der Streit da ist, und auch sie braucht Kriterien.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-16",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du lässt die Rechnungsansicht schon jetzt nach dem Entwurf der neuen Vorgabe bauen.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt die Rechnungsansicht so bauen, dass sich Felder später ohne grossen Umbau ändern lassen.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du verpflichtest den Lieferanten, Anpassungen an neue Vorgaben zum Festpreis zu liefern.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du nimmst das Risiko in Kauf und bestimmst, wer die Arbeit der Aufsicht verfolgt und sich meldet."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermeiden",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "-klein"
+          },
+          "begruendung": "Vorgaben der Aufsicht sind zwingend. Wer früh nach dem Entwurf baut, muss später nichts umbauen."
+        },
+        "erklaerung": "Ob, wann und in welcher Form die Vorgabe kommt, ist offen, und der Schaden wäre überschaubar. Nach einem Entwurf zu bauen, der sich noch ändert, kostet dagegen sicher. Bewusst akzeptieren heisst hier: Jemand verfolgt die Sache.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-17",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du verzichtest auf die Abrechnung pro Anfrage: Der Assistent läuft auf einem eigenen Modell auf eigenen Servern.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt eine Obergrenze pro Tag einbauen. Ist sie erreicht, verweist der Assistent an den Kundendienst.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vereinbarst mit dem Lieferanten einen festen Monatspreis. Mehrverbrauch geht zu seinen Lasten.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du wartest die ersten Monatsrechnungen ab und entscheidest dann."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "uebertragen",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Ein fester Monatspreis macht die Kosten planbar. Der Aufpreis ist klein gegen eine offene Rechnung."
+        },
+        "erklaerung": "Wie viel gefragt wird, weiss vor dem Start niemand. Ein fester Preis legt den Schaden im Voraus fest und kostet wenig. Eine Obergrenze schützt das Budget, schaltet den Assistenten aber genau dann ab, wenn am meisten gefragt wird.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
         "risiko": "SR-01",
         "massnahmen": {
           "vermeiden": {
@@ -928,6 +1184,126 @@
           "begruendung": "Ein Festpreis schützt ein knappes Budget am besten."
         },
         "erklaerung": "Das knappe Budget ist eine bekannte Tatsache, mit der du planst. Ein Risikozuschlag macht es nur noch knapper.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-06",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du bittest die Teamleiterin, gegen eine Zulage bis nach dem Start zu bleiben.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt alle Entscheide des Kundendiensts von einer zweiten Person gegenzeichnen.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-mittel"
+            }
+          },
+          "uebertragen": {
+            "text": "Du holst eine externe Fachperson, die den Kundendienst im Projekt vertritt.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du arbeitest ab Juni mit dem Nachfolger, wie es im Plan steht."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "-klein"
+          },
+          "begruendung": "Der Wechsel einer Schlüsselperson ist kritisch. Doppelte Unterschriften sichern die Entscheide ab."
+        },
+        "erklaerung": "Der Wechsel steht fest und ist geregelt: Der Nachfolger arbeitet schon mit. Dafür braucht es keine Massnahme, nur einen Eintrag im Plan. Jeder Aufwand dagegen fehlt bei den echten Risiken.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-07",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du verlangst einen Nachtrag zum Vertrag, der Zahlungen in jeder anderen Währung ausschliesst.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "vermindern": {
+            "text": "Du legst für Kursschwankungen eine Reserve von fünf Prozent des Auftrags zurück.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "uebertragen": {
+            "text": "Du sicherst den Wechselkurs bei der Bank mit einem Termingeschäft ab.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du unternimmst nichts gegen Kursschwankungen."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "uebertragen",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Ein Termingeschäft fixiert den Kurs. So bleibt der Preis des Auftrags planbar."
+        },
+        "erklaerung": "Der Vertrag lautet auf feste Preise in CHF. Die Ursache, von der die AI ausgeht, gibt es in diesem Projekt nicht. Jede Absicherung dagegen ist bezahlt für nichts.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-08",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du lässt den ganzen Zeitplan von einer externen Firma neu aufsetzen.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du planst pauschal einen Monat Reserve vor dem Starttermin ein.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-mittel"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vereinbarst mit dem Lieferanten eine Strafzahlung für jeden Tag Verzug.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du planst dafür keine eigene Massnahme."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "-klein"
+          },
+          "begruendung": "Terminverzug ist wahrscheinlich und trifft hart. Eine pauschale Reserve fängt ihn auf."
+        },
+        "erklaerung": "«Nicht rechtzeitig fertig» ist die Folge anderer Risiken. Eine Massnahme wirkt nur an einer Ursache, etwa an der Migration oder am Fachkonzept. Pauschale Reserven kosten Zeit, ohne ein einziges Risiko kleiner zu machen.",
         "autor": "CC",
         "status": "entwurf"
       }

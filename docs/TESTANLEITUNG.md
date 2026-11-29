@@ -29,7 +29,7 @@ Dein **Risikoregister** begleitet dich durch alle fünf Phasen: Was du in Phase 
 5. Lade die Seite mitten in einer Spielart neu und tippe auf «Weiterspielen». Das Spiel sollte an derselben Stelle weitergehen.
 6. Miss die Zeit pro Phase. Am Schluss zeigt das Spiel deine aktive Spielzeit.
 
-Jeder Durchgang zieht 10 von 14 Risiken und andere Situationen. Wer zweimal spielt, sieht teilweise andere Fälle.
+Jeder Durchgang zieht 10 von 17 Risiken und andere Situationen. Wer zweimal spielt, sieht teilweise andere Fälle.
 
 ## 3. Worauf du achtest
 
