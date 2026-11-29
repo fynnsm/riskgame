@@ -1,0 +1,66 @@
+/* Phase 4, the control room. Classes carry the prefix of the phase (docs/PHASES.md). */
+
+.phase-leitstand-reports,
+.phase-leitstand-summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.phase-leitstand-report {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--dark);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.phase-leitstand-report[data-source='ai'] {
+  border-style: dashed;
+}
+
+.phase-leitstand-source,
+.phase-leitstand-label {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.phase-leitstand-source {
+  color: var(--ink-soft);
+  font-size: 0.9em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.phase-leitstand-text {
+  margin: 0 0 8px;
+}
+
+.phase-leitstand-finding,
+.phase-leitstand-feedback {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--dark);
+}
+
+.phase-leitstand-finding p,
+.phase-leitstand-feedback p {
+  margin: 0 0 4px;
+}
+
+.phase-leitstand-note {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.phase-leitstand-checks {
+  font-weight: 600;
+}
+
+.phase-leitstand-decisions {
+  flex-wrap: wrap;
+}
+
+.phase-leitstand-summary li {
+  margin-bottom: 8px;
+}

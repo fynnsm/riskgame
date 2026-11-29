@@ -10,6 +10,8 @@ import { PHASE_GAMES } from '../../../src/core/phases/index.ts';
 import type { PhaseRun } from '../../../src/core/project/flow.ts';
 import { phaseOptions } from '../../../src/core/project/flow.ts';
 import type { PhaseInput } from '../../../src/core/project/phase.ts';
+import { styleInput } from '../../../src/core/project/simulate.ts';
+import { createRng } from '../../../src/core/rng.ts';
 import type { ProjectSave } from '../../../src/core/project/project.ts';
 import {
   beginPhase,
@@ -57,14 +59,18 @@ export function send(table: Table, input: PhaseInput): Table {
   return { save, run };
 }
 
-/** Plays the phase to its evaluation, choosing options of this rating; games are left at once. */
+/** Plays the phase to its evaluation, choosing options of this rating; games are played carefully. */
 export function playPhase(table: Table, rating: Rating = 'gut'): Table {
   let current = table;
+  // The careful style never asks for randomness; the generator only satisfies the signature.
+  const rng = createRng(0);
   for (let guard = 0; current.run.stage !== 'result'; guard++) {
     if (guard > 500) throw new Error('phase does not end');
     const { run, save } = current;
-    if (run.stage === 'game') current = send(current, { type: 'finish' });
-    else if (run.stage === 'situation') {
+    if (run.stage === 'game') {
+      const env = phaseEnv(CONTENT, PHASE_GAMES, save);
+      current = send(current, styleInput(run, env, 'sorgfaeltig', rng));
+    } else if (run.stage === 'situation') {
       const { phase } = phaseEnv(CONTENT, PHASE_GAMES, save);
       const option = phaseOptions(run, phase).find((o) => o.einstufung === rating);
       if (!option) throw new Error(`No ${rating} option in phase ${run.phaseNr}`);

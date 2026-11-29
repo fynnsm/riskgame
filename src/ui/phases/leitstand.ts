@@ -1,7 +1,285 @@
-import { placeholderView } from './view.ts';
+import type { LeitstandSpiel } from '../../content/phases/leitstand.ts';
+import { BALANCE } from '../../core/balance.ts';
+import type {
+  LeitstandAction,
+  LeitstandReport,
+  LeitstandState,
+} from '../../core/phases/leitstand.ts';
+import { judgeDecision, LEITSTAND_ACTIONS, leitstandPoints } from '../../core/phases/leitstand.ts';
+import type { PhaseInput } from '../../core/project/phase.ts';
+import { findEntry } from '../../core/project/register.ts';
+import { button, el } from '../dom.ts';
+import { heading } from '../screens.ts';
+import { T } from '../texts.ts';
+import type { PhaseViewContext } from './view.ts';
+import { definePhaseView } from './view.ts';
+import './leitstand.css';
 
-/**
- * Phase 4: the screen of its game. Placeholder until the game is built; the thread of the
- * phase replaces this with its own `definePhaseView({ ... })` (docs/PHASES.md).
- */
-export const leitstandView = placeholderView('leitstand');
+const L = T.project.phases.leitstand;
+const B = BALANCE.project.phases.leitstand;
+
+type Ctx = PhaseViewContext<LeitstandSpiel>;
+type Send = (input: PhaseInput) => void;
+
+const FEEDBACK_KEYS = ['fehlalarm', 'frueh', 'schwelle', 'akut'] as const;
+
+interface ReportContent {
+  meldung: string;
+  befund: string;
+  draft: boolean;
+  /** The title of the risk behind a deviation; null for a false alarm. */
+  riskTitle: string | null;
+  riskId: string | null;
+}
+
+function contentOf(report: LeitstandReport, ctx: Ctx): ReportContent {
+  const { abweichungen, fehlalarme } = ctx.phase.spiel;
+  if (report.kind === 'abweichung') {
+    const deviation = abweichungen.find((d) => d.id === report.sourceId);
+    const signal = deviation?.signale[report.stage - 1];
+    const risk = ctx.project.risiken.find((r) => r.id === deviation?.risiko);
+    return {
+      meldung: signal?.meldung ?? '',
+      befund: signal?.befund ?? '',
+      draft: deviation?.status === 'entwurf',
+      riskTitle: risk?.titel ?? null,
+      riskId: risk?.id ?? null,
+    };
+  }
+  const alarm = fehlalarme.find((a) => a.id === report.sourceId);
+  return {
+    meldung: alarm?.meldung ?? '',
+    befund: alarm?.befund ?? '',
+    draft: alarm?.status === 'entwurf',
+    riskTitle: null,
+    riskId: null,
+  };
+}
+
+function actionLabel(action: LeitstandAction): string {
+  if (action === 'beobachten') return L.actions.beobachten(Math.abs(B.watchCost.zeit));
+  return L.actions[action];
+}
+
+function reportCard(
+  report: LeitstandReport,
+  index: number,
+  state: LeitstandState,
+  ctx: Ctx,
+  send: Send,
+  /** The report whose decision buttons answer to the keys 1 to 3; null if none is pending. */
+  pendingId: string | null,
+): HTMLElement {
+  const content = contentOf(report, ctx);
+  const n = index + 1;
+  const card = el(
+    'li',
+    {
+      class: 'phase-leitstand-report',
+      attrs: {
+        'data-testid': `report-${n}`,
+        'data-report': report.id,
+        'data-source': report.quelle,
+        'data-revealed': String(report.revealed),
+      },
+    },
+    [
+      el('p', { class: 'phase-leitstand-source', text: L.sources[report.quelle] }),
+      ctx.showDraftLabels && content.draft
+        ? el('p', { class: 'draft-badge', text: L.draft, attrs: { 'data-testid': 'draft' } })
+        : null,
+      el('p', { class: 'phase-leitstand-text', text: content.meldung }),
+    ],
+  );
+
+  if (!report.revealed) {
+    const check = button(L.check, () => send({ type: 'check', reportId: report.id }), {
+      testId: `check-${n}`,
+      disabled: state.checksLeft <= 0,
+    });
+    check.setAttribute('aria-label', `${L.check}: ${content.meldung}`);
+    // The keys 1 to 4 check a report, unless a decision is pending: then they decide.
+    if (pendingId === null && state.checksLeft > 0) check.dataset.key = String(n);
+    card.append(el('div', { class: 'actions' }, [check]));
+    return card;
+  }
+
+  card.append(
+    el('div', { class: 'phase-leitstand-finding', attrs: { 'data-testid': `finding-${n}` } }, [
+      el('p', { class: 'phase-leitstand-label', text: L.finding }),
+      report.free ? el('p', { class: 'phase-leitstand-note', text: L.watchedBefore }) : null,
+      el('p', { text: content.befund }),
+      content.riskTitle ? el('p', { text: L.concerns(content.riskTitle) }) : null,
+      content.riskTitle &&
+      content.riskId &&
+      findEntry(ctx.register, content.riskId)?.origin === 'ueberwachung'
+        ? el('p', {
+            class: 'phase-leitstand-note',
+            text: L.newEntry(content.riskTitle),
+            attrs: { 'data-testid': `new-entry-${n}` },
+          })
+        : null,
+    ]),
+  );
+
+  if (!report.decision) {
+    card.append(
+      el(
+        'div',
+        { class: 'actions phase-leitstand-decisions' },
+        LEITSTAND_ACTIONS.map((action, i) => {
+          const node = button(
+            actionLabel(action),
+            () => send({ type: 'decide', reportId: report.id, action }),
+            { testId: `decide-${n}-${action}` },
+          );
+          if (pendingId === report.id) node.dataset.key = String(i + 1);
+          return node;
+        }),
+      ),
+    );
+    return card;
+  }
+
+  const rating = judgeDecision(report.stage, report.decision);
+  const key = FEEDBACK_KEYS[report.stage] ?? 'akut';
+  card.append(
+    el(
+      'div',
+      {
+        class: 'phase-leitstand-feedback',
+        attrs: { 'data-testid': `feedback-${n}`, 'data-rating': rating },
+      },
+      [
+        el('p', { class: 'phase-leitstand-label', text: L.decided[report.decision] }),
+        el('p', { text: L.feedback[key][report.decision] }),
+      ],
+    ),
+  );
+  return card;
+}
+
+function riskTitle(ctx: Ctx, riskId: string): string {
+  return ctx.project.risiken.find((r) => r.id === riskId)?.titel ?? riskId;
+}
+
+function occurredNotice(state: LeitstandState, ctx: Ctx): HTMLElement | null {
+  if (state.occurred.length === 0) return null;
+  return el('div', { class: 'notice', attrs: { 'data-testid': 'occurred', role: 'status' } }, [
+    el('p', { class: 'phase-leitstand-label', text: L.occurredHeading }),
+    el(
+      'ul',
+      {},
+      state.cases
+        .filter((c) => state.occurred.includes(c.id))
+        .map((c) => el('li', { text: L.occurred(riskTitle(ctx, c.riskId)) })),
+    ),
+  ]);
+}
+
+function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
+  const pending = state.reports.find((r) => r.revealed && !r.decision) ?? null;
+  const last = state.week >= B.weeks;
+  return el(
+    'div',
+    {
+      class: 'screen phase-leitstand',
+      attrs: {
+        'data-screen': 'game',
+        'data-game': 'leitstand',
+        'data-step': 'woche',
+        'data-week': String(state.week),
+      },
+    },
+    [
+      el('p', { class: 'eyebrow', text: T.project.game.heading }),
+      heading(L.weekTitle(state.week, B.weeks)),
+      state.week === 1 ? el('p', { text: L.weekLead }) : null,
+      occurredNotice(state, ctx),
+      el('p', {
+        class: 'phase-leitstand-checks',
+        text: L.checksLeft(state.checksLeft),
+        attrs: { 'data-testid': 'checks-left', 'data-count': String(state.checksLeft) },
+      }),
+      el('h2', { text: L.reportsHeading }),
+      el(
+        'ol',
+        { class: 'phase-leitstand-reports', attrs: { 'data-testid': 'reports' } },
+        state.reports.map((report, i) =>
+          reportCard(report, i, state, ctx, send, pending?.id ?? null),
+        ),
+      ),
+      pending
+        ? el('p', {
+            class: 'phase-leitstand-note',
+            text: L.decideFirst,
+            attrs: { 'data-testid': 'decide-first' },
+          })
+        : null,
+      el('div', { class: 'actions' }, [
+        button(last ? L.lastWeek : L.endWeek, () => send({ type: 'endWeek' }), {
+          primary: true,
+          testId: 'next',
+          disabled: pending !== null,
+        }),
+      ]),
+    ],
+  );
+}
+
+function summaryScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
+  const max = state.cases.length * B.points.rechtzeitig;
+  const points = leitstandPoints(state);
+  return el(
+    'div',
+    {
+      class: 'screen phase-leitstand',
+      attrs: { 'data-screen': 'game', 'data-game': 'leitstand', 'data-step': 'bilanz' },
+    },
+    [
+      el('p', { class: 'eyebrow', text: T.project.game.heading }),
+      heading(L.summaryTitle),
+      el('p', { text: state.cases.length > 0 ? L.summaryLead : L.noCases }),
+      occurredNotice(state, ctx),
+      el(
+        'ul',
+        { class: 'phase-leitstand-summary', attrs: { 'data-testid': 'summary' } },
+        state.cases.map((c) =>
+          el('li', { attrs: { 'data-case': c.id, 'data-outcome': c.outcome } }, [
+            el('strong', { text: riskTitle(ctx, c.riskId) }),
+            el('span', {
+              text: `: ${L.outcomes[c.outcome]}, ${L.outcomePoints(B.points[c.outcome], B.points.rechtzeitig)}`,
+            }),
+            c.silent ? el('p', { class: 'phase-leitstand-note', text: L.silent }) : null,
+          ]),
+        ),
+      ),
+      el('p', {
+        text: L.falseEscalations(state.falseEscalations),
+        attrs: {
+          'data-testid': 'false-escalations',
+          'data-count': String(state.falseEscalations),
+        },
+      }),
+      el('p', {
+        class: 'phase-leitstand-label',
+        text: L.summaryPoints(points, max),
+        attrs: {
+          'data-testid': 'leitstand-points',
+          'data-points': String(points),
+          'data-max': String(max),
+        },
+      }),
+      el('div', { class: 'actions' }, [
+        button(T.next, () => send({ type: 'close' }), { primary: true, testId: 'next' }),
+      ]),
+    ],
+  );
+}
+
+/** Phase 4: the control room as text (P-263). It draws the state and sends inputs, no more. */
+export const leitstandView = definePhaseView<LeitstandState, LeitstandSpiel>({
+  id: 'leitstand',
+  render: (state, ctx, send) =>
+    state.step === 'woche' ? weekScreen(state, ctx, send) : summaryScreen(state, ctx, send),
+});
