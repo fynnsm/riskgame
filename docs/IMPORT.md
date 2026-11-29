@@ -556,7 +556,7 @@ Für die Situationen gelten alle Regeln aus «Regeln, die geprüft werden» oben
 |---|---|---|
 | 1 | Erkundung | noch nicht festgelegt, vorerst `{}` |
 | 2 | Sortierpuzzle | noch nicht festgelegt, vorerst `{}` |
-| 3 | Planen und Zeitraffer | noch nicht festgelegt, vorerst `{}` |
+| 3 | Planen und Zeitraffer | `plaene`: pro Risiko ein Massnahmenplan, siehe «Block `spiel` der Phase 3» |
 | 4 | Leitstand | noch nicht festgelegt, vorerst `{}` |
 | 5 | Untersuchung | noch nicht festgelegt, vorerst `{}` |
 
@@ -580,6 +580,63 @@ Beispiel, gekürzt (die Situation hat das Format aus dem Beispiel oben):
   "situationenProDurchgang": 2,
   "situationen": [],
   "spiel": {}
+}
+```
+
+### Block `spiel` der Phase 3: Massnahmenpläne
+
+Phase 3 braucht für **jedes** Risiko aus `projekt.json` genau einen Plan, auch für die Scheinrisiken: Wer eines davon unter die wichtigsten nimmt, plant dafür und darf am Format nicht merken, dass es keines ist.
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `risiko` | ja | ID eines Risikos aus `projekt.json` (`R-…` oder `SR-…`) |
+| `massnahmen.vermeiden`, `.vermindern`, `.uebertragen` | ja | Je `text` (höchstens 160 Zeichen): was die Strategie bei diesem Risiko konkret heisst. Und `kosten` mit `budget` und `zeit`, je `"0"`, `"-klein"`, `"-mittel"` oder `"-gross"` |
+| `massnahmen.akzeptieren` | ja | Nur `text`. Akzeptieren kostet nichts |
+| `aiVorschlag.strategie` | ja | Die Strategie, die die AI vorschlägt: `vermeiden`, `vermindern`, `uebertragen` oder `akzeptieren` |
+| `aiVorschlag.kostenschaetzung` | ja | Was die AI behauptet, dass ihr Vorschlag kostet: `budget` und `zeit` wie oben. Darf von den tatsächlichen Kosten abweichen |
+| `aiVorschlag.begruendung` | ja | Höchstens 200 Zeichen. Klingt plausibel, auch wo der Vorschlag falsch ist |
+| `erklaerung` | ja | Höchstens 300 Zeichen. Erscheint in der Bilanz: warum die empfohlene Strategie zu diesem Risiko passt. Bei einem Scheinrisiko: warum jede Massnahme verschwendet ist |
+| `autor`, `status` | ja | Wie bei den Situationen |
+
+Regeln, die geprüft werden:
+
+- Jedes Risiko des Projekts hat genau einen Plan; kein Plan nennt ein Risiko, das es nicht gibt.
+- Kosten sind nie positiv und betreffen nur Budget und Zeit, nicht die Stabilität.
+- Schlägt die AI «akzeptieren» vor, ist ihre Kostenschätzung für Budget und Zeit `"0"`.
+- Bei mindestens 4 echten Risiken schlägt die AI eine andere als die empfohlene Strategie (`empfohleneStrategie` in `projekt.json`) vor, bei mindestens 4 die empfohlene. So kann man dem Plan weder blind folgen noch ihn blind verwerfen.
+- Bei mindestens 3 Plänen weicht die Kostenschätzung der AI von den tatsächlichen Kosten der vorgeschlagenen Strategie ab.
+- Ist ein Risiko freigegeben, muss auch sein Plan freigegeben sein.
+
+Achte beim Schreiben darauf: Die empfohlene Strategie soll nicht die teuerste sein, und «Vermeiden» soll spürbar kosten, wo es nicht empfohlen ist. Sonst ist eine Strategie immer richtig.
+
+Beispiel für einen Plan:
+
+```json
+{
+  "risiko": "R-05",
+  "massnahmen": {
+    "vermeiden": {
+      "text": "Du wechselst zu einem grossen Lieferanten und schreibst den Auftrag neu aus.",
+      "kosten": { "budget": "-gross", "zeit": "-gross" }
+    },
+    "vermindern": {
+      "text": "Du lässt dir monatlich Zahlen des Lieferanten zeigen und zahlst nur nach erreichten Etappen.",
+      "kosten": { "budget": "-klein", "zeit": "-klein" }
+    },
+    "uebertragen": {
+      "text": "Du hinterlegst den Quellcode bei einem Treuhänder und verlangst eine Bankgarantie.",
+      "kosten": { "budget": "-klein", "zeit": "0" }
+    },
+    "akzeptieren": { "text": "Du vertraust dem Lieferanten und regelst nichts Zusätzliches." }
+  },
+  "aiVorschlag": {
+    "strategie": "vermeiden",
+    "kostenschaetzung": { "budget": "-mittel", "zeit": "-klein" },
+    "begruendung": "Kleine Lieferanten fallen häufig aus. Ein Wechsel zu einem grossen Anbieter schliesst das Risiko aus."
+  },
+  "erklaerung": "Der Fall ist unwahrscheinlich, wäre aber teuer. Dafür ist Übertragen gemacht: Garantie und hinterlegter Code decken den Schaden für wenig Geld.",
+  "autor": "CC",
+  "status": "entwurf"
 }
 ```
 

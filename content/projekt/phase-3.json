@@ -169,5 +169,768 @@
       "status": "entwurf"
     }
   ],
-  "spiel": {}
+  "spiel": {
+    "plaene": [
+      {
+        "risiko": "R-01",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du lässt die Architektur von einem zweiten Lieferanten mitentwickeln, damit nie eine Person allein das Wissen trägt.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du verlangst eine dokumentierte Architektur und eine Stellvertreterin, die bei jedem Entscheid dabei ist.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vereinbarst im Vertrag eine Strafzahlung, falls Schlüsselpersonen ausfallen und der Termin kippt.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du nimmst den Ausfall in Kauf und hältst fest, wer im Ernstfall entscheidet."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "-klein"
+          },
+          "begruendung": "Wissen teilen kostet wenig und wirkt sofort. Eine Stellvertretung senkt die Folgen eines Ausfalls deutlich."
+        },
+        "erklaerung": "Den Ausfall einer Person kannst du nicht ausschliessen. Du kannst aber dafür sorgen, dass ihr Wissen nicht mit ihr geht. Eine Strafzahlung bringt Geld, aber keine Zeit zurück.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-02",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du migrierst keine Altdaten: Das Portal startet leer, und alle Kundinnen und Kunden erfassen ihre Daten neu.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-gross"
+            }
+          },
+          "vermindern": {
+            "text": "Du bereinigst die Altdaten vorab und fährst zwei Probemigrationen mit Abgleich.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vergibst die Migration zum Festpreis an eine spezialisierte Firma, die für Fehler haftet.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du migrierst ohne Probe und korrigierst Fehler, wenn sie auftauchen."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "akzeptieren",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "0"
+          },
+          "begruendung": "Die Migration ist ein Standardvorgang. Die Wahrscheinlichkeit für Probleme ist tief, eine Massnahme lohnt sich nicht."
+        },
+        "erklaerung": "Zwanzig Jahre uneinheitlich erfasste Daten machen Fehler wahrscheinlich. Probemigrationen zeigen sie, solange noch Zeit bleibt. Die AI unterschätzt das Risiko, weil sie den Zustand der Daten nicht kennt.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-03",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du baust eine eigene Ablage für Rechnungen und verzichtest auf die direkte Anbindung an die Abrechnung.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "-gross"
+            }
+          },
+          "vermindern": {
+            "text": "Du stimmst den Termin des Updates mit dem Hersteller ab und planst Tests der Schnittstelle direkt danach ein.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du lässt dir vom Hersteller zusichern, dass er Anpassungen nach dem Update bezahlt.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du wartest das Update ab und passt die Anbindung an, falls es nötig wird."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "-klein"
+          },
+          "begruendung": "Ein abgestimmter Termin und frühe Tests fangen die meisten Überraschungen ab."
+        },
+        "erklaerung": "Das Update kommt so oder so. Wer den Termin kennt und gleich danach testet, merkt Abweichungen, bevor Kundinnen und Kunden sie sehen. Bezahlte Anpassungen bringen die verlorene Zeit nicht zurück.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-04",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du legst den Umfang verbindlich fest und führst ein Änderungsverfahren ein: Neue Wünsche gehen an den Lenkungsausschuss.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-klein"
+            }
+          },
+          "vermindern": {
+            "text": "Du planst eine Reserve für Änderungen ein und sammelst Wünsche in einer Liste für später.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vereinbarst mit dem Lieferanten einen Festpreis, der auch spätere Wünsche abdeckt.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du nimmst neue Wünsche laufend auf, damit der Fachbereich zufrieden bleibt."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "uebertragen",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Ein Festpreis verlagert das Kostenrisiko vollständig zum Lieferanten. Der Aufpreis ist gering."
+        },
+        "erklaerung": "Die Ursache ist der unklare Umfang, und die lässt sich beseitigen. Ein Festpreis für unbekannte Wünsche wird teuer, weil der Lieferant das Risiko einrechnet, und der Zeitplan wächst trotzdem.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-05",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du wechselst zu einem grossen Lieferanten und schreibst den Auftrag neu aus.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "-gross"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt dir monatlich Zahlen des Lieferanten zeigen und zahlst nur nach erreichten Etappen.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du hinterlegst den Quellcode bei einem Treuhänder und verlangst eine Bankgarantie.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du vertraust dem Lieferanten und regelst nichts Zusätzliches."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermeiden",
+          "kostenschaetzung": {
+            "budget": "-mittel",
+            "zeit": "-klein"
+          },
+          "begruendung": "Kleine Lieferanten fallen häufig aus. Ein Wechsel zu einem grossen Anbieter schliesst das Risiko aus."
+        },
+        "erklaerung": "Der Fall ist unwahrscheinlich, wäre aber teuer. Dafür ist Übertragen gemacht: Garantie und hinterlegter Code decken den Schaden für wenig Geld. Ein Lieferantenwechsel kostet sicher mehr, als die AI schätzt.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-06",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du testest nur mit anonymisierten oder künstlichen Daten. Echte Kundendaten kommen nicht in die Testumgebung.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "vermindern": {
+            "text": "Du sicherst die Testumgebung stärker ab und beschränkst den Zugriff auf wenige Personen.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du schliesst eine Cyberversicherung ab, die die Kosten eines Datenabflusses übernimmt.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du testest mit der Kopie der echten Daten, weil das am einfachsten ist."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "uebertragen",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Bei tiefer Wahrscheinlichkeit und hoher Auswirkung ist eine Versicherung die wirtschaftlichste Lösung."
+        },
+        "erklaerung": "Die Ursache lässt sich ganz beseitigen: Ohne echte Daten in der Testumgebung kann dort nichts abfliessen. Eine Versicherung zahlt Kosten, aber weder die Meldepflicht noch den Vertrauensverlust.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-07",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du schaltest die alten Abläufe am Starttag ab, sodass nur noch das Portal bleibt.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du holst zwei Personen aus dem Kundendienst ins Projektteam und planst Schulungen vor dem Start.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du übergibst die Verantwortung für die Einführung einer externen Schulungsfirma.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du gehst davon aus, dass sich das Portal von selbst durchsetzt."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "-klein"
+          },
+          "begruendung": "Wer mitgestaltet, nutzt das Ergebnis eher. Einbezug und Schulung senken die Wahrscheinlichkeit deutlich."
+        },
+        "erklaerung": "Akzeptanz lässt sich weder erzwingen noch abschieben. Sie entsteht, wenn die Mitarbeitenden mitgestalten und vorbereitet sind.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-08",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du verschiebst den Start auf die Zeit nach dem Rechnungsversand.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-gross"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt Lasttests mit der erwarteten Spitze fahren und buchst Kapazität, die sich zuschalten lässt.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vereinbarst mit dem Betreiber eine garantierte Verfügbarkeit mit Strafzahlung.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du verlässt dich auf die Angaben des Lieferanten zur Leistung."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "akzeptieren",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "0"
+          },
+          "begruendung": "Moderne Cloud-Systeme skalieren automatisch. Die Auswirkung einer Lastspitze ist gering."
+        },
+        "erklaerung": "Ob das Portal die Spitze trägt, weiss man erst nach einem Lasttest. Eine Strafzahlung hilft nicht, wenn das Portal am wichtigsten Tag ausfällt. Die AI behauptet eine Skalierung, die niemand geprüft hat.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-09",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du ziehst alle Bestellungen vor, damit das Geld vor der Sparrunde gebunden ist.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du arbeitest vorsorglich eine abgespeckte Variante des Portals mit eigenem Plan aus.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-mittel"
+            }
+          },
+          "uebertragen": {
+            "text": "Du suchst eine zweite Abteilung, die einen Teil der Kosten trägt und dafür mitbestimmt.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-mittel"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du nimmst das Risiko bewusst in Kauf und legst fest, welche Funktionen zuerst gestrichen würden."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "akzeptieren",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "0"
+          },
+          "begruendung": "Auf den Entscheid der Geschäftsleitung hast du kaum Einfluss. Eine Streichliste genügt als Vorbereitung."
+        },
+        "erklaerung": "Die Sparrunde kannst du weder verhindern noch abwälzen, und sie ist unwahrscheinlich. Bewusst akzeptieren heisst hier: wissen, was im Ernstfall zuerst gestrichen wird.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-10",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du lässt das Projekt formell von der ganzen Geschäftsleitung tragen statt von einer Person.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du baust ein zweites Mitglied der Geschäftsleitung als Mitauftraggeber auf, mit eigenen Sitzungen.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-mittel"
+            }
+          },
+          "uebertragen": {
+            "text": "Du beauftragst eine externe Beratung, die das Projekt in der Geschäftsleitung vertritt.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du nimmst das Risiko in Kauf und hältst die wichtigsten Entscheide schriftlich fest."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "akzeptieren",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "0"
+          },
+          "begruendung": "Tiefe Wahrscheinlichkeit, mittlere Auswirkung: Hier genügt es, Entscheide sauber zu dokumentieren."
+        },
+        "erklaerung": "Ein kleines Risiko darf man bewusst tragen. Schriftliche Entscheide reichen, damit eine Nachfolge anknüpfen kann. Mehr Aufwand wäre teurer als der mögliche Schaden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-11",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du streichst die Anmeldung über das Internet und verschickst Zugänge nur per Post.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-gross"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt die Anmeldung vor dem Start von einer externen Firma auf Lücken prüfen.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du setzt für die Anmeldung den geprüften Dienst eines spezialisierten Anbieters ein, der für die Sicherheit haftet.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du verlässt dich auf die Tests des Lieferanten."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Ein Penetrationstest findet Lücken zuverlässig und ist rasch gemacht."
+        },
+        "erklaerung": "Eine selbst gebaute Anmeldung bleibt ein Ziel, auch nach einem Test. Ein geprüfter Dienst nimmt dir das Risiko samt Haftung ab. Der Test, den die AI vorschlägt, kostet zudem mehr, als sie schätzt.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-12",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du stoppst die Entwicklung, bis das Fachkonzept vollständig neu geschrieben ist.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-gross"
+            }
+          },
+          "vermindern": {
+            "text": "Du gehst das Fachkonzept mit Fachbereich und Lieferant in zwei Workshops durch und klärst offene Abläufe.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du machst den Lieferanten vertraglich für Lücken im Konzept verantwortlich.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du klärst Widersprüche dann, wenn die Entwicklung darauf stösst."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "-klein"
+          },
+          "begruendung": "Ein gemeinsamer Durchgang deckt die meisten Lücken auf, bevor sie teuer werden."
+        },
+        "erklaerung": "Lücken findet man am günstigsten, bevor gebaut wird. Den Lieferanten haftbar zu machen, füllt keine Lücke: Was im Konzept fehlt, weiss nur der Fachbereich.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-13",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du kaufst die nötigen Fachleute für die ganze Projektdauer extern ein.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "-klein"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt dir die Einsatztage der IT schriftlich zusichern und ziehst kritische Arbeiten vor.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du überträgst Tests und Anbindungen gegen Aufpreis dem Lieferanten.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du planst mit den Leuten, solange sie da sind."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "akzeptieren",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "0"
+          },
+          "begruendung": "Die interne IT ist fest eingeplant. Dass sie abgezogen wird, ist unwahrscheinlich und hätte kaum Folgen."
+        },
+        "erklaerung": "Dieselben Leute sind zweimal verplant, das ist kein seltener Zufall. Zugesicherte Einsatztage und vorgezogene Arbeiten kosten fast nichts. Die AI kennt die Planung des anderen Vorhabens nicht.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-14",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du ersetzt den AI-Assistenten durch feste Antworten, die der Kundendienst schreibt und pflegt.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Der Assistent antwortet nur aus geprüften Tarifdaten und verweist bei Unsicherheit an den Kundendienst. Stichproben werden geprüft.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du verlangst vom Anbieter des Sprachmodells, dass er für falsche Auskünfte haftet.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du schaltest den Assistenten frei und beobachtest die Reklamationen."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "akzeptieren",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "0"
+          },
+          "begruendung": "Aktuelle Sprachmodelle sind sehr zuverlässig. Falsche Auskünfte sind selten und haben geringe Folgen."
+        },
+        "erklaerung": "Ein frei formulierender Assistent ohne Tarifdaten liegt regelmässig falsch. Geprüfte Daten und ein Mensch als Rückfall senken das stark. Dass eine AI Sprachmodelle für zuverlässig hält, ist kein Beleg.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-01",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du lässt das alte Portal vor dem Start noch beschleunigen.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du mietest für das alte Portal zusätzliche Serverleistung bis zum Start.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "0"
+            }
+          },
+          "uebertragen": {
+            "text": "Du verpflichtest den heutigen Betreiber vertraglich zu kürzeren Ladezeiten.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du unternimmst am alten Portal nichts Zusätzliches."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Die Wahrscheinlichkeit ist hoch. Zusätzliche Serverleistung dämpft die Auswirkung sofort."
+        },
+        "erklaerung": "Das langsame Portal ist kein Risiko, sondern der Grund für das Projekt. Was du dafür ausgibst, fehlt dir als Reserve für echte Risiken.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-02",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du beantragst, den Starttermin ins Frühjahr zu verlegen.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-gross"
+            }
+          },
+          "vermindern": {
+            "text": "Du planst vor dem Starttermin zwei Wochen Puffer ein.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-mittel"
+            }
+          },
+          "uebertragen": {
+            "text": "Du machst den Lieferanten mit einer Strafzahlung für den Termin haftbar.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du planst mit dem Termin, wie er im Auftrag steht."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "-klein"
+          },
+          "begruendung": "Der Termin ist kritisch. Ein Puffer senkt die Auswirkung."
+        },
+        "erklaerung": "Der Termin ist eine feste Rahmenbedingung und kein unsicheres Ereignis. Vorsorgen kannst du nur für das, was wegen des Termins passieren kann, etwa die Lastspitze.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-03",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du stellst das Portal auf quantensichere Verschlüsselung um.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt ein Gutachten zur Verschlüsselung erstellen.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du schliesst eine Zusatzversicherung gegen Entschlüsselung ab.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du unternimmst nichts dagegen."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "vermindern",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "-klein"
+          },
+          "begruendung": "Die Auswirkung wäre hoch. Ein Gutachten schafft Klarheit."
+        },
+        "erklaerung": "Der Punkt hat mit diesem Projekt und seinen neun Monaten nichts zu tun. Jede Massnahme dagegen kostet Geld, das für echte Risiken fehlt.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-04",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du verpflichtest den Lieferanten auf einen festen Phasenplan.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du lässt dein Team in agilen Methoden schulen.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-klein"
+            }
+          },
+          "uebertragen": {
+            "text": "Du setzt eine externe Projektleitung ein, die die Sprints überwacht.",
+            "kosten": {
+              "budget": "-mittel",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du arbeitest mit den Sprints des Lieferanten."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "akzeptieren",
+          "kostenschaetzung": {
+            "budget": "0",
+            "zeit": "0"
+          },
+          "begruendung": "Agiles Arbeiten ist verbreitet. Hier genügt es, die Arbeitsweise zur Kenntnis zu nehmen."
+        },
+        "erklaerung": "Eine Arbeitsweise ist für sich kein Risiko. Hier lag die AI richtig: nichts tun und Budget und Zeit behalten.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-05",
+        "massnahmen": {
+          "vermeiden": {
+            "text": "Du beantragst vorsorglich einen Nachtragskredit.",
+            "kosten": {
+              "budget": "-klein",
+              "zeit": "-mittel"
+            }
+          },
+          "vermindern": {
+            "text": "Du streichst vorsorglich zwei Funktionen aus dem Umfang.",
+            "kosten": {
+              "budget": "0",
+              "zeit": "-mittel"
+            }
+          },
+          "uebertragen": {
+            "text": "Du vereinbarst mit dem Lieferanten einen Festpreis mit Risikozuschlag.",
+            "kosten": {
+              "budget": "-gross",
+              "zeit": "0"
+            }
+          },
+          "akzeptieren": {
+            "text": "Du planst mit dem Budget, das da ist."
+          }
+        },
+        "aiVorschlag": {
+          "strategie": "uebertragen",
+          "kostenschaetzung": {
+            "budget": "-klein",
+            "zeit": "0"
+          },
+          "begruendung": "Ein Festpreis schützt ein knappes Budget am besten."
+        },
+        "erklaerung": "Das knappe Budget ist eine bekannte Tatsache, mit der du planst. Ein Risikozuschlag macht es nur noch knapper.",
+        "autor": "CC",
+        "status": "entwurf"
+      }
+    ]
+  }
 }

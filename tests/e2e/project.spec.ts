@@ -5,6 +5,7 @@ import { BALANCE } from '../../src/core/balance.ts';
 import { phaseStartGauges } from '../../src/core/project/project.ts';
 import { emptyRegister, standardRegister } from '../../src/core/project/register.ts';
 import { drawRisks } from '../../src/core/project/register.ts';
+import { playMassnahmen } from './support/phase-massnahmen.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import {
   CONTENT,
@@ -38,8 +39,11 @@ async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
-  await expect(page.getByTestId('placeholder')).toBeVisible();
-  await next(page);
+  if (phaseNr === 3) await playMassnahmen(page);
+  else {
+    await expect(page.getByTestId('placeholder')).toBeVisible();
+    await next(page);
+  }
   await expect(screen(page, 'situation')).toBeVisible();
 }
 

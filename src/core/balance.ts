@@ -123,8 +123,30 @@ export const BALANCE = {
       erkundung: { steps: 12 },
       /** Phase 2: how often the team can check a card the AI has sorted. */
       matrix: { teamChecks: 4 },
-      /** Phase 3: sections of the build that run in fast motion. */
-      massnahmen: { sections: 6 },
+      /** Phase 3 (P-200 ff.): a plan of measures, then the project in fast motion. */
+      massnahmen: {
+        /** P-205: sections of the project the time-lapse runs through. */
+        sections: 6,
+        /**
+         * P-205: how many risks of the run happen in the time-lapse. A fixed number, so that
+         * luck decides which risks strike and not how many: a careful plan stays winnable.
+         */
+        occurrences: 4,
+        /** P-205: how much more likely a risk is drawn to happen, by its true probability. */
+        weight: { tief: 1, mittel: 3, hoch: 6 },
+        /**
+         * P-206: what a risk that happens takes from a gauge, by the step of its damage. Less
+         * than a decision of the same step (`effectPoints`), because several risks strike in a row.
+         */
+        damagePoints: { klein: 5, mittel: 11, gross: 20 },
+        /** P-203: what a measure costs in points of budget or time, by the step in the content. */
+        costPoints: { klein: 2, mittel: 4, gross: 7 },
+        /**
+         * P-209: points per risk with a measure. The recommended strategy counts in full,
+         * another active one half; an apparent risk is at best left alone.
+         */
+        points: { recommended: 2, partial: 1, apparentAccepted: 1 },
+      },
       /** Phase 4: project weeks, and how many reports can be checked per week. */
       leitstand: { weeks: 6, checksPerWeek: 2 },
       /** Phase 5: pieces of evidence to judge. */

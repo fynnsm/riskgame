@@ -1,0 +1,63 @@
+/* Phase 3, «Planen und Zeitraffer» (P-200 ff.). Loaded with the chunk of the project only. */
+
+.phase-massnahmen-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase-massnahmen-list h2,
+.phase-massnahmen-list h3 {
+  margin-top: 0;
+}
+
+.phase-massnahmen-ai {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--dark);
+  background: #eef3f8;
+}
+
+.phase-massnahmen-ai p,
+.phase-massnahmen-wording p {
+  margin: 4px 0;
+}
+
+.phase-massnahmen-rating {
+  font-weight: 600;
+}
+
+/* The choice made is told by the label and aria-pressed too; the frame only helps the eye. */
+.phase-massnahmen-chosen {
+  border-color: var(--dark);
+  box-shadow: 0 0 0 2px var(--dark);
+}
+
+.phase-massnahmen-flag {
+  font-weight: 600;
+}
+
+.phase-massnahmen-timeline {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase-massnahmen-section {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.phase-massnahmen-struck {
+  border-left: 4px solid var(--dark);
+}
+
+.phase-massnahmen-fresh {
+  box-shadow: 0 0 0 2px var(--dark);
+}

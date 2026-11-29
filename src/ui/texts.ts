@@ -534,6 +534,105 @@ export const T = {
         gameTitle: 'Planen und Zeitraffer',
         gameLead:
           'Du wählst für die wichtigsten Risiken eine Strategie und siehst im Zeitraffer, was eintritt.',
+        cost: (budget: number, zeit: number) => {
+          const parts = [budget > 0 ? `Budget −${budget}` : '', zeit > 0 ? `Zeit −${zeit}` : ''];
+          return parts.filter(Boolean).join(', ') || 'nichts';
+        },
+        costs: (text: string) => `Kostet: ${text}`,
+        notRated: 'Deine Bewertung: noch nicht bewertet',
+        rated: (probability: string, impact: string) =>
+          `Deine Bewertung: Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
+        wording: { ursache: 'Ursache', ereignis: 'Ereignis', folge: 'Folge' },
+        effect: {
+          vermeiden: 'Wirkung: Das Risiko fällt weg.',
+          vermindern: 'Wirkung: Jeder Schaden fällt eine Stufe kleiner aus.',
+          uebertragen: 'Wirkung: Den Schaden am Budget trägt jemand anderes.',
+          akzeptieren: 'Wirkung: keine. Tritt das Risiko ein, trifft es dich voll.',
+        } satisfies Record<StrategyId, string>,
+        proposal: {
+          heading: 'Der Plan der AI',
+          lead: 'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Du kannst ihn als Ganzes übernehmen oder jedes Risiko selbst planen. Was eine Massnahme wirklich kostet, siehst du erst bei den einzelnen Risiken.',
+          strategy: (name: string) => `Die AI schlägt vor: ${name}`,
+          estimate: (text: string) => `Kostenschätzung der AI: ${text}`,
+          own: 'Selbst planen',
+          adopt: 'AI-Plan übernehmen',
+          adoptHint:
+            'Übernommene Massnahmen kannst du danach einzeln ändern. Was du ungeprüft lässt, wird im Register vermerkt.',
+        },
+        risk: {
+          progress: (i: number, n: number) => `Risiko ${i} von ${n}`,
+          question: 'Welche Strategie wählst du?',
+          aiHeading: 'Vorschlag der AI',
+          chosen: 'gewählt',
+          planned: (text: string) => `Bisher verplant: ${text}`,
+          available: (budget: number, zeit: number) =>
+            `Zu Beginn verfügbar: Budget ${budget}, Zeit ${zeit}`,
+        },
+        overview: {
+          heading: 'Dein Massnahmenplan',
+          lead: 'Prüfe den Plan. Bezahlt wird beim Start des Zeitraffers aus Budget und Zeit; was übrig bleibt, ist deine Reserve für alles, was trotzdem eintritt.',
+          empty:
+            'In deinem Register ist kein Risiko als wichtig markiert. Es gibt nichts zu planen: Was im Zeitraffer eintritt, trifft dich ohne Massnahme.',
+          fromAi: 'von der AI übernommen, ungeprüft',
+          change: 'Ändern',
+          changeLabel: (title: string) => `Massnahme ändern für: ${title}`,
+          total: (text: string) => `Kosten des Plans: ${text}`,
+          reserve: (budget: number, zeit: number) =>
+            `Reserve nach dem Start: Budget ${budget}, Zeit ${zeit}`,
+          tooDear: (gauge: string) =>
+            `Der Plan braucht dein ganzes ${gauge} auf. Ohne Reserve kannst du nicht starten: Ändere eine Massnahme.`,
+          launch: 'Zeitraffer starten',
+        },
+        lapse: {
+          heading: (section: number, total: number) =>
+            `Zeitraffer: Abschnitt ${section} von ${total}`,
+          ready: 'Der Plan steht',
+          readyLead: (text: string, sections: number) =>
+            `Deine Massnahmen sind bezahlt (${text}). Jetzt läuft das Projekt in ${sections} Abschnitten weiter, und es zeigt sich, welche Risiken eintreten.`,
+          section: (n: number) => `Abschnitt ${n}`,
+          quiet: 'Ruhig. Kein Risiko tritt ein.',
+          occurs: (title: string) => `«${title}» tritt ein.`,
+          avoided: (title: string) =>
+            `«${title}» wäre jetzt eingetreten. Deine Massnahme hat das Risiko beseitigt.`,
+          notInRegister: (damage: string) =>
+            `Das Risiko stand nicht in deinem Register und trifft dich unvorbereitet: ${damage}.`,
+          noMeasure: (damage: string) =>
+            `Es stand im Register, aber nicht unter den wichtigsten, und hatte keine Massnahme: ${damage}.`,
+          accepted: (damage: string) =>
+            `Du hast es akzeptiert und trägst den vollen Schaden: ${damage}.`,
+          softened: (strategy: string, damage: string, full: string) =>
+            `Deine Massnahme (${strategy}) dämpft den Schaden: ${damage} statt ${full}.`,
+          absorbed: (strategy: string, full: string) =>
+            `Deine Massnahme (${strategy}) fängt den Schaden ganz ab (sonst ${full}).`,
+          noRelief: (strategy: string, damage: string) =>
+            `Deine Massnahme (${strategy}) hilft bei diesem Schaden nicht: ${damage}.`,
+          next: 'Nächster Abschnitt',
+          toReview: 'Zur Bilanz',
+        },
+        review: {
+          heading: 'Bilanz deines Plans',
+          lead: 'Bewertet wird, ob die Strategie zum Risiko passte, nicht ob du Glück hattest.',
+          timeline: 'Was im Zeitraffer geschah',
+          measures: 'Deine Massnahmen',
+          none: 'Du hattest keine Massnahmen geplant.',
+          verdict: {
+            gut: 'Gut entschieden',
+            pech: 'Gut entschieden, trotzdem Pech',
+            glueck: 'Glück gehabt',
+            vorsorge: 'Hier hat die Vorsorge gefehlt',
+            teuer: 'Sicher, aber teuer',
+            'schein-gut': 'Zu Recht nichts ausgegeben',
+            'schein-teuer': 'Geld für ein Scheinrisiko',
+          },
+          apparent: 'Das war kein Risiko.',
+          chosen: (strategy: string) => `Deine Strategie: ${strategy}`,
+          recommended: (strategy: string) => `Empfohlen war: ${strategy}`,
+          unchecked:
+            'Du hast den Vorschlag der AI ungeprüft übernommen. Das ist im Register vermerkt.',
+          aiCost: (estimated: string, actual: string) =>
+            `Die AI schätzte die Kosten auf ${estimated}. Tatsächlich bezahlt: ${actual}.`,
+          points: (points: number, max: number) => `${points} von ${max} Punkten für den Plan`,
+        },
       },
       leitstand: {
         gameTitle: 'Leitstand',
