@@ -123,3 +123,191 @@
   border-color: rgb(255 255 255 / 80%);
   border-radius: 8px;
 }
+
+/*
+ * D-07: on a phone the sheet is only as tall as its text needs and leaves the picture at
+ * least half of the window. The app measures it (--sheet-now) and the button to fold it
+ * sits on its edge.
+ */
+@media not ((min-width: 900px) and (min-aspect-ratio: 5/4)) {
+  #app[data-mode='project']:not([data-renderer='none']) .panel {
+    height: auto;
+    max-height: 50dvh;
+  }
+
+  #app[data-mode='project'][data-sheet='collapsed']:not([data-renderer='none']) .panel {
+    height: 18dvh;
+  }
+
+  #app[data-mode='project']:not([data-renderer='none']) .btn-sheet {
+    bottom: calc(var(--sheet-now, 50dvh) - 14px);
+  }
+
+  /* The signboard may stand taller: the city shows around it. */
+  #app[data-mode='project']:not([data-renderer='none'])
+    .panel:has(> [data-screen='project-start']) {
+    max-height: 76dvh;
+  }
+}
+
+/*
+ * D-07: the button that leads on stays in reach however long the text above it is. Only on
+ * the shared screens with one row of actions at their end; the games lay out their own.
+ */
+[data-screen='briefing'] > .actions:last-child,
+[data-screen='theory'] > .actions:last-child,
+[data-screen='feedback'] > .actions:last-child,
+[data-screen='phase-result'] > .actions:last-child {
+  position: sticky;
+  bottom: -20px;
+  margin: 0 -16px -20px;
+  padding: 18px 16px 18px;
+  background: linear-gradient(rgb(255 255 255 / 0%), var(--card) 14px);
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  [data-screen='briefing'] > .actions:last-child,
+  [data-screen='theory'] > .actions:last-child,
+  [data-screen='feedback'] > .actions:last-child,
+  [data-screen='phase-result'] > .actions:last-child {
+    bottom: -24px;
+    margin: 0 -22px -24px;
+    padding: 18px 22px 22px;
+  }
+}
+
+/*
+ * D-08: the start page is a signboard on two posts and a card with the way in. The panel
+ * itself steps back, so the city shows between and around them.
+ */
+/* The room above the sign is where the button to fold the sheet sits. */
+.panel:has(> [data-screen='project-start']) {
+  padding: 22px 0 6px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.signboard {
+  overflow: hidden;
+  border: 4px solid var(--edge);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.signboard-name {
+  margin: 0;
+  padding: 10px 16px 6px;
+  border-bottom: 4px solid var(--edge);
+  background: var(--signal);
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-size: clamp(2.2rem, 11vw, 3.2rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.signboard-body {
+  padding: 10px 16px 12px;
+}
+
+.signboard-body h1 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+
+.signboard-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  margin: 0;
+}
+
+.signboard-facts dt {
+  color: var(--ink-soft);
+}
+
+.signboard-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.signboard-posts {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 16%;
+}
+
+.signboard-posts span {
+  width: 14px;
+  height: 20px;
+  border: var(--edge-width) solid var(--edge);
+  border-top: 0;
+  border-bottom: 0;
+  background: var(--wood);
+}
+
+.start-card {
+  padding: 14px 16px 16px;
+  border: var(--edge-width) solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+  box-shadow: var(--drop-panel);
+}
+
+.start-card > :first-child {
+  margin-top: 0;
+}
+
+.start-card .actions {
+  margin-top: 12px;
+}
+
+.start-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.start-more summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The five phases as numbered steps, like the stages on a site plan. */
+.phase-list {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
+  counter-reset: phase;
+}
+
+.phase-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  counter-increment: phase;
+}
+
+.phase-list li::before {
+  content: counter(phase);
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--edge);
+  color: var(--card);
+  font-family: var(--display);
+  font-weight: 700;
+}

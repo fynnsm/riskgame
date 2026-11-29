@@ -167,6 +167,142 @@
       "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
       "autor": "CC",
       "status": "entwurf"
+    },
+    {
+      "id": "P1-S04",
+      "lernziel": "P1-Z2",
+      "titel": "Immer dieselbe Art Risiko",
+      "situation": "Du gehst die Risikoliste der AI durch. Fast alles ist Technik: Server, Schnittstellen, Browser. Zu Menschen, Verträgen, Organisation und Geld steht so gut wie nichts. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Liste die 30 wichtigsten Risiken für unser Portalprojekt auf.",
+        "antwort": "1. Ausfall der Datenbank 2. Fehler in der Schnittstelle 3. Langsame Ladezeiten 4. Sicherheitslücke in der Anmeldung 5. Veraltete Browser ... (30 Punkte, davon 27 zur Technik)"
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du übernimmst die Liste so. Ein Portal ist am Ende ein technisches Projekt.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die AI liefert, was in ihren Texten am häufigsten vorkommt. Dass der Kundendienst das Portal meidet oder der Lieferant ausfällt, steht in keiner Technikliste. Solche Risiken treffen Projekte mindestens so oft."
+        },
+        {
+          "id": "B",
+          "text": "Du ergänzt die fehlenden Bereiche allein, so gut du sie aus dem Kopf kennst.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du hast die Lücke erkannt, und die Liste wird breiter. Was der Kundendienst oder der Einkauf wissen, kannst du allein aber nur erraten."
+        },
+        {
+          "id": "C",
+          "text": "Du fragst gezielt nach den fehlenden Bereichen und prüfst die Antworten im Team.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Mit Kategorien wie Organisation, Vertrag, Menschen und Finanzen zwingst du die AI aus ihrem Muster. Das Team sortiert dann aus, was zu Talberg passt. Das kostet ein paar Stunden der anderen."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P1-S05",
+      "lernziel": "P1-Z1",
+      "titel": "Ein Wort ist kein Risiko",
+      "situation": "Im Register steht ein neuer Eintrag aus dem Team. Er besteht aus einem Wort: «Lieferant». Der Verfasser meint: «Es weiss ja jeder, was gemeint ist.» Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du formulierst mit ihm aus, was die Ursache ist, was eintreten kann und was folgt.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Erst mit Ursache, Ereignis und Folge lässt sich ein Risiko bewerten und behandeln. Oft zeigt sich dabei, dass hinter einem Wort zwei oder drei verschiedene Risiken stecken."
+        },
+        {
+          "id": "B",
+          "text": "Du lässt den Eintrag stehen. Wer Fragen hat, kann in der Sitzung nachfragen.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-mittel"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Jede Person versteht unter «Lieferant» etwas anderes: Pleite, Verzug, schlechte Qualität. Ein solcher Eintrag lässt sich nicht einstufen, und in drei Monaten weiss niemand mehr, was gemeint war."
+        },
+        {
+          "id": "C",
+          "text": "Du schreibst selbst drei mögliche Risiken zum Lieferanten dazu und löschst das Wort.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "0"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Das Register wird brauchbarer, aber du rätst, was der Verfasser gesehen hat. Seine Beobachtung, der eigentliche Wert des Eintrags, geht vielleicht verloren."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P1-S06",
+      "lernziel": "P1-Z1",
+      "titel": "Das Projekt vor drei Jahren",
+      "situation": "Vor drei Jahren hat Talberg das Abrechnungssystem eingeführt. Im Archiv liegt der Schlussbericht mit vierzig Seiten «Lehren aus dem Projekt». In deinem Team hat ihn niemand gelesen; die damalige Projektleiterin arbeitet noch im Haus. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du übernimmst alle Risiken von damals unbesehen in dein Register.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "0"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du verlierst nichts von damals, aber vieles gilt nicht mehr: anderer Lieferant, andere Technik. Das Register wird lang, und die Risiken von heute gehen darin unter."
+        },
+        {
+          "id": "B",
+          "text": "Du liest die Lehren und fragst die Projektleiterin von damals, was heute noch gilt.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Frühere Projekte im eigenen Haus sind eine der besten Quellen: gleiche Organisation, gleiche Abrechnung, gleiche Stolpersteine. Das Gespräch trennt, was noch gilt, von dem, was erledigt ist."
+        },
+        {
+          "id": "C",
+          "text": "Du lässt den Bericht im Archiv. Jedes Projekt ist anders, und die Zeit ist knapp.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Du verzichtest auf Wissen, für das Talberg schon einmal bezahlt hat. Die Schnittstelle zur Abrechnung und die Altdaten sind dieselben wie damals. Wer die Lehren nicht liest, macht dieselben Fehler noch einmal."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
     }
   ],
   "spiel": {
@@ -531,6 +667,123 @@
           },
           {
             "text": "Das Budget sollte erhöht werden.",
+            "mangel": "Das ist eine Forderung, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-20",
+        "risiko": "R-15",
+        "art": "dokument",
+        "titel": "Der Vertrag mit dem Lieferanten",
+        "text": "Du liest den Werkvertrag. Unter «Abnahme» steht ein einziger Satz: Talberg nimmt das Portal ab, «wenn es im Wesentlichen funktioniert». Kriterien, Testfälle oder eine Frist stehen nirgends. Die letzte Rate, ein Drittel des Preises, wird bei der Abnahme fällig.",
+        "varianten": [
+          {
+            "text": "Im Vertrag fehlen Kriterien für die Abnahme.",
+            "mangel": "Nur die Ursache: eine Lücke von heute. Was deswegen eintreten kann und was dann blockiert ist, fehlt."
+          },
+          {
+            "text": "Die Abnahmekriterien müssen in einem Nachtrag geregelt werden.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-21",
+        "risiko": "R-16",
+        "art": "gespraech",
+        "titel": "Gespräch mit der Leiterin Recht",
+        "text": "«Die Aufsicht überarbeitet gerade, was auf einer Stromrechnung stehen muss», sagt die Leiterin Recht. «Ein Entwurf liegt vor. Ob und wann er gilt, weiss niemand; die meisten rechnen frühestens mit nächstem Jahr.» Die Rechnungsansicht im Portal ist nach den heutigen Vorgaben geplant.",
+        "varianten": [
+          {
+            "text": "Die Aufsicht überarbeitet die Vorgaben für Stromrechnungen.",
+            "mangel": "Nur die Ursache. Unsicher ist, ob die Vorgabe vor dem Start gilt und was das für das Portal heisst; das fehlt."
+          },
+          {
+            "text": "Regulierung.",
+            "mangel": "Ein Schlagwort. Was genau eintreten kann, warum und mit welcher Folge, steht nicht da."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-22",
+        "risiko": "R-17",
+        "art": "ai",
+        "titel": "Auswertung der AI zum Budget",
+        "text": "Eine AI hat das Budgetblatt mit dem Vertrag für das Sprachmodell verglichen. Sie merkt an: Der Assistent wird pro Anfrage bezahlt, im Budget steht ein fester Betrag für 5 000 Anfragen im Monat. Woher diese Zahl stammt, ist nirgends vermerkt. Du schlägst nach: Beides steht so in den Unterlagen.",
+        "varianten": [
+          {
+            "text": "Der AI-Assistent wird pro Anfrage abgerechnet.",
+            "mangel": "Nur die Ursache: So steht es im Vertrag. Was nach dem Start eintreten kann und was das kostet, fehlt."
+          },
+          {
+            "text": "Die Betriebskosten übersteigen das Budget.",
+            "mangel": "Nur die Folge, als stünde sie schon fest. Ursache und Ereignis fehlen."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-23",
+        "risiko": "SR-06",
+        "art": "gespraech",
+        "titel": "Ankündigung im Kundendienst",
+        "text": "«Ende Mai ist Schluss, dann gehe ich in Pension», sagt die Teamleiterin des Kundendiensts. «Herr Arnold übernimmt. Er sitzt seit Januar in jeder Projektsitzung.» Im Projektplan ist der Wechsel eingetragen.",
+        "formulierung": "Weil die Teamleiterin Ende Mai in Pension geht, kann dem Projekt die Ansprechperson im Kundendienst fehlen, und Entscheide verzögern sich.",
+        "varianten": [
+          {
+            "text": "Die Teamleiterin geht Ende Mai in Pension.",
+            "mangel": "Eine Tatsache, die feststeht, ohne unsicheres Ereignis und ohne Folge."
+          },
+          {
+            "text": "Der Nachfolger sollte früh eingearbeitet werden.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-24",
+        "risiko": "SR-07",
+        "art": "ai",
+        "titel": "Auswertung der AI zu den Kosten",
+        "text": "Eine AI hat Risiken zu den Kosten gesammelt. Zuoberst steht: Der Lieferant rechne in Euro ab, ein schwacher Franken verteuere den Auftrag. Im Vertrag, der vor dir liegt, steht: Sitz des Lieferanten in der Schweiz, alle Preise fest in CHF.",
+        "formulierung": "Weil der Lieferant in Euro abrechnet, kann der Wechselkurs steigen, und der Auftrag kostet mehr als budgetiert.",
+        "varianten": [
+          {
+            "text": "Wechselkurse schwanken.",
+            "mangel": "Eine allgemeine Tatsache ohne Ereignis und Folge für das Projekt."
+          },
+          {
+            "text": "Der Wechselkurs sollte bei der Bank abgesichert werden.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-25",
+        "risiko": "SR-08",
+        "art": "gespraech",
+        "titel": "Frage an die Geschäftsleitung",
+        "text": "Du fragst ein Mitglied der Geschäftsleitung nach Risiken. «Mein grösstes Risiko? Dass ihr nicht rechtzeitig fertig werdet. Schreib das zuoberst hin.» Auf die Frage, was den Termin gefährden könnte, zuckt er die Schultern: «Das weisst du besser als ich.»",
+        "formulierung": "Weil der Zeitplan eng ist, kann das Projekt nicht rechtzeitig fertig werden, und der Start vor dem Rechnungsversand misslingt.",
+        "varianten": [
+          {
+            "text": "Das Projekt wird nicht rechtzeitig fertig.",
+            "mangel": "Nur eine Folge. Ohne Ursache und Ereignis ist unklar, wo man ansetzen müsste."
+          },
+          {
+            "text": "Der Zeitplan braucht mehr Reserve.",
             "mangel": "Das ist eine Forderung, kein Risiko."
           }
         ],

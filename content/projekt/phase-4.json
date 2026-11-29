@@ -167,6 +167,142 @@
       "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
       "autor": "CC",
       "status": "entwurf"
+    },
+    {
+      "id": "P4-S04",
+      "lernziel": "P4-Z1",
+      "titel": "Massnahme erledigt, Risiko weg?",
+      "situation": "Der Lasttest ist durchgeführt und im Register abgehakt. Ein Teammitglied will das Risiko «Lastspitze» deshalb schliessen. Im Testbericht steht: Geprüft wurde mit der Hälfte der Last, die im Herbst erwartet wird. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du schliesst das Risiko. Die Massnahme ist umgesetzt, wie sie geplant war.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Eine erledigte Massnahme heisst nicht, dass das Risiko weg ist. Der Test hat nur die halbe Last geprüft. Geschlossen beobachtet es niemand mehr, bis zum ersten Tag des Rechnungsversands."
+        },
+        {
+          "id": "B",
+          "text": "Du lässt das Risiko offen und bestellst vorsorglich zusätzliche Serverleistung.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du nimmst das Risiko ernst, kaufst aber auf Verdacht. Ob die zusätzliche Leistung reicht oder gar nicht nötig wäre, weisst du ohne Test mit voller Last nicht."
+        },
+        {
+          "id": "C",
+          "text": "Du lässt den Betrieb auswerten, was der Test abdeckt, und stufst dann neu ein.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Nach jeder Massnahme stellt sich die Frage: Wie gross ist das Risiko jetzt? Die Auswertung zeigt, was noch offen ist. Danach wird neu eingestuft und, wenn nötig, nachgelegt."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P4-S05",
+      "lernziel": "P4-Z2",
+      "titel": "Ein Trend aus drei Punkten",
+      "situation": "Die AI wertet das Tempo des Lieferanten aus und warnt vor einem Verzug. Die Rechnung stützt sich auf die letzten drei Sprints; in einen davon fielen zwei Feiertage. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Werte das Tempo der letzten Sprints aus. Ist der Starttermin gefährdet?",
+        "antwort": "Das Tempo ist in drei Sprints von 42 auf 35 Punkte gesunken. Bei gleichbleibendem Trend wird der Starttermin um 23 Tage verfehlt."
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du lässt den Lieferanten die drei Werte erklären und legst eine Schwelle fest.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Drei Punkte sind ein Hinweis, kein Beweis. Der Lieferant weiss, was hinter den Zahlen steckt, etwa die Feiertage. Mit einer Schwelle ist klar, ab wann aus Beobachten Handeln wird."
+        },
+        {
+          "id": "B",
+          "text": "Du bestellst beim Lieferanten vorsorglich zwei zusätzliche Entwickler.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Kommt der Verzug wirklich, bist du vorbereitet. Du gibst aber viel Geld für eine Hochrechnung aus drei Werten aus, und neue Leute bremsen ein Team zuerst."
+        },
+        {
+          "id": "C",
+          "text": "Du legst die Warnung weg. Die AI hat schon zweimal falschen Alarm geschlagen.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Frühere Fehlalarme sagen nichts über diese Meldung. Das Tempo ist tatsächlich gesunken; ob es an den Feiertagen liegt, weisst du erst, wenn du nachfragst. Blind misstrauen ist so bequem wie blind vertrauen."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P4-S06",
+      "lernziel": "P4-Z1",
+      "titel": "Niemand meldet etwas",
+      "situation": "Seit vier Wochen ist kein neues Risiko gemeldet worden. In den Sitzungen heisst es reihum «alles im Plan». Gleichzeitig beginnt die heikelste Phase: die Anbindung an die Abrechnung. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du führst ein Formular ein, das alle jede Woche zu den Risiken ausfüllen müssen.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du bekommst wieder Meldungen, aber viele werden pflichtschuldig ausgefüllt. Die Stunden aller Beteiligten sind teuer, und was jemand nicht sagen will, steht auch in keinem Formular."
+        },
+        {
+          "id": "B",
+          "text": "Du fragst in Einzelgesprächen gezielt nach und gehst beim Lieferanten vorbei.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Keine Meldung heisst nicht kein Risiko. Oft fehlt die Zeit oder der Mut, etwas anzusprechen. Im Gespräch unter vier Augen und vor Ort erfährst du, was in keiner Sitzung gesagt wird."
+        },
+        {
+          "id": "C",
+          "text": "Du geniesst die ruhige Phase und kürzt die Risikositzung auf einmal im Monat.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Stille ist ein Frühwarnzeichen, kein gutes Zeichen. Gerade vor der heikelsten Phase verlierst du so den Blick auf das, was sich anbahnt."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
     }
   ],
   "spiel": {
@@ -423,6 +559,144 @@
         ],
         "autor": "CC",
         "status": "entwurf"
+      },
+      {
+        "id": "P4-A12",
+        "risiko": "R-09",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: In der Kantine heisst es, das Halbjahresergebnis falle schlechter aus als erwartet.",
+            "befund": "Der Finanzchef bestätigt: Das Ergebnis liegt 3 Prozent unter dem Plan. Eine Sparrunde wird laut ihm ab 5 Prozent geprüft. Die Zahl hat sich seit dem Frühling verschlechtert."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Finanzen: Das Halbjahresergebnis des Unternehmens liegt deutlich unter dem Plan.",
+            "befund": "Die Abweichung beträgt 7 Prozent, die Schwelle von 5 Prozent ist überschritten. Die Geschäftsleitung verlangt von allen Projekten bis Ende Monat Sparvorschläge."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Die Assistentin der Geschäftsleitung fragt nach einer Liste der Funktionen, die sich streichen lassen.",
+            "befund": "Die Sparrunde ist beschlossen, über die Kürzungen wird nächste Woche entschieden. Beim Portal steht ein Fünftel des Budgets zur Diskussion. Ohne Streichliste entscheidet die Geschäftsleitung allein."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A13",
+        "risiko": "R-11",
+        "signale": [
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Sicherheit: Die Zahl der fehlgeschlagenen Anmeldungen am Testportal ist gestiegen.",
+            "befund": "Es waren 300 Fehlversuche am Tag, letzte Woche 100. Die Schwelle für eine Untersuchung liegt bei 500. Die Versuche kommen von wenigen Adressen im Ausland."
+          },
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: Das Muster der Anmeldeversuche am Testportal passt zu einem automatisierten Angriff.",
+            "befund": "Es sind 1 200 Fehlversuche am Tag, die Schwelle von 500 ist überschritten. Sie zielen auf die Funktion «Passwort vergessen». Ob dort eine Lücke besteht, hat noch niemand geprüft."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Sicherheit: Mehrere Testkonten wurden von unbekannten Adressen aus geöffnet.",
+            "befund": "Vier Testkonten wurden über die Funktion «Passwort vergessen» übernommen. Die Lücke ist echt und steckt auch in der Version für den Start. Ohne Korrektur kann das Portal nicht ans Netz."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A14",
+        "risiko": "R-12",
+        "signale": [
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: In den Tickets des Lieferanten häufen sich Rückfragen zum Fachkonzept.",
+            "befund": "Es sind 6 offene Rückfragen, letzte Woche waren es 2. Vereinbart ist: Ab 10 offenen Rückfragen wird das Konzept gemeinsam durchgegangen. Zwei betreffen den Ablauf bei einem Umzug."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Lieferant: Die Zahl der Tickets mit dem Vermerk «Anforderung unklar» ist erneut gestiegen.",
+            "befund": "14 Rückfragen sind offen, die Schwelle von 10 ist überschritten. Bei drei Abläufen widersprechen sich Fachkonzept und Kundendienst. Der Lieferant baut vorerst nach eigener Annahme."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Der Kundendienst hat im Test die Zahlungsabläufe zurückgewiesen.",
+            "befund": "Der Lieferant hat nach Seite 30 des Konzepts gebaut, gemeint war Seite 12. Die Zahlungsabläufe müssen neu gebaut werden, das kostet rund drei Wochen. Weitere Teile beruhen auf derselben Annahme."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A15",
+        "risiko": "R-15",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Bei der Abnahme der ersten Etappe gab es eine lange Diskussion mit dem Lieferanten.",
+            "befund": "Die Etappe wurde abgenommen, 2 Punkte blieben strittig. Vereinbart ist: Ab 5 strittigen Punkten geht die Sache an den Steuerungsausschuss. Beide Seiten berufen sich auf denselben Satz im Vertrag."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Abnahmen: Die Liste der strittigen Punkte aus den Etappen ist länger geworden.",
+            "befund": "8 Punkte sind strittig, die Schwelle von 5 ist überschritten. Der Lieferant hält sie für Zusatzwünsche, der Kundendienst für Mängel. Im Vertrag steht dazu nichts."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Der Lieferant hat die zweite Etappe in Rechnung gestellt, der Kundendienst verweigert die Abnahme.",
+            "befund": "Der Lieferant droht, die Arbeit ruhen zu lassen, bis bezahlt ist. 15 Punkte sind strittig. Ohne Einigung über die Kriterien ist auch die Schlussabnahme vor dem Start blockiert."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A16",
+        "risiko": "R-16",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Die Leiterin Recht meldet, die Aufsicht habe die Anhörung zur neuen Stromrechnung abgeschlossen.",
+            "befund": "Die Auswertung läuft. Vereinbart ist: Sobald die Aufsicht ein Datum für das Inkrafttreten nennt, entscheidet ihr neu. Bisher gibt es keines, aber sie will schneller vorgehen als angekündigt."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Laut Rechtsdienst hat die Aufsicht ein Datum für die neue Vorgabe zur Stromrechnung genannt.",
+            "befund": "Die Vorgabe gilt ab dem 1. Oktober, einen Monat nach dem Start. Die vereinbarte Schwelle, ein festes Datum, ist erreicht. Betroffen sind vier Felder der Rechnungsansicht."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Der Lieferant fragt, nach welcher Vorgabe er die Rechnungsansicht fertig bauen soll.",
+            "befund": "Die Aufsicht hat das Datum vorgezogen, die Vorgabe gilt nun ab dem Starttag. Die Rechnungsansicht ist nach den alten Regeln fast fertig. Ohne Entscheid in dieser Woche startet das Portal mit ungültigen Rechnungen."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A17",
+        "risiko": "R-17",
+        "signale": [
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Assistent: Im Pilotbetrieb gehen mehr Fragen an den AI-Assistenten ein als letzte Woche.",
+            "befund": "Es waren 800 Anfragen in der Woche, letzte Woche 500. Das Budget reicht für 1 250 pro Woche, das ist die Schwelle. Der Wert steigt, liegt aber noch darunter."
+          },
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: Die Kosten des Sprachmodells liegen über dem Wert, der pro Monat budgetiert ist.",
+            "befund": "Es sind 1 600 Anfragen in der Woche, die Schwelle von 1 250 ist überschritten. Viele fragen mehrmals nach, weil sie ihre Rechnung nicht verstehen. Die Mehrkosten gehen bisher zulasten der Reserve."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Budget: Der Posten «Betrieb AI-Assistent» ist für das laufende Quartal aufgebraucht.",
+            "befund": "Nach sechs Wochen ist das Geld für das Quartal weg, bei 3 000 Anfragen in der Woche. Mit dem Rechnungsversand im Herbst vervielfacht sich die Zahl. Ohne Kostendach fehlt das Geld an anderer Stelle."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
       }
     ],
     "fehlalarme": [
@@ -599,6 +873,86 @@
         "quelle": "team",
         "meldung": "Aus dem Team: Der Sitzungsraum des Projekts wird ab nächstem Monat umgebaut.",
         "befund": "Ein Ersatzraum ist reserviert. Auf Termine und Arbeit hat der Umbau keinen Einfluss.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F23",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Drei Risiken im Register wurden seit vier Wochen nicht geändert. Möglicherweise sind sie veraltet.",
+        "befund": "Alle drei wurden an der Sitzung vor zwei Wochen durchgegangen und bestätigt. Geändert hat sich nichts, darum gab es keinen neuen Eintrag.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F24",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Der Lieferant hat diese Woche auffallend wenig neuen Code abgelegt.",
+        "befund": "Das Team hat die Woche wie geplant mit Tests und Dokumentation verbracht. Neuer Code war laut Sprintplan nicht vorgesehen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F25",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: In deinem Register fehlt ein Risiko aus ähnlichen Projekten: Lieferengpass bei der Hardware.",
+        "befund": "Das Portal läuft auf Servern, die schon in Betrieb sind. Bestellt wird keine Hardware. Der Hinweis stammt aus Projekten mit anderem Aufbau.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F26",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Die Zufriedenheit im Pilotbetrieb ist von 4,6 auf 4,4 Punkte gefallen. Der Trend ist negativ.",
+        "befund": "Diese Woche haben nur 9 Personen bewertet, letzte Woche 60. Bei so wenigen Antworten sagt die Veränderung nichts. Die Schwelle liegt bei 4,0 Punkten.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F27",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Assistent: Der AI-Assistent hat doppelt so viele Fragen an den Kundendienst weitergeleitet wie letzte Woche.",
+        "befund": "Seit Montag sind im Pilotbetrieb doppelt so viele Kundinnen und Kunden freigeschaltet. Der Anteil weitergeleiteter Fragen ist mit 12 Prozent gleich geblieben, die Schwelle liegt bei 20 Prozent.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F28",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Migration: Der Probelauf der Migration dauerte diese Woche eine Stunde länger.",
+        "befund": "Zum ersten Mal lief der ganze Datenbestand statt einer Stichprobe. Mit fünf Stunden liegt die Dauer unter dem Zeitfenster von acht Stunden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F29",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Budget: Für Schulungen ist erst die Hälfte des geplanten Betrags ausgegeben.",
+        "befund": "Die zweite Hälfte der Schulungen findet laut Plan erst kurz vor dem Start statt. Die Termine sind gebucht, der Betrag ist reserviert.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F30",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Die Auftraggeberin hat die Sitzung des Steuerungsausschusses verschoben.",
+        "befund": "Sie ist an dem Tag an einer Tagung. Der neue Termin liegt zwei Tage später, kein Entscheid ist dadurch blockiert.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F31",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Eine Kundin hat sich im Pilotbetrieb über den AI-Assistenten beschwert.",
+        "befund": "Der Assistent hat sie korrekt an den Kundendienst verwiesen, sie hätte lieber sofort eine Antwort gehabt. Die Auskunft selbst war richtig.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F32",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Zwei Tester melden, das Portal sei heute Morgen langsam gewesen.",
+        "befund": "Auf dem Testserver lief gleichzeitig eine Datensicherung. Die Messung des Betriebs zeigt sonst Antwortzeiten unter einer Sekunde, die Schwelle liegt bei drei.",
         "autor": "CC",
         "status": "entwurf"
       }

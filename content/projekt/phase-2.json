@@ -167,6 +167,142 @@
       "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
       "autor": "CC",
       "status": "entwurf"
+    },
+    {
+      "id": "P2-S04",
+      "lernziel": "P2-Z1",
+      "titel": "Selten, aber verheerend",
+      "situation": "Die Sicherheitslücke in der Anmeldung gilt als wenig wahrscheinlich, die Auswirkung wäre aber schwer. Bei der Auswahl der fünf wichtigsten Risiken sagt das Team: «Das passiert sowieso nie. Nehmen wir etwas, das öfter vorkommt.» Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du streichst es aus der Auswahl. Die Mehrheit im Team hat sich klar geäussert.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Rangfolge ergibt sich aus Wahrscheinlichkeit und Auswirkung zusammen. Ein Risiko, das das Portal vom Netz nehmen kann, darf nicht verschwinden, nur weil es selten ist."
+        },
+        {
+          "id": "B",
+          "text": "Du lässt es in der Auswahl und hältst die Begründung im Protokoll fest.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Selten und schwer gehört nach oben: Tritt es ein, hilft kein Nachbessern mehr. Die schriftliche Begründung zeigt später, dass die Auswahl ein Entscheid war und kein Zufall."
+        },
+        {
+          "id": "C",
+          "text": "Du lässt die Wahrscheinlichkeit von einer externen Firma genauer abklären.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Mehr Wissen schadet nicht, aber die Auswirkung steht schon fest und reicht für den Entscheid. Du gibst Geld für eine Zahl aus, die an der Rangfolge nichts ändert."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P2-S05",
+      "lernziel": "P2-Z2",
+      "titel": "Zweimal gefragt, zwei Antworten",
+      "situation": "Du lässt die AI das Risiko «Kundendienst nutzt das Portal nicht» einstufen. Weil dir die Antwort seltsam vorkommt, stellst du dieselbe Frage noch einmal und bekommst eine andere Einstufung. Beide klingen überzeugend. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Wie wahrscheinlich ist es, dass der Kundendienst das neue Portal nicht nutzt?",
+        "antwort": "Erste Antwort: Hoch. Fehlende Einbindung führt fast immer zu Ablehnung. Zweite Antwort: Tief. Mitarbeitende gewöhnen sich in der Regel rasch an neue Werkzeuge."
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du fragst noch dreimal und nimmst die Einstufung, die am häufigsten kommt.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "0"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Die Mehrheit von fünf Antworten wirkt stabiler, beruht aber weiter auf allgemeinen Mustern. Wie die Stimmung in eurem Kundendienst ist, weiss die AI auch beim fünften Mal nicht."
+        },
+        {
+          "id": "B",
+          "text": "Du nimmst die zweite Antwort. Sie ist neuer, und die AI hat sich wohl korrigiert.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die zweite Antwort ist nicht besser als die erste, nur anders gewürfelt. Ein Sprachmodell hat keine feste Meinung zu eurem Projekt. Wer eine der beiden herausgreift, würfelt mit."
+        },
+        {
+          "id": "C",
+          "text": "Du nimmst beide Begründungen als Argumente mit und stufst im Team ein.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Die AI liefert Argumente für beide Seiten, mehr nicht. Ob im Kundendienst von Talberg das eine oder das andere zutrifft, wissen die Leute, die dort arbeiten."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P2-S06",
+      "lernziel": "P2-Z1",
+      "titel": "Der Durchschnitt",
+      "situation": "Fünf Personen stufen die Auswirkung der Lastspitze im Herbst ein. Vier sagen «tief», der Leiter des IT-Betriebs sagt «hoch». Jemand schlägt vor, den Durchschnitt zu nehmen: Das ergäbe «tief». Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du lässt den Betriebsleiter seine Gründe zeigen, bevor ihr euch auf eine Stufe einigt.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Eine abweichende Einschätzung ist oft die wertvollste: Vielleicht weiss er etwas, das die anderen nicht wissen, etwa die Zugriffszahlen vom letzten Herbst. Erst nach dem Austausch lohnt sich eine gemeinsame Stufe."
+        },
+        {
+          "id": "B",
+          "text": "Du rechnest den Durchschnitt. So zählt jede Stimme gleich viel, und das ist fair.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Ein Durchschnitt lässt Wissen verschwinden. Die vier anderen kennen die Last im Herbst nicht, und ihre Stimmen überdecken die eine Person, die sie kennt."
+        },
+        {
+          "id": "C",
+          "text": "Du setzt ohne Diskussion die höchste Stufe ein. Vorsicht hat noch nie geschadet.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du übersiehst nichts, weisst aber nicht, warum die Stufe stimmt. Machst du das bei jedem Risiko, steht bald alles auf «hoch», und du planst Massnahmen, die es nicht braucht."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
     }
   ],
   "spiel": {
@@ -252,6 +388,24 @@
       {
         "risiko": "R-14",
         "text": "Der Kundendienst hat den Assistenten ausprobiert: Bei jeder zehnten Tariffrage war die Antwort falsch. Im Betrieb passiert das täglich. Jeder Fall ist klein, zusammen kosten sie Vertrauen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-15",
+        "text": "Der Lieferant sagt offen, er verstehe unter «fertig» etwas anderes als der Kundendienst. Ein Streit bei der Abnahme ist gut möglich. Er würde Schlusszahlung und Start einige Wochen aufhalten, das Projekt aber nicht kippen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-16",
+        "text": "Die Leiterin Recht hat nachgefragt: Der Entwurf ist umstritten und kommt kaum vor dem Start. Käme er doch, müsste die Rechnungsansicht umgebaut werden. Der Rest des Portals bliebe, wie er ist.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-17",
+        "text": "Das Projektbüro hat nachgerechnet: Die 5 000 Anfragen im Budget sind eine Annahme ohne Messung. Dass es mehr werden, ist gut möglich. Die Mehrkosten wären spürbar, würden das Projekt aber nicht gefährden.",
         "autor": "CC",
         "status": "entwurf"
       }

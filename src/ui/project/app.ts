@@ -210,6 +210,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
     if (!view) return;
     const host = canvasHost.getBoundingClientRect();
     const card = panel.getBoundingClientRect();
+    // D-07: the sheet is as tall as its text needs; the button to fold it sits on its edge.
+    root.style.setProperty('--sheet-now', `${Math.max(0, host.bottom - card.top)}px`);
     const bar = topBar.getBoundingClientRect();
     const top = Math.max(0, bar.bottom - host.top);
     // A panel that leaves most of the width free sits at the side; otherwise it is the bottom sheet.

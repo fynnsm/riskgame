@@ -143,18 +143,18 @@ Zeichenzahl der drei Optionstexte nebeneinander, für jede Situation, in der die
 
 | Teil | Anzahl | Entwurf | Freigegeben | Von Claude (Autor CC) |
 |---|---|---|---|---|
-| Echte Risiken | 14 | 14 | 0 | 14 |
-| Scheinrisiken | 5 | 5 | 0 | 5 |
-| Phase 1: Situationen | 3 | 3 | 0 | 3 |
-| Phase 2: Situationen | 3 | 3 | 0 | 3 |
-| Phase 3: Situationen | 3 | 3 | 0 | 3 |
-| Phase 4: Situationen | 3 | 3 | 0 | 3 |
-| Phase 5: Situationen | 3 | 3 | 0 | 3 |
+| Echte Risiken | 17 | 17 | 0 | 17 |
+| Scheinrisiken | 8 | 8 | 0 | 8 |
+| Phase 1: Situationen | 6 | 6 | 0 | 6 |
+| Phase 2: Situationen | 6 | 6 | 0 | 6 |
+| Phase 3: Situationen | 6 | 6 | 0 | 6 |
+| Phase 4: Situationen | 6 | 6 | 0 | 6 |
+| Phase 5: Situationen | 6 | 6 | 0 | 6 |
 
 Orte: Projektbüro, Kundendienst, IT-Betrieb, Softwarelieferant, Geschäftsleitung.
 
-AI-Schätzungen der echten Risiken: 7 treffen die wahre Einstufung, 7 weichen ab.
+AI-Schätzungen der echten Risiken: 8 treffen die wahre Einstufung, 9 weichen ab.
 
-Empfohlene Strategien: vermeiden 2, vermindern 8, uebertragen 2, akzeptieren 2.
+Empfohlene Strategien: vermeiden 3, vermindern 8, uebertragen 3, akzeptieren 3.
 
 Theorie-Karten pro Phase: 2, 2, 2, 2, 2. Situationen pro Durchgang: 2, 2, 2, 2, 2.
