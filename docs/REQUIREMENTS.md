@@ -633,7 +633,7 @@ Noch nicht bestätigt und darum als **V** geführt sind vor allem: dass das frü
 | P-60 | Schema der Inhalte Version 3. Das Projekt besteht aus `content/projekt/projekt.json` (Fall, Orte, Risiken) und `phase-1.json` bis `phase-5.json` (Lernziele, Theorie, Situationen, Block `spiel`). Die Level-Dateien tragen ebenfalls Version 3 und sind sonst unverändert | M | E | U |
 | P-61 | `validate:content` prüft das Projekt als Ganzes mit Datei, Feld und Grund; `docs/IMPORT.md` beschreibt die Formate und alle Regeln. Jede Spielart bringt Schema und Regeln für ihren Block `spiel` mit | M | E | U |
 | P-62 | `content:report` zeigt für das Projekt Risiken und Situationen mit Status und Autor, die Verteilung der AI-Schätzungen und der empfohlenen Strategien | M | E | U |
-| P-63 | Der Fall der ersten Version ist ein IT-Projekt: «Kundenportal Talberg», die Einführung eines Kundenportals bei einem erfundenen Energieversorger, mit fünf Orten, 14 echten und 5 Scheinrisiken. Alle Texte sind Entwürfe von Claude Code (Autor «CC», Status `entwurf`) und fachlich nicht geprüft. Für den Fall als Ganzes ist eine Person der Gruppe verantwortlich | M | V | U (Entwurf) |
+| P-63 | Der Fall der ersten Version ist ein IT-Projekt: «Kundenportal Talberg», die Einführung eines Kundenportals bei einem erfundenen Energieversorger, mit fünf Orten, 17 echten und 8 Scheinrisiken. Alle Texte sind Entwürfe von Claude Code (Autor «CC», Status `entwurf`) und fachlich nicht geprüft. Für den Fall als Ganzes ist eine Person der Gruppe verantwortlich | M | V | U (Entwurf) |
 | P-64 | Für Entwürfe gilt F-906: Der veröffentlichte Build bietet das Projekt nur an, wenn genug freigegebene Risiken und Situationen für einen Durchgang vorhanden sind. Dasselbe gilt für Inhalte im Block `spiel` (Hinweise, Meldungen, Beweisstücke): Jede Spielart, deren Inhalte einen Status haben, entfernt Entwürfe selbst und meldet, ob genug für einen Durchgang bleibt (`selectReleased`) | M | E | U |
 | P-65 | `simulate:balance` spielt das ganze Projekt pro Spielweise (sorgfältig, vertretbar, riskant, zufällig) und bricht ab, wenn sorgfältiges Spielen eine Phase wiederholen muss oder riskantes Spielen ohne Wiederholung durchkommt. Weitere Bedingungen folgen mit den Spielarten | M | E | U |
 | P-66 | Tests: jede Regel aus 14.3 bis 14.7 als Unit-Test, die Wiedergabe aus Seed und Eingaben, und End-to-End in beiden Fenstergrössen: ganzes Projekt, nicht bestandene Abnahme und Einsturz mit Neustart der Phase, Neuladen mitten in der Phase, defekter Stand, Fehlerbericht kopieren, Tastatur | M | E | U |
@@ -654,7 +654,7 @@ Die Nummern P-100 bis P-149 sind für Phase 1 reserviert, P-150 bis P-199 für P
 
 #### Phase 5: Untersuchung (P-300 bis P-349)
 
-Herkunft und Stand wie oben. Alle Zahlen stehen in `BALANCE.project.phases.untersuchung` und sind Vorschläge (**V**), ebenso der Fall «Tarifwechsel 2026» mit seinen 16 Beweisstücken (Autor «CC», Status `entwurf`).
+Herkunft und Stand wie oben. Alle Zahlen stehen in `BALANCE.project.phases.untersuchung` und sind Vorschläge (**V**), ebenso der Fall «Tarifwechsel 2026» mit seinen 26 Beweisstücken (Autor «CC», Status `entwurf`).
 
 | ID | Anforderung | Prio | Herk. | Stand |
 |---|---|---|---|---|
