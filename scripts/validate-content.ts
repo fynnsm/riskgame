@@ -4,7 +4,9 @@
  */
 import { validateLevelJson } from '../src/content/validate.ts';
 import { CONTENT_RULES } from '../src/core/balance.ts';
+import { validateProjectJson } from '../src/content/project-validate.ts';
 import { readLevelFiles } from './read-levels.ts';
+import { readProjectFiles } from './read-project.ts';
 
 const files = readLevelFiles();
 const names = Object.keys(files);
@@ -30,6 +32,23 @@ for (const name of names) {
     errorCount += result.errors.length;
   }
 }
+
+// P-61: the project in five phases is checked as a whole, its phase files with their games' rules.
+const projectFiles = readProjectFiles();
+const project = validateProjectJson(projectFiles, CONTENT_RULES);
+for (const warning of project.warnings) console.warn(`Hinweis: ${warning}`);
+warningCount += project.warnings.length;
+if (project.ok) {
+  const { risiken } = project.content.project;
+  const situations = project.content.phases.reduce((sum, p) => sum + p.situationen.length, 0);
+  console.log(
+    `OK      Projekt «${project.content.project.titel}»: ${risiken.filter((r) => r.art === 'echt').length} Risiken, ${risiken.filter((r) => r.art === 'schein').length} Scheinrisiken, ${situations} Situationen in ${project.content.phases.length} Phasen`,
+  );
+} else {
+  for (const error of project.errors) console.error(`FEHLER  ${error}`);
+  errorCount += project.errors.length;
+}
+names.push(...Object.keys(projectFiles));
 
 console.log(
   `\n${names.length} Datei(en) geprüft: ${errorCount} Fehler, ${warningCount} Hinweis(e).`,

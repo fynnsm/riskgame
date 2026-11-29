@@ -53,7 +53,7 @@ export function makeLevel(nummer = 1): Level {
     situation.aiAusgabe = { prompt: 'Frage?', antwort: 'Antwort.' };
   }
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: `level-${nummer}`,
     nummer,
     titel: `Level ${nummer}`,

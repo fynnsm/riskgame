@@ -261,10 +261,10 @@ describe('validateLevel: every rule of IMPORT.md rejects a broken file with a cl
     ],
     ['level number too high', (l) => void (l.nummer = 6), 'ist zu gross (höchstens 5)'],
     ['level number too low', (l) => void (l.nummer = 0), 'ist zu klein (mindestens 1)'],
-    ['unsupported schema version', (l) => void (raw(l).schemaVersion = 3), 'unerlaubten Wert'],
+    ['unsupported schema version', (l) => void (raw(l).schemaVersion = 4), 'unerlaubten Wert'],
     [
-      'the schema version before update 3',
-      (l) => void (raw(l).schemaVersion = 1),
+      'the schema version before the project in five phases',
+      (l) => void (raw(l).schemaVersion = 2),
       'unerlaubten Wert',
     ],
   ];

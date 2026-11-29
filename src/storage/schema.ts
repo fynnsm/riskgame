@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OPTION_IDS, RATINGS, STRATEGY_IDS } from '../content/schema.ts';
+import { OPTION_IDS, PROBABILITIES, RATINGS, STRATEGY_IDS } from '../content/schema.ts';
 import { BALANCE } from '../core/balance.ts';
 import { PROGRESS_VERSION } from '../core/progress.ts';
 
@@ -106,9 +106,66 @@ const levelProgressSchema = z.strictObject({
   recentIds: z.array(id).max(MAX_LIST),
 });
 
+const stars = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
+const levelOfThree = z.enum(PROBABILITIES);
+
+const registerEntrySchema = z.strictObject({
+  riskId: id,
+  origin: z.enum(['erkundung', 'nachmeldung', 'ueberwachung']),
+  phase: z.number().int().min(1).max(5),
+  sauberFormuliert: z.boolean(),
+  bewertung: z
+    .strictObject({
+      wahrscheinlichkeit: levelOfThree,
+      auswirkung: levelOfThree,
+      geprueft: z.boolean(),
+    })
+    .nullable(),
+  top: z.boolean(),
+  massnahme: z.enum(STRATEGY_IDS).nullable(),
+  status: z.enum(['offen', 'eingetreten', 'erledigt']),
+  aiUngeprueft: z.boolean(),
+});
+
+/** How many inputs one attempt at a phase may hold; far above what any phase needs. */
+export const MAX_INPUTS = 2000;
+
+/**
+ * One input of the player: a type and a few plain values (P-51). What they mean is checked
+ * when the phase is played again from them; here they only have to be harmless data.
+ */
+const inputSchema = z
+  .object({ type: z.string().min(1).max(40) })
+  .catchall(z.union([z.string().max(80), z.number(), z.boolean()]))
+  .refine((input) => Object.keys(input).length <= 8, 'has too many fields');
+
+const phaseResultSchema = z.strictObject({
+  phaseNr: z.number().int().min(1).max(5),
+  stars,
+  points: z.number().int().min(0).max(MAX_LIST),
+  max: z.number().int().min(0).max(MAX_LIST),
+  gauges: gaugesSchema,
+  floors: z.array(z.strictObject({ gauges: gaugesSchema, rating: z.enum(RATINGS) })).max(MAX_LIST),
+  attempts: z.number().int().min(1),
+});
+
+export const projectSaveSchema = z.strictObject({
+  projectId: id,
+  seed: z.number().int().min(0).max(0xffffffff),
+  phaseNr: z.number().int().min(1).max(6),
+  attempt: z.number().int().min(0),
+  checkpoint: z.strictObject({
+    gauges: gaugesSchema,
+    register: z.strictObject({ entries: z.array(registerEntrySchema).max(MAX_LIST) }),
+  }),
+  inputs: z.array(inputSchema).max(MAX_INPUTS),
+  results: z.array(phaseResultSchema).max(5),
+});
+
 export const progressSchema = z.strictObject({
   version: z.literal(PROGRESS_VERSION),
   levels: z.record(id, levelProgressSchema),
   currentRun: runSchema.nullable(),
+  project: projectSaveSchema.nullable(),
   playTimeMs: z.number().min(0),
 });

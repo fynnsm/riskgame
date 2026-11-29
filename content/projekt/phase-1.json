@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 3,
+  "id": "phase-1",
+  "nummer": 1,
+  "titel": "Risiken identifizieren",
+  "prozessschritt": "identifizieren",
+  "einleitung": "Bevor du etwas steuern kannst, musst du wissen, was schiefgehen kann. Du sammelst Risiken an den Orten des Projekts und führst sie in deinem Risikoregister. Was du hier übersiehst, fehlt in allen späteren Phasen.",
+  "lernziele": [
+    {
+      "id": "P1-Z1",
+      "text": "Du kannst Risiken aus mehreren Quellen erheben und ein Risiko von einem bestehenden Problem unterscheiden."
+    },
+    {
+      "id": "P1-Z2",
+      "text": "Du kannst Risiken, die eine AI vorschlägt, auf ihren Bezug zum eigenen Projekt prüfen."
+    }
+  ],
+  "theorie": [
+    {
+      "typ": "karte",
+      "id": "P1-T1",
+      "titel": "Was ein Risiko ist",
+      "text": "Ein Risiko ist ein unsicheres Ereignis in der Zukunft, das dein Projekt treffen kann. Sauber formuliert hat es drei Teile: eine Ursache, das Ereignis und die Folge. «Das System ist langsam» ist ein Problem von heute. «Weil die Daten uneinheitlich sind, kann die Migration scheitern, und der Start verschiebt sich» ist ein Risiko."
+    },
+    {
+      "typ": "karte",
+      "id": "P1-T2",
+      "titel": "Mehrere Quellen, ein Register",
+      "text": "Risiken findest du in Gesprächen, Dokumenten, eigenen Beobachtungen und in Vorschlägen einer AI. Jede Quelle sieht nur einen Teil. Eine AI liefert schnell eine lange Liste, kennt dein Projekt aber nicht. Was du aufnimmst, kommt ins Risikoregister, das dich durch das ganze Projekt begleitet.",
+      "grafik": "register"
+    }
+  ],
+  "situationenProDurchgang": 2,
+  "situationen": [
+    {
+      "id": "P1-S01",
+      "lernziel": "P1-Z2",
+      "titel": "Die fertige Liste",
+      "situation": "Du fragst eine AI nach Risiken für ein Portalprojekt. In Sekunden kommen dreissig Punkte, sauber gegliedert. Dein Workshop mit dem Team wäre erst nächste Woche. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Welche Risiken hat ein Projekt für ein neues Kundenportal?",
+        "antwort": "1. Unklare Anforderungen 2. Verzögerungen beim Lieferanten 3. Sicherheitslücken 4. Geringe Akzeptanz 5. Budgetüberschreitung ... (30 Punkte)"
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du übernimmst die Liste ins Register. Der Workshop ist damit nicht mehr nötig.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Liste klingt vollständig, kennt aber weder eure Altdaten noch euren Lieferanten. Risiken, die nur euer Projekt hat, fehlen, und niemand im Team steht hinter den Einträgen."
+        },
+        {
+          "id": "B",
+          "text": "Du nimmst die Liste als Anstoss in den Workshop und gleichst sie mit dem Team ab.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "So nutzt du die Breite der AI und das Wissen des Teams. Allgemeine Punkte fallen weg, und die Risiken eures Projekts kommen dazu."
+        },
+        {
+          "id": "C",
+          "text": "Du löschst die Liste und schreibst alle Risiken allein aus dem Kopf auf.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Deine Liste passt besser zum Projekt, aber du verschenkst die Anregungen der AI und die Sicht des Teams. Eine einzelne Person übersieht viel."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P1-S02",
+      "lernziel": "P1-Z1",
+      "titel": "Risiko oder Problem?",
+      "situation": "Der Kundendienst meldet: Die Testumgebung ist seit zwei Wochen instabil, Tests brechen immer wieder ab. Jemand schlägt vor, das als Risiko ins Register zu schreiben. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du trägst «Testumgebung instabil» als Risiko ein und schaust beim nächsten Termin wieder hin.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "0"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du verlierst es nicht aus den Augen, aber es ist schon eingetreten. Im Register wartet ein Problem auf eine Lösung, die niemand angestossen hat."
+        },
+        {
+          "id": "B",
+          "text": "Du lässt das Problem sofort beheben und fragst, welches Risiko dahintersteckt.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Ein Problem von heute braucht eine Lösung, kein Beobachten. Die Frage nach der Ursache führt zum eigentlichen Risiko, etwa einem überlasteten Betriebsteam."
+        },
+        {
+          "id": "C",
+          "text": "Du tust nichts. Technische Störungen gehören nicht ins Risikomanagement.",
+          "wirkung": {
+            "budget": "+klein",
+            "zeit": "0",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Störung kostet jeden Tag Testzeit, und dahinter kann ein Risiko für den Starttermin stecken. Wegschauen spart kurz Aufwand und rächt sich später."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P1-S03",
+      "lernziel": "P1-Z1",
+      "titel": "Im Workshop bleibt es still",
+      "situation": "Im Risiko-Workshop redet vor allem der Leiter der IT. Die Entwicklerinnen und der Kundendienst nicken nur. Am Ende stehen sechs Risiken auf dem Flipchart, alle von ihm. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du übernimmst die sechs Risiken. Der Leiter der IT kennt die Systeme am besten.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-mittel"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Du hast die Sicht einer Person. Was Entwicklung und Kundendienst wissen, aber vor dem Chef nicht sagen, fehlt im Register."
+        },
+        {
+          "id": "B",
+          "text": "Du holst die Sicht der anderen einzeln ein: kurze Gespräche oder Karten ohne Namen.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "In kleinen Runden oder anonym kommen Risiken auf den Tisch, die im Plenum niemand anspricht. Das kostet etwas Zeit und füllt die Lücken."
+        },
+        {
+          "id": "C",
+          "text": "Du wiederholst den Workshop in derselben Runde und bittest alle, sich mehr zu melden.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Der Wille ist richtig, aber die Runde bleibt dieselbe. Wer vorher geschwiegen hat, schweigt vermutlich wieder."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
+  "spiel": {}
+}

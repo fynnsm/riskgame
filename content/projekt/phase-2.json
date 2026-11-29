@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 3,
+  "id": "phase-2",
+  "nummer": 2,
+  "titel": "Risiken bewerten",
+  "prozessschritt": "bewerten",
+  "einleitung": "Dein Register ist gefüllt. Jetzt geht es darum, welche Risiken wirklich zählen. Du schätzt für jedes die Wahrscheinlichkeit und die Auswirkung und entscheidest, welche fünf eine Massnahme bekommen.",
+  "lernziele": [
+    {
+      "id": "P2-Z1",
+      "text": "Du kannst Wahrscheinlichkeit und Auswirkung eines Risikos getrennt einschätzen und daraus eine Rangfolge bilden."
+    },
+    {
+      "id": "P2-Z2",
+      "text": "Du erkennst, wenn eine AI eine Genauigkeit vorgibt, die ihre Grundlage nicht hergibt."
+    }
+  ],
+  "theorie": [
+    {
+      "typ": "karte",
+      "id": "P2-T1",
+      "titel": "Zwei Fragen pro Risiko",
+      "text": "Wie wahrscheinlich ist es, und wie stark trifft es das Projekt? Beides schätzt du getrennt, in den Stufen tief, mittel und hoch. Zusammen ergeben sie den Platz in der Risikomatrix. Ein seltenes Risiko mit grosser Auswirkung kann wichtiger sein als ein häufiges mit kleiner.",
+      "grafik": "risikomatrix"
+    },
+    {
+      "typ": "karte",
+      "id": "P2-T2",
+      "titel": "Priorisieren heisst auswählen",
+      "text": "Für alle Risiken reichen Zeit und Geld nie. Darum bekommen nur die wichtigsten eine Massnahme. Eine AI kann Risiken vorsortieren und begründen. Zahlen mit Kommastelle wirken genau, beruhen aber oft auf allgemeinen Mustern statt auf deinem Projekt. Frag nach der Grundlage."
+    }
+  ],
+  "situationenProDurchgang": 2,
+  "situationen": [
+    {
+      "id": "P2-S01",
+      "lernziel": "P2-Z2",
+      "titel": "87,3 Prozent",
+      "situation": "Die AI schätzt die Wahrscheinlichkeit, dass sich die Datenmigration verzögert, auf 87,3 Prozent. Der Leiter des Betriebs meint, das sei viel zu hoch. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Wie wahrscheinlich ist eine Verzögerung bei der Datenmigration in einem Portalprojekt?",
+        "antwort": "Die Wahrscheinlichkeit einer Verzögerung liegt bei 87,3 Prozent. Hauptgründe sind Datenqualität, Abhängigkeiten und fehlende Tests."
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du trägst 87,3 Prozent ins Register ein. Eine genaue Zahl ist besser als ein Gefühl.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Kommastelle täuscht eine Genauigkeit vor, die es nicht gibt. Die AI kennt eure Altdaten nicht. Du übernimmst eine Zahl, die niemand begründen kann."
+        },
+        {
+          "id": "B",
+          "text": "Du fragst nach der Grundlage der Zahl und stufst das Risiko mit dem Team neu ein.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Ohne Grundlage ist die Zahl nichts wert. Das Team kennt die Datenqualität und kann das Risiko in eine Stufe einordnen, hinter der alle stehen."
+        },
+        {
+          "id": "C",
+          "text": "Du verwirfst die Schätzung und setzt das Risiko selbst auf «mittel».",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Dass du der Zahl misstraust, ist richtig. Aber deine eigene Schätzung ohne das Team ist auch nur eine einzelne Meinung."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P2-S02",
+      "lernziel": "P2-Z1",
+      "titel": "Alles ist hoch",
+      "situation": "Das Team hat bewertet: Zwölf von vierzehn Risiken stehen bei Wahrscheinlichkeit und Auswirkung auf «hoch». Eine Rangfolge ist so nicht möglich. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du planst für alle zwölf Risiken eine Massnahme. Sicher ist sicher.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Abgedeckt ist damit vieles, aber Geld und Zeit verteilen sich auf zwölf Baustellen. Für die wirklich grossen Risiken bleibt zu wenig."
+        },
+        {
+          "id": "B",
+          "text": "Du legst mit dem Team fest, was «tief», «mittel» und «hoch» heisst, und stufst neu ein.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Wenn alles hoch ist, fehlen gemeinsame Massstäbe. Mit klaren Kriterien, etwa Tagen Verzug oder Franken Schaden, entsteht eine Rangfolge."
+        },
+        {
+          "id": "C",
+          "text": "Du wählst die fünf Risiken aus, die dir am wichtigsten vorkommen.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Damit ersetzt du die Bewertung des Teams durch dein Bauchgefühl. Warum diese fünf oben stehen, kann danach niemand erklären."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P2-S03",
+      "lernziel": "P2-Z1",
+      "titel": "Das Lieblingsrisiko",
+      "situation": "Ein Mitglied der Geschäftsleitung verlangt, dass «sein» Risiko, ein möglicher Wechsel der Auftraggeberin, zuoberst auf die Liste kommt. Nach eurer Bewertung liegt es im Mittelfeld. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du setzt es zuoberst. Wer zahlt, bestimmt die Rangfolge.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "-mittel"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Rangfolge folgt dann der lautesten Stimme statt der Bewertung. Ein wichtigeres Risiko rutscht aus den obersten fünf und bleibt ohne Massnahme."
+        },
+        {
+          "id": "B",
+          "text": "Du zeigst ihm die Kriterien und die Einstufung und lässt die Rangfolge, wie sie ist.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Du nimmst das Anliegen ernst und bleibst bei einer Bewertung, die für alle Risiken gleich gilt. Die offene Darstellung schafft Vertrauen."
+        },
+        {
+          "id": "C",
+          "text": "Du nimmst es als sechstes Risiko mit eigener Massnahme dazu.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Der Frieden ist gewahrt, aber du gibst Budget für ein Risiko aus, das es nach eurer Bewertung weniger nötig hat als andere."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
+  "spiel": {}
+}

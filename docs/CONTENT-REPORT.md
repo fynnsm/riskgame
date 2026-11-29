@@ -138,3 +138,23 @@ Zeichenzahl der drei Optionstexte nebeneinander, für jede Situation, in der die
 | L5-S10 | Der Assistent soll entscheiden | 86 | 74 | 67 | ja | nein |
 | L5-S11 | Das Protokoll mit heiklen Angaben | 80 | 42 | 74 | ja | ja |
 | L5-S12 | Alle nicken | 80 | 55 | 78 | ja | ja |
+
+## Projekt «Kundenportal Talberg» (ein Projekt, fünf Phasen)
+
+| Teil | Anzahl | Entwurf | Freigegeben | Von Claude (Autor CC) |
+|---|---|---|---|---|
+| Echte Risiken | 14 | 14 | 0 | 14 |
+| Scheinrisiken | 5 | 5 | 0 | 5 |
+| Phase 1: Situationen | 3 | 3 | 0 | 3 |
+| Phase 2: Situationen | 3 | 3 | 0 | 3 |
+| Phase 3: Situationen | 3 | 3 | 0 | 3 |
+| Phase 4: Situationen | 3 | 3 | 0 | 3 |
+| Phase 5: Situationen | 3 | 3 | 0 | 3 |
+
+Orte: Projektbüro, Kundendienst, IT-Betrieb, Softwarelieferant, Geschäftsleitung.
+
+AI-Schätzungen der echten Risiken: 7 treffen die wahre Einstufung, 7 weichen ab.
+
+Empfohlene Strategien: vermeiden 2, vermindern 8, uebertragen 2, akzeptieren 2.
+
+Theorie-Karten pro Phase: 2, 2, 2, 2, 2. Situationen pro Durchgang: 2, 2, 2, 2, 2.

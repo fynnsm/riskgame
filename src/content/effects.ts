@@ -20,6 +20,8 @@ export interface ContentRules {
   >;
   /** How many rounds of events a run has. */
   readonly eventRounds: number;
+  /** How many real and how many apparent risks one run of the project draws. */
+  readonly projectDraw: Readonly<Record<'echt' | 'schein', number>>;
 }
 
 export function effectValue(level: EffectLevel, points: EffectPoints): number {

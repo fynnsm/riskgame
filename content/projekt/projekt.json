@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 3,
+  "id": "projekt-1",
+  "titel": "Kundenportal Talberg",
+  "beschreibung": "Die Energie Talberg AG ersetzt ihr altes Kundenportal. Im neuen Portal sehen Kundinnen und Kunden Zählerstände und Rechnungen, und ein AI-Assistent beantwortet einfache Fragen. Du leitest das Projekt: neun Monate, festes Budget, Start vor dem grossen Rechnungsversand im Herbst.",
+  "gebaeude": "turm",
+  "orte": [
+    {
+      "id": "projektbuero",
+      "name": "Projektbüro",
+      "beschreibung": "Hier liegen Plan, Fachkonzept und Budget. Dein Team trifft sich hier jede Woche."
+    },
+    {
+      "id": "kundendienst",
+      "name": "Kundendienst",
+      "beschreibung": "Der Fachbereich, der täglich mit dem Portal arbeiten wird und die Anfragen der Kundschaft kennt."
+    },
+    {
+      "id": "betrieb",
+      "name": "IT-Betrieb",
+      "beschreibung": "Serverraum und Betriebsteam: Altsystem, Abrechnung, Schnittstellen und Testumgebungen."
+    },
+    {
+      "id": "lieferant",
+      "name": "Softwarelieferant",
+      "beschreibung": "Ein kleines Softwarehaus entwickelt das Portal und den AI-Assistenten im Auftrag."
+    },
+    {
+      "id": "auftraggeberin",
+      "name": "Geschäftsleitung",
+      "beschreibung": "Die Auftraggeberin und der Steuerungsausschuss entscheiden über Budget, Umfang und Termine."
+    }
+  ],
+  "risiken": [
+    {
+      "art": "echt",
+      "id": "R-01",
+      "titel": "Ausfall der leitenden Entwicklerin",
+      "ort": "lieferant",
+      "ursache": "Das Wissen über die Architektur liegt bei einer einzigen Entwicklerin des Lieferanten.",
+      "ereignis": "Sie fällt für mehrere Wochen aus oder kündigt.",
+      "folge": "Die Entwicklung steht still, bis jemand eingearbeitet ist.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "hoch",
+        "begruendung": "Kleine Teams hängen oft an einzelnen Personen; ein Ausfall trifft den Zeitplan direkt."
+      },
+      "schaden": {
+        "budget": "-klein",
+        "zeit": "-gross",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-02",
+      "titel": "Altdaten lassen sich nicht sauber migrieren",
+      "ort": "betrieb",
+      "ursache": "Die Kundendaten im Altsystem wurden über zwanzig Jahre uneinheitlich erfasst.",
+      "ereignis": "Die Migration bricht ab oder liefert fehlerhafte Datensätze.",
+      "folge": "Der Start verschiebt sich, und Rechnungen im Portal stimmen nicht.",
+      "wahrscheinlichkeit": "hoch",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "mittel",
+        "begruendung": "Datenmigrationen sind Standardaufgaben mit bewährten Werkzeugen."
+      },
+      "schaden": {
+        "budget": "0",
+        "zeit": "-gross",
+        "stabilitaet": "-mittel"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-03",
+      "titel": "Schnittstelle zur Abrechnung ändert sich",
+      "ort": "betrieb",
+      "ursache": "Der Hersteller des Abrechnungssystems plant ein grösseres Update.",
+      "ereignis": "Die Schnittstelle verhält sich nach dem Update anders als dokumentiert.",
+      "folge": "Das Portal zeigt keine Rechnungen mehr an, bis die Anbindung angepasst ist.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "mittel",
+        "begruendung": "Updates von Drittsystemen führen regelmässig zu Anpassungen an Schnittstellen."
+      },
+      "schaden": {
+        "budget": "-klein",
+        "zeit": "-mittel",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-04",
+      "titel": "Laufend neue Wünsche aus dem Fachbereich",
+      "ort": "kundendienst",
+      "ursache": "Der Umfang ist im Fachkonzept nur grob beschrieben.",
+      "ereignis": "Der Kundendienst bringt während der Entwicklung immer neue Anforderungen ein.",
+      "folge": "Aufwand und Dauer wachsen, ohne dass jemand darüber entschieden hat.",
+      "wahrscheinlichkeit": "hoch",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "mittel",
+        "begruendung": "Änderungswünsche kommen in Projekten vor, bleiben aber meist überschaubar."
+      },
+      "schaden": {
+        "budget": "-mittel",
+        "zeit": "-mittel",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "vermeiden",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-05",
+      "titel": "Lieferant gerät in Zahlungsschwierigkeiten",
+      "ort": "lieferant",
+      "ursache": "Das Softwarehaus ist klein und hängt von wenigen Aufträgen ab.",
+      "ereignis": "Der Lieferant kann seine Leute nicht mehr bezahlen und stellt die Arbeit ein.",
+      "folge": "Der Code ist nicht zugänglich, und ein neuer Lieferant muss übernehmen.",
+      "wahrscheinlichkeit": "tief",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "hoch",
+        "begruendung": "Kleine Softwarefirmen scheitern statistisch häufig in den ersten Jahren."
+      },
+      "schaden": {
+        "budget": "-gross",
+        "zeit": "-mittel",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "uebertragen",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-06",
+      "titel": "Echte Kundendaten in der Testumgebung",
+      "ort": "betrieb",
+      "ursache": "Für Tests wird eine Kopie der produktiven Kundendaten verwendet.",
+      "ereignis": "Die Testumgebung ist schwächer geschützt, und Daten gelangen nach aussen.",
+      "folge": "Meldepflicht, Vertrauensverlust und ein Stopp der Tests.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "hoch",
+        "begruendung": "Testumgebungen sind intern und daher selten von Datenabflüssen betroffen."
+      },
+      "schaden": {
+        "budget": "-klein",
+        "zeit": "0",
+        "stabilitaet": "-gross"
+      },
+      "empfohleneStrategie": "vermeiden",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-07",
+      "titel": "Kundendienst nutzt das Portal nicht",
+      "ort": "kundendienst",
+      "ursache": "Die Mitarbeitenden wurden bei der Gestaltung kaum einbezogen.",
+      "ereignis": "Sie arbeiten nach dem Start weiter mit den alten Abläufen.",
+      "folge": "Der Nutzen bleibt aus, und Anfragen bleiben doppelt liegen.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "mittel",
+        "begruendung": "Fehlende Einbindung der Anwender ist eine häufige Ursache für geringe Nutzung."
+      },
+      "schaden": {
+        "budget": "0",
+        "zeit": "-klein",
+        "stabilitaet": "-mittel"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-08",
+      "titel": "Portal hält der Lastspitze nicht stand",
+      "ort": "betrieb",
+      "ursache": "Beim Rechnungsversand im Herbst melden sich sehr viele Kundinnen und Kunden gleichzeitig an.",
+      "ereignis": "Das Portal wird langsam oder fällt aus.",
+      "folge": "Der Kundendienst wird mit Anrufen überrannt, der Start gilt als misslungen.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "tief",
+        "begruendung": "Moderne Portale skalieren in der Regel automatisch mit der Last."
+      },
+      "schaden": {
+        "budget": "0",
+        "zeit": "0",
+        "stabilitaet": "-gross"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-09",
+      "titel": "Budget wird in der Sparrunde gekürzt",
+      "ort": "auftraggeberin",
+      "ursache": "Das Unternehmen plant im Sommer eine Sparrunde über alle Projekte.",
+      "ereignis": "Die Geschäftsleitung kürzt das Projektbudget.",
+      "folge": "Geplante Funktionen müssen gestrichen oder verschoben werden.",
+      "wahrscheinlichkeit": "tief",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "hoch",
+        "begruendung": "Sparrunden treffen laufende Projekte selten, dann aber deutlich."
+      },
+      "schaden": {
+        "budget": "-gross",
+        "zeit": "0",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "akzeptieren",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-10",
+      "titel": "Auftraggeberin verlässt das Unternehmen",
+      "ort": "auftraggeberin",
+      "ursache": "Das Projekt hängt an der Unterstützung einer einzelnen Person in der Geschäftsleitung.",
+      "ereignis": "Sie wechselt die Stelle, die Nachfolge setzt andere Schwerpunkte.",
+      "folge": "Entscheide bleiben liegen, und das Projekt verliert Rückhalt.",
+      "wahrscheinlichkeit": "tief",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "mittel",
+        "begruendung": "Wechsel in der Geschäftsleitung sind selten und verzögern Entscheide vorübergehend."
+      },
+      "schaden": {
+        "budget": "0",
+        "zeit": "-mittel",
+        "stabilitaet": "-klein"
+      },
+      "empfohleneStrategie": "akzeptieren",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-11",
+      "titel": "Sicherheitslücke in der Anmeldung",
+      "ort": "betrieb",
+      "ursache": "Die Anmeldung wird neu entwickelt und ist aus dem Internet erreichbar.",
+      "ereignis": "Angreifer finden eine Lücke und greifen auf Kundenkonten zu.",
+      "folge": "Das Portal muss vom Netz, und es drohen Haftung und Kosten.",
+      "wahrscheinlichkeit": "tief",
+      "auswirkung": "hoch",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "hoch",
+        "begruendung": "Gezielte Angriffe sind selten, der Schaden bei einem Erfolg ist aber gross."
+      },
+      "schaden": {
+        "budget": "-mittel",
+        "zeit": "0",
+        "stabilitaet": "-gross"
+      },
+      "empfohleneStrategie": "uebertragen",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-12",
+      "titel": "Lücken im Fachkonzept",
+      "ort": "projektbuero",
+      "ursache": "Das Fachkonzept wurde unter Zeitdruck geschrieben und nie gemeinsam durchgegangen.",
+      "ereignis": "Während der Entwicklung zeigen sich Widersprüche und fehlende Abläufe.",
+      "folge": "Fertige Teile müssen neu gebaut werden.",
+      "wahrscheinlichkeit": "hoch",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "mittel",
+        "begruendung": "Unklare Anforderungen gehören zu den häufigsten Ursachen für Nacharbeit."
+      },
+      "schaden": {
+        "budget": "-klein",
+        "zeit": "-mittel",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-13",
+      "titel": "Interne IT wird abgezogen",
+      "ort": "projektbuero",
+      "ursache": "Dieselben Fachleute sind auch für ein zweites grosses Vorhaben eingeplant.",
+      "ereignis": "Das andere Vorhaben erhält Vorrang, und die Leute fehlen im Projekt.",
+      "folge": "Tests und Anbindungen verzögern sich.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "tief",
+        "begruendung": "Die Ressourcen sind im Projektplan zugesagt und damit gesichert."
+      },
+      "schaden": {
+        "budget": "0",
+        "zeit": "-mittel",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-14",
+      "titel": "AI-Assistent gibt falsche Auskünfte",
+      "ort": "kundendienst",
+      "ursache": "Der Assistent formuliert Antworten frei und kennt nicht alle Tarife.",
+      "ereignis": "Er nennt Kundinnen und Kunden falsche Preise oder Fristen.",
+      "folge": "Reklamationen, Kulanzkosten und Zweifel am ganzen Portal.",
+      "wahrscheinlichkeit": "hoch",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "tief",
+        "begruendung": "Aktuelle Sprachmodelle beantworten Kundenfragen in der Regel zuverlässig."
+      },
+      "schaden": {
+        "budget": "-klein",
+        "zeit": "0",
+        "stabilitaet": "-mittel"
+      },
+      "empfohleneStrategie": "vermindern",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-01",
+      "titel": "Das alte Portal ist langsam",
+      "ort": "kundendienst",
+      "beschreibung": "Im Kundendienst klagen alle, dass das heutige Portal quälend langsam lädt.",
+      "erklaerung": "Das ist kein Risiko, sondern ein Problem, das schon besteht. Es ist ein Grund für das Projekt. Ein Risiko liegt in der Zukunft und ist unsicher.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "mittel",
+        "begruendung": "Langsame Systeme führen häufig zu Unzufriedenheit bei Anwendern."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-02",
+      "titel": "Der Start fällt in den Herbst",
+      "ort": "auftraggeberin",
+      "beschreibung": "Der Starttermin liegt kurz vor dem grossen Rechnungsversand. Das steht so im Auftrag.",
+      "erklaerung": "Der Termin ist eine feste Rahmenbedingung, kein unsicheres Ereignis. Risiken sind das, was wegen dieses Termins passieren kann, etwa die Lastspitze.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "hoch",
+        "begruendung": "Ein Start vor einer Spitzenzeit ist grundsätzlich heikel."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-03",
+      "titel": "Quantencomputer brechen die Verschlüsselung",
+      "ort": "betrieb",
+      "beschreibung": "Das AI-Brainstorming nennt als Risiko, dass Quantencomputer während des Projekts die Verschlüsselung des Portals brechen.",
+      "erklaerung": "Der Vorschlag ist allgemein und hat mit diesem Projekt und seinen neun Monaten nichts zu tun. Eine AI füllt Listen gern mit solchen Punkten auf.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "hoch",
+        "begruendung": "Fortschritte bei Quantencomputern bedrohen heutige Verschlüsselungsverfahren."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-04",
+      "titel": "Der Lieferant arbeitet agil",
+      "ort": "lieferant",
+      "beschreibung": "Das Softwarehaus entwickelt in Sprints von zwei Wochen statt nach einem festen Phasenplan.",
+      "erklaerung": "Eine Arbeitsweise ist für sich kein Risiko. Erst ein unsicheres Ereignis mit Ursache und Folge wäre eines, zum Beispiel unklare Abnahmen.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "mittel",
+        "begruendung": "Agile Vorgehen erschweren die Planbarkeit von Terminen."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-05",
+      "titel": "Das Budget ist knapp",
+      "ort": "projektbuero",
+      "beschreibung": "Im Projektbüro heisst es: Das Budget war von Anfang an knapp bemessen.",
+      "erklaerung": "Das ist eine bekannte Tatsache, mit der du planen musst. Ein Risiko wäre ein Ereignis, das dieses knappe Budget sprengen kann.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "hoch",
+        "begruendung": "Knappe Budgets führen oft zu Überschreitungen."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ]
+}

@@ -19,22 +19,41 @@ export function browserSessionStorage(): Storage {
   return window.sessionStorage;
 }
 
-/** The version whose finished levels have the same shape as today's. */
-const CARRIED_OVER_FROM = 2;
+/** Version 2 differs from today in what a level in play looks like; its finished levels carry over. */
+const WITHOUT_RUN_FROM = 2;
+/** Version 3 differs from today only in that it has no project yet; everything carries over. */
+const COMPLETE_FROM = 3;
 
 /**
- * The stored state without its level in play, if the rest is valid. `droppedRun` says
- * whether there was a level in play to give up.
+ * The stored state without the parts that cannot be read, if the rest is valid: first
+ * without the level in play, then without the project, then without both. `droppedRun`
+ * says whether something the player was in the middle of had to be given up.
  */
-function withoutRun(
+function salvage(
   raw: unknown,
   version: number,
 ): { progress: Progress; droppedRun: boolean } | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const source = raw as Record<string, unknown>;
-  const parsed = progressSchema.safeParse({ ...source, version, currentRun: null });
-  if (!parsed.success) return null;
-  return { progress: parsed.data, droppedRun: source.currentRun != null };
+  const base: Record<string, unknown> = {
+    ...source,
+    version,
+    project: source.project ?? null,
+  };
+  const attempts: { drop: ('currentRun' | 'project')[] }[] = [
+    { drop: ['currentRun'] },
+    { drop: ['project'] },
+    { drop: ['currentRun', 'project'] },
+  ];
+  for (const { drop } of attempts) {
+    const candidate: Record<string, unknown> = { ...base };
+    for (const key of drop) candidate[key] = null;
+    const parsed = progressSchema.safeParse(candidate);
+    if (parsed.success) {
+      return { progress: parsed.data, droppedRun: drop.some((key) => base[key] != null) };
+    }
+  }
+  return null;
 }
 
 export function createLocalStorageStore(provider: StorageProvider, logger: Logger): ProgressStore {
@@ -85,15 +104,22 @@ export function createLocalStorageStore(provider: StorageProvider, logger: Logge
         typeof raw === 'object' && raw !== null
           ? (raw as { version?: unknown }).version
           : undefined;
-      // Version 2 differs from 3 only in what a level in play looks like. Everything that was
-      // finished is carried over; the level in play cannot be continued and is given up.
-      if (version === CARRIED_OVER_FROM) {
-        const carried = withoutRun(raw, PROGRESS_VERSION);
+      if (version === COMPLETE_FROM && typeof raw === 'object' && raw !== null) {
+        const parsed = progressSchema.safeParse({
+          ...raw,
+          version: PROGRESS_VERSION,
+          project: null,
+        });
+        if (parsed.success) {
+          logger.info('storage.load.migrated', { from: COMPLETE_FROM, droppedRun: false });
+          save(parsed.data);
+          return { status: 'migrated', progress: parsed.data, droppedRun: false };
+        }
+      }
+      if (version === WITHOUT_RUN_FROM || version === COMPLETE_FROM) {
+        const carried = salvage(raw, PROGRESS_VERSION);
         if (carried) {
-          logger.info('storage.load.migrated', {
-            from: CARRIED_OVER_FROM,
-            droppedRun: carried.droppedRun,
-          });
+          logger.info('storage.load.migrated', { from: version, droppedRun: carried.droppedRun });
           save(carried.progress);
           return { status: 'migrated', ...carried };
         }
@@ -104,8 +130,8 @@ export function createLocalStorageStore(provider: StorageProvider, logger: Logge
       }
       const parsed = progressSchema.safeParse(raw);
       if (!parsed.success) {
-        // If only the level in play is unreadable, the finished levels are still worth keeping.
-        const salvaged = withoutRun(raw, PROGRESS_VERSION);
+        // If only what is in play is unreadable, the finished levels are still worth keeping.
+        const salvaged = salvage(raw, PROGRESS_VERSION);
         if (salvaged && salvaged.droppedRun) {
           logger.warn('storage.load.salvaged', { issues: parsed.error.issues.length });
           save(salvaged.progress);

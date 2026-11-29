@@ -386,4 +386,165 @@ export const T = {
       ],
     },
   },
+  /**
+   * Chapter 14: one project in five phases. The shared screens own the first part; each
+   * phase owns the block under its name in `phases` and changes nothing else in this file.
+   */
+  project: {
+    eyebrow: (n: number, title: string) => `Phase ${n} von 5 · ${title}`,
+    start: {
+      lead: 'Ein Projekt, fünf Phasen: Du führst dieses Projekt durch den ganzen Prozess des Risikomanagements. Dein Risikoregister begleitet dich von Anfang bis Schluss.',
+      phasesHeading: 'Die fünf Phasen',
+      begin: 'Projekt starten',
+      resume: 'Weiterspielen',
+      preview:
+        'Vorschau: Die Spielarten der Phasen sind noch im Bau. Wo eine fehlt, steht ein Platzhalter.',
+    },
+    unavailable: {
+      heading: 'Das Projekt ist noch nicht verfügbar',
+      lead: 'Die Inhalte für das Projekt sind noch nicht vollständig oder noch nicht freigegeben.',
+    },
+    briefing: {
+      goals: 'Das lernst du in dieser Phase',
+      gauges: 'Budget, Zeit und Stabilität gelten für das ganze Projekt.',
+      tranche: (budget: number, zeit: number) =>
+        `Die Geschäftsleitung gibt eine Tranche frei: bis zu ${budget} Punkte Budget und ${zeit} Punkte Zeit.`,
+      acceptance: (percent: number) =>
+        `Abnahme der Phase: Du brauchst ${percent} % der möglichen Punkte. Fällt eine Anzeige auf null, beginnt die Phase neu, nicht das Projekt.`,
+      begin: 'Phase beginnen',
+    },
+    late: {
+      heading: 'Das Team meldet nach',
+      lead: 'Diese Risiken fehlen in deinem Register. Du kannst sie nachtragen, das kostet aber Zeit.',
+      add: (cost: number) => `Nachtragen (Zeit −${cost})`,
+      added: 'Nachgetragen',
+      where: (place: string) => `Ort: ${place}`,
+    },
+    game: {
+      heading: 'Spielart',
+    },
+    result: {
+      completed: 'Phase bestanden',
+      completedLead:
+        'Die Phase ist abgenommen. Register und Anzeigen gehen so in die nächste Phase.',
+      collapsed: 'Abschnitt eingestürzt',
+      collapsedLead: (gauges: string) =>
+        `${gauges} ist auf null gefallen. Die Phase beginnt neu, mit dem Register und den Anzeigen vom Start der Phase.`,
+      rejected: 'Abnahme nicht bestanden',
+      rejectedLead: (points: number, required: number, max: number) =>
+        `Du hast ${points} von ${max} Punkten erreicht, nötig sind ${required}. Die Phase beginnt neu.`,
+      points: (points: number, max: number) => `${points} von ${max} Punkten`,
+      finalGauges: 'Stand der Anzeigen',
+      decisions: 'Deine Entscheide',
+      next: 'Nächste Phase',
+      toEnd: 'Zum Schluss',
+      retry: 'Phase neu beginnen',
+    },
+    final: {
+      heading: 'Projekt abgeschlossen',
+      lead: 'Du hast das Projekt durch alle fünf Phasen geführt. Hier siehst du, was aus jedem Risiko geworden ist.',
+      stars: (n: number, max: number) => `${n} von ${max} Sternen`,
+      phases: 'Die Phasen',
+      phase: (n: number, title: string) => `Phase ${n}: ${title}`,
+      attempts: (n: number) => (n === 1 ? 'im ersten Anlauf' : `${n} Anläufe`),
+      playTime: 'Aktive Spielzeit',
+      lifecycle: 'Lebenslauf der Risiken',
+      falseEntries: 'Scheinrisiken, die du ins Register genommen hast',
+      dismissed: (n: number) => `Scheinrisiken, die du zu Recht weggelassen hast: ${n}`,
+      restart: 'Neues Projekt beginnen',
+    },
+    register: {
+      open: 'Risikoregister',
+      close: 'Register schliessen',
+      heading: 'Dein Risikoregister',
+      empty: 'Noch leer. In Phase 1 trägst du die ersten Risiken ein.',
+      count: (n: number) => (n === 1 ? '1 Eintrag' : `${n} Einträge`),
+      columns: {
+        risk: 'Risiko',
+        rating: 'Bewertung',
+        measure: 'Massnahme',
+        status: 'Status',
+      },
+      notRated: 'noch nicht bewertet',
+      rating: (probability: string, impact: string) =>
+        `Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
+      checked: 'im Team geprüft',
+      unchecked: 'ungeprüft von der AI übernommen',
+      top: 'unter den wichtigsten',
+      noMeasure: 'keine',
+      apparent: 'Scheinrisiko',
+    },
+    levels: { tief: 'tief', mittel: 'mittel', hoch: 'hoch' } satisfies Record<Probability, string>,
+    strategies: {
+      vermeiden: 'Vermeiden',
+      vermindern: 'Vermindern',
+      uebertragen: 'Übertragen',
+      akzeptieren: 'Akzeptieren',
+    } satisfies Record<StrategyId, string>,
+    status: { offen: 'offen', eingetreten: 'eingetreten', erledigt: 'erledigt' },
+    origin: {
+      erkundung: 'in Phase 1 gefunden',
+      nachmeldung: 'vom Team nachgemeldet',
+      ueberwachung: 'bei der Überwachung erkannt',
+    },
+    life: {
+      finding: {
+        gefunden: 'Gefunden',
+        nachgemeldet: 'Nachgemeldet',
+        'spaet-erkannt': 'Spät erkannt',
+        uebersehen: 'Übersehen',
+      },
+      rating: { richtig: 'richtig bewertet', falsch: 'falsch bewertet', keine: 'nicht bewertet' },
+      measure: {
+        empfohlen: 'passende Massnahme',
+        andere: 'andere Massnahme',
+        keine: 'keine Massnahme',
+      },
+    },
+    menu: {
+      resetHeading: 'Projekt neu beginnen',
+      resetLead:
+        'Das laufende Projekt wird verworfen. Dein Fortschritt in den Leveln bleibt erhalten.',
+      reset: 'Projekt verwerfen',
+      confirmHeading: 'Projekt wirklich verwerfen?',
+      confirmYes: 'Ja, verwerfen',
+      confirmNo: 'Nein, zurück',
+    },
+    notices: {
+      attemptDropped:
+        'Deine angefangene Phase passt nicht mehr zu den aktuellen Inhalten. Sie beginnt neu, mit dem Register vom Start der Phase.',
+      projectDropped:
+        'Dein angefangenes Projekt passt nicht mehr zu den aktuellen Inhalten. Du beginnst es neu.',
+    },
+    placeholder: {
+      note: 'Platzhalter: Die Spielart dieser Phase ist noch nicht gebaut. Mit «Weiter» trägt das Spiel ein, was du hier erarbeitet hättest.',
+    },
+    phases: {
+      erkundung: {
+        gameTitle: 'Erkundung',
+        gameLead:
+          'Du besuchst die Orte des Projekts, sammelst Hinweise und entscheidest, was ins Risikoregister kommt.',
+      },
+      matrix: {
+        gameTitle: 'Risikomatrix',
+        gameLead:
+          'Du setzt die Risiken aus deinem Register in die Matrix und wählst die fünf wichtigsten aus.',
+      },
+      massnahmen: {
+        gameTitle: 'Planen und Zeitraffer',
+        gameLead:
+          'Du wählst für die wichtigsten Risiken eine Strategie und siehst im Zeitraffer, was eintritt.',
+      },
+      leitstand: {
+        gameTitle: 'Leitstand',
+        gameLead:
+          'Du überwachst das Projekt über sechs Wochen und entscheidest, welche Meldungen du prüfst.',
+      },
+      untersuchung: {
+        gameTitle: 'Untersuchung',
+        gameLead:
+          'Du prüfst die Beweisstücke eines gescheiterten Nachbarprojekts und benennst die Hauptursache.',
+      },
+    },
+  },
 } as const;

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const GAUGE_KEYS = ['budget', 'zeit', 'stabilitaet'] as const;
 export const EFFECT_LEVELS = [
@@ -84,7 +84,7 @@ export const MAX_LENGTH = {
 } as const;
 
 /** Plain text field as IMPORT.md demands it: bounded, Swiss spelling, no markup, single line. */
-function text(max: number) {
+export function text(max: number) {
   return z.string().superRefine((value, ctx) => {
     if (value.trim().length === 0) {
       ctx.addIssue({ code: 'custom', message: 'darf nicht leer sein' });
@@ -109,7 +109,7 @@ function text(max: number) {
 
 const effectSchema = z.enum(EFFECT_LEVELS);
 
-const effectsSchema = z.strictObject({
+export const effectsSchema = z.strictObject({
   budget: effectSchema,
   zeit: effectSchema,
   stabilitaet: effectSchema,
@@ -123,7 +123,7 @@ const optionSchema = z.strictObject({
   erklaerung: text(MAX_LENGTH.erklaerung),
 });
 
-const situationSchema = z.strictObject({
+export const situationSchema = z.strictObject({
   id: z.string(),
   lernziel: z.string(),
   titel: text(MAX_LENGTH.titel),
@@ -140,7 +140,7 @@ const situationSchema = z.strictObject({
   status: z.enum(STATUSES),
 });
 
-const cardSchema = z.strictObject({
+export const cardSchema = z.strictObject({
   typ: z.literal('karte'),
   id: z.string(),
   titel: text(MAX_LENGTH.titel),
@@ -148,7 +148,7 @@ const cardSchema = z.strictObject({
   grafik: z.enum(GRAPHICS).optional(),
 });
 
-const videoSchema = z.strictObject({
+export const videoSchema = z.strictObject({
   typ: z.literal('video'),
   id: z.string(),
   titel: text(MAX_LENGTH.titel),

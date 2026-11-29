@@ -255,7 +255,7 @@ test('starts cleanly with a hint if the stored progress is damaged', async ({ pa
   await page.evaluate(() => {
     window.localStorage.setItem(
       'risk-tower.progress',
-      '{"version":3,"levels":"<img onerror=alert(1)>"',
+      '{"version":4,"levels":"<img onerror=alert(1)>"',
     );
   });
   await page.reload();
@@ -268,9 +268,10 @@ test('starts cleanly with a hint if the stored progress is damaged', async ({ pa
     window.localStorage.setItem(
       'risk-tower.progress',
       JSON.stringify({
-        version: 3,
+        version: 4,
         levels: { 'level-1': 'kaputt' },
         currentRun: null,
+        project: null,
         playTimeMs: 0,
       }),
     );

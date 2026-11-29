@@ -2,10 +2,13 @@
 
 Browser-Game und E-Learning zum Thema «Risikomanagement mit AI» (HWZ, Modul Project Management). Fünf Level, jedes ein Gebäude. Entscheide verändern Budget, Zeit und Stabilität; fällt eine Anzeige auf null, stürzt das Gebäude ein.
 
+Im Umbau (Requirements, Kapitel 14): ein Projekt in fünf Phasen mit durchgehendem Risikoregister, erreichbar unter `?projekt=1`. Das Spiel mit fünf Leveln bleibt bis zum Entscheid von Fynn der Standard.
+
 ## Quellen der Wahrheit
 
 - `docs/REQUIREMENTS.md`: Was gebaut wird. Jede Anforderung hat eine ID (z. B. F-204).
 - `docs/IMPORT.md`: Format der Inhaltsdateien.
+- `docs/PHASES.md`: Wie die Spielart einer Phase gebaut wird und welche Dateien ihr gehören.
 - `docs/CHECKLIST.md`: Manuelle Prüfung für das, was Tests nicht sehen.
 - `docs/later/BRAINSTORMING.md`: Offene Fragen. Was dort steht, ist **nicht** entschieden. Nicht umsetzen, sondern nachfragen.
 
@@ -44,12 +47,18 @@ Die Skripte in `scripts/` laufen direkt mit Node (ab 22.18, ohne Zusatzwerkzeug)
 
 ```
 content/levels/     level-1.json … level-5.json
+content/projekt/    projekt.json, phase-1.json … phase-5.json
 src/core/           Spiellogik: Zustand, Anzeigen, Ziehung, Bewertung, Balance
+src/core/project/   Risikoregister, Phasenablauf, Projekt, Simulation
+src/core/phases/    Regeln der fünf Spielarten, je eine Datei
 src/content/        Schema, Laden, Prüfen
+src/content/phases/ Inhaltsschema der fünf Spielarten, je eine Datei
 src/storage/        ProgressStore (Interface) + LocalStorageStore
 src/logging/        Logger, Ringpuffer, Fehlerbericht
 src/render/         Three.js: Gebäude, Stadt, Kamera, Effekte
 src/ui/             HTML-Oberfläche
+src/ui/project/     Oberfläche des Projekts in fünf Phasen
+src/ui/phases/      Darstellung der fünf Spielarten, je eine Datei
 src/audio/          Geräusche
 scripts/            validate-content, simulate-balance
 tests/unit/  tests/e2e/
@@ -65,6 +74,7 @@ Regeln, die nicht verhandelbar sind:
 6. Texte der Oberfläche stehen gesammelt in `src/ui/texts.ts`, nicht verstreut im Code.
 7. Anzeigen, Texte und Buttons sind HTML über dem Canvas, nicht Teil der 3D-Szene.
 8. Die App muss mit `?renderer=none` ohne 3D komplett spielbar sein. Dieser Modus dient als Ausweichlösung ohne WebGL und als Basis der End-to-End-Tests.
+9. Eine Spielart ändert nur ihre eigenen Dateien und ihre Blöcke in `balance.ts`, `texts.ts` und der Phasen-Datei (`docs/PHASES.md`). Der Ablauf in `src/core/project` kennt keine Spielart im Einzelnen.
 
 ## Tests
 
@@ -116,7 +126,7 @@ Kommt ein Fehlerbericht aus dem Team: Zuerst aus Seed und Wahlfolge einen fehlsc
 ## Inhalte
 
 - Inhaltsdateien nur gemäss `docs/IMPORT.md` ändern. Fachliche Texte der Gruppe nicht umschreiben oder erfinden; bei Fehlern melden.
-- Ändert sich das Schema: `schemaVersion` erhöhen, `docs/IMPORT.md`, Prüf-Skript, Tests und alle Level-Dateien im selben Schritt anpassen.
+- Ändert sich das Schema: `schemaVersion` erhöhen, `docs/IMPORT.md`, Prüf-Skript, Tests und alle Level- und Projekt-Dateien im selben Schritt anpassen. Der Block `spiel` einer Phase gehört ihrer Spielart; ändert nur er sich, bleibt die Version.
 - Sprache der Oberfläche: Deutsch in Schweizer Schreibweise (kein ß), Du-Form, Währung CHF.
 
 ## Performance und Darstellung

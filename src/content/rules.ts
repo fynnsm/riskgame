@@ -1,6 +1,6 @@
 import type { EffectPoints } from './effects.ts';
 import { effectSum, hasNegativeEffect } from './effects.ts';
-import type { Level } from './schema.ts';
+import type { Level, Situation } from './schema.ts';
 import { OPTION_IDS, PROCESS_STEPS, VIDEO_HOST_ALLOWLIST } from './schema.ts';
 import { levelStats } from './stats.ts';
 
@@ -48,6 +48,53 @@ export function checkVideoUrl(url: string): string | null {
     return `Host «${parsed.hostname}» ist nicht erlaubt; erlaubt sind: ${VIDEO_HOST_ALLOWLIST.join(', ')}`;
   }
   return null;
+}
+
+/**
+ * What every situation must hold, whether it belongs to a level or to a phase of the project:
+ * three options, each with a price, one good and one risky, the good one better in sum.
+ */
+export function checkSituationRules(
+  situation: Situation,
+  base: string,
+  points: EffectPoints,
+): RuleIssue[] {
+  const issues: RuleIssue[] = [];
+  const error = (path: string, message: string) =>
+    issues.push({ path, message, severity: 'error' });
+  const options = situation.optionen;
+  const ids = options.map((o) => o.id).sort();
+  if (options.length !== OPTION_IDS.length || ids.join() !== OPTION_IDS.join()) {
+    error(`${base}.optionen`, 'braucht genau drei Optionen mit den IDs A, B und C');
+  }
+  options.forEach((option) => {
+    if (!hasNegativeEffect(option.wirkung)) {
+      error(
+        `${base}.optionen[${option.id}].wirkung`,
+        'jede Option braucht mindestens eine negative Wirkung',
+      );
+    }
+  });
+
+  const good = options.filter((o) => o.einstufung === 'gut');
+  const risky = options.filter((o) => o.einstufung === 'riskant');
+  if (good.length === 0) {
+    error(`${base}.optionen`, 'mindestens eine Option muss als «gut» eingestuft sein');
+  }
+  if (risky.length === 0) {
+    error(`${base}.optionen`, 'mindestens eine Option muss als «riskant» eingestuft sein');
+  }
+  for (const g of good) {
+    for (const r of risky) {
+      if (effectSum(g.wirkung, points) <= effectSum(r.wirkung, points)) {
+        error(
+          `${base}.optionen[${g.id}].wirkung`,
+          `die gute Option ${g.id} ist in der Summe nicht besser als die riskante Option ${r.id}`,
+        );
+      }
+    }
+  }
+  return issues;
 }
 
 /** Rules that span several fields and therefore cannot live in the Zod schema. */
@@ -126,38 +173,7 @@ export function checkLevelRules(level: Level, points: EffectPoints): RuleIssue[]
       error(`${base}.lernziel`, `«${situation.lernziel}» ist kein Lernziel dieses Levels`);
     }
 
-    const options = situation.optionen;
-    const ids = options.map((o) => o.id).sort();
-    if (options.length !== OPTION_IDS.length || ids.join() !== OPTION_IDS.join()) {
-      error(`${base}.optionen`, 'braucht genau drei Optionen mit den IDs A, B und C');
-    }
-    options.forEach((option) => {
-      if (!hasNegativeEffect(option.wirkung)) {
-        error(
-          `${base}.optionen[${option.id}].wirkung`,
-          'jede Option braucht mindestens eine negative Wirkung',
-        );
-      }
-    });
-
-    const good = options.filter((o) => o.einstufung === 'gut');
-    const risky = options.filter((o) => o.einstufung === 'riskant');
-    if (good.length === 0) {
-      error(`${base}.optionen`, 'mindestens eine Option muss als «gut» eingestuft sein');
-    }
-    if (risky.length === 0) {
-      error(`${base}.optionen`, 'mindestens eine Option muss als «riskant» eingestuft sein');
-    }
-    for (const g of good) {
-      for (const r of risky) {
-        if (effectSum(g.wirkung, points) <= effectSum(r.wirkung, points)) {
-          error(
-            `${base}.optionen[${g.id}].wirkung`,
-            `die gute Option ${g.id} ist in der Summe nicht besser als die riskante Option ${r.id}`,
-          );
-        }
-      }
-    }
+    issues.push(...checkSituationRules(situation, base, points));
   });
 
   const withAi = pool.filter((s) => s.aiAusgabe !== undefined).length;

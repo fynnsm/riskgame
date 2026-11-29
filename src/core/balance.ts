@@ -98,6 +98,40 @@ export const BALANCE = {
     recommendedPoints: 1,
   },
 
+  /**
+   * Chapter 14: one project in five phases. The shared rules own the first block; each
+   * phase owns the block under its name in `phases` and changes nothing else in this file.
+   */
+  project: {
+    /** P-12: how many real and how many apparent risks a run draws from the pool. */
+    draw: { echt: 10, schein: 4 },
+    /** P-34: only this many risks of the register get a measure. */
+    topRisks: 5,
+    /** P-20: what the client releases at the start of every phase after the first. */
+    tranche: { budget: 20, zeit: 20 },
+    /** P-21: no phase starts with a gauge below this, so that none starts beyond saving. */
+    phaseStartFloor: 30,
+    /** P-23: the team reports risks the player missed, at the start of these phases. */
+    lateReport: { phases: [2, 3], maxRisks: 2, costTime: 4 },
+    /** P-22: a phase that is played again draws its situations and its game anew. */
+    retryDrawsAnew: true,
+    /** What `npm run simulate:balance` plays: whole projects per way of playing. */
+    checks: { runs: 300, seed: 20261129, maxRetries: 3 },
+    /** Starting values from the concept. Each block belongs to the thread of its phase. */
+    phases: {
+      /** Phase 1: steps to spend on about 18 clues at five places. */
+      erkundung: { steps: 12 },
+      /** Phase 2: how often the team can check a card the AI has sorted. */
+      matrix: { teamChecks: 4 },
+      /** Phase 3: sections of the build that run in fast motion. */
+      massnahmen: { sections: 6 },
+      /** Phase 4: project weeks, and how many reports can be checked per week. */
+      leitstand: { weeks: 6, checksPerWeek: 2 },
+      /** Phase 5: pieces of evidence to judge. */
+      untersuchung: { evidence: 10 },
+    },
+  },
+
   /** F-205: how gauges turn into tilt and wobble. */
   lean: {
     /** The weakest gauge starts to tilt the building below this value. */
@@ -125,4 +159,5 @@ export const CONTENT_RULES = {
   effectPoints: BALANCE.effectPoints,
   tourDraw: BALANCE.tour.draw,
   eventRounds: BALANCE.events.afterDecisions.length,
+  projectDraw: BALANCE.project.draw,
 } as const;
