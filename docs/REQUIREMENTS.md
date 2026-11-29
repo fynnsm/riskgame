@@ -325,7 +325,7 @@ Was bis zur Abgabe noch zu tun ist, in der Reihenfolge, in der es sinnvoll ist. 
 - [ ] Spiel auf dem eigenen Handy und Laptop durchspielen, nach `docs/CHECKLIST.md` und `docs/CHECKLIST-VISUAL.md` (Q-09, G-81)
 - [ ] Repository öffentlich stellen und GitHub Pages einschalten, Schritte im README (B-01)
 - [ ] Variable `SHOW_DRAFTS=1` setzen, solange die Fälle Entwürfe sind (F-906)
-- [ ] Link an die Gruppe schicken
+- [ ] Link an die Gruppe schicken, zusammen mit `docs/TESTANLEITUNG.md`
 
 ### Gruppe: Inhalte (M6)
 
