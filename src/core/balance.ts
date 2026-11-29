@@ -122,7 +122,13 @@ export const BALANCE = {
       /** Phase 1: steps to spend on about 18 clues at five places. */
       erkundung: { steps: 12 },
       /** Phase 2: how often the team can check a card the AI has sorted. */
-      matrix: { teamChecks: 4 },
+      matrix: {
+        teamChecks: 4,
+        /** P-153: what one check by the team costs, in points of time. */
+        checkCostTime: 3,
+        /** P-157: a card on its true field, on a field next to it, and a right pick. */
+        points: { exact: 2, near: 1, top: 1 },
+      },
       /** Phase 3: sections of the build that run in fast motion. */
       massnahmen: { sections: 6 },
       /** Phase 4 (P-250 to P-264): the control room. */

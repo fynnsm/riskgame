@@ -10,8 +10,6 @@ import { PHASE_GAMES } from '../../../src/core/phases/index.ts';
 import type { PhaseRun } from '../../../src/core/project/flow.ts';
 import { phaseOptions } from '../../../src/core/project/flow.ts';
 import type { PhaseInput } from '../../../src/core/project/phase.ts';
-import { styleInput } from '../../../src/core/project/simulate.ts';
-import { createRng } from '../../../src/core/rng.ts';
 import type { ProjectSave } from '../../../src/core/project/project.ts';
 import {
   beginPhase,
@@ -23,6 +21,8 @@ import {
 import type { Progress } from '../../../src/core/progress.ts';
 import { emptyProgress, withProject } from '../../../src/core/progress.ts';
 import type { Register } from '../../../src/core/project/register.ts';
+import { styleInput } from '../../../src/core/project/simulate.ts';
+import { createRng } from '../../../src/core/rng.ts';
 
 /**
  * Test access to any state of the project without clicking through it: the tests build a
@@ -59,15 +59,15 @@ export function send(table: Table, input: PhaseInput): Table {
   return { save, run };
 }
 
-/** Plays the phase to its evaluation, choosing options of this rating; games are played carefully. */
+/** Plays the phase to its evaluation, choosing options of this rating; games are left at once. */
 export function playPhase(table: Table, rating: Rating = 'gut'): Table {
   let current = table;
-  // The careful style never asks for randomness; the generator only satisfies the signature.
-  const rng = createRng(0);
+  const rng = createRng(table.save.seed);
   for (let guard = 0; current.run.stage !== 'result'; guard++) {
     if (guard > 500) throw new Error('phase does not end');
     const { run, save } = current;
     if (run.stage === 'game') {
+      // The games are played as a careful player would; a placeholder just gets its «finish».
       const env = phaseEnv(CONTENT, PHASE_GAMES, save);
       current = send(current, styleInput(run, env, 'sorgfaeltig', rng));
     } else if (run.stage === 'situation') {
