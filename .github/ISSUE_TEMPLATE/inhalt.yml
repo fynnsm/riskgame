@@ -1,0 +1,22 @@
+name: Inhalt
+description: Ein Fall, eine Antwort oder ein Theorietext ist falsch oder unklar.
+labels: [content]
+body:
+  - type: input
+    id: fall
+    attributes:
+      label: Betroffener Fall
+      description: ID des Falls oder Level und Titel.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was stimmt nicht?
+    validations:
+      required: true
+  - type: textarea
+    id: vorschlag
+    attributes:
+      label: Vorschlag und Quelle
+      description: Wie sollte es lauten, und woher stammt das (Buch, Folien, Unterricht)?
