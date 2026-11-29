@@ -1,0 +1,148 @@
+/* Phase 2, «Sortierpuzzle» (P-150 ff.). Only classes with the prefix of this phase. */
+
+.phase-matrix-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+
+.phase-matrix-table caption {
+  caption-side: bottom;
+  text-align: left;
+  padding-top: 4px;
+}
+
+.phase-matrix-table th {
+  border: 1px solid var(--line);
+  padding: 4px;
+  font-family: var(--pixel);
+  font-size: 0.82rem;
+  text-align: center;
+  background: var(--card);
+}
+
+.phase-matrix-table th[scope='row'],
+.phase-matrix-corner {
+  width: 4.6rem;
+}
+
+.phase-matrix-corner {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.phase-matrix-cell {
+  border: 1px solid var(--line);
+  padding: 4px;
+  vertical-align: top;
+  background: #e7edf4;
+}
+
+/* Shade grows with probability times impact; the row and column headers say the same in words. */
+tr:nth-child(1) > .phase-matrix-cell:nth-child(n + 3),
+tr:nth-child(2) > .phase-matrix-cell:nth-child(4) {
+  background: #b9c9dc;
+}
+
+tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
+  background: #8fa8c4;
+}
+
+.phase-matrix-cell-current {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.phase-matrix-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 34px;
+  margin-bottom: 4px;
+}
+
+.btn.phase-matrix-chip {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--dark);
+}
+
+.btn.phase-matrix-chip-open {
+  border-style: dashed;
+  font-weight: 500;
+}
+
+.btn.phase-matrix-chip-checked {
+  background: var(--good);
+  border-color: var(--good);
+  color: #fff;
+}
+
+.btn.phase-matrix-chip[aria-current='true'] {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.btn.phase-matrix-place {
+  width: 100%;
+  min-height: 36px;
+  padding: 2px 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.phase-matrix-card h2,
+.phase-matrix-card h3 {
+  margin-top: 0.5em;
+}
+
+.phase-matrix-picks li,
+.phase-matrix-review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0;
+}
+
+.btn.phase-matrix-pick {
+  width: 100%;
+  text-align: left;
+}
+
+.btn.phase-matrix-pick-on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn.phase-matrix-pick-on::before {
+  content: '✓ ';
+}
+
+.phase-matrix-review-item {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.phase-matrix-verdict {
+  font-weight: 700;
+}
+
+.phase-matrix-verdict-richtig {
+  color: var(--good);
+}
+
+.phase-matrix-verdict-knapp {
+  color: var(--ok);
+}
+
+.phase-matrix-verdict-daneben {
+  color: var(--risky);
+}

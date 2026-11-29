@@ -5,6 +5,7 @@ import { BALANCE } from '../../src/core/balance.ts';
 import { phaseStartGauges } from '../../src/core/project/project.ts';
 import { emptyRegister, standardRegister } from '../../src/core/project/register.ts';
 import { drawRisks } from '../../src/core/project/register.ts';
+import { playMatrix } from './support/phase-matrix.ts';
 import { playMassnahmen } from './support/phase-massnahmen.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import {
@@ -29,8 +30,11 @@ async function begin(page: Page): Promise<void> {
   await expect(screen(page, 'briefing')).toBeVisible();
 }
 
-/** From the briefing of a phase to its first situation: theory, then the placeholder of the game. */
-async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
+/**
+ * From the briefing of a phase to its first situation: theory, then the game or its
+ * placeholder. `careful` false plays a built game badly, for the tests that need a failure.
+ */
+async function toFirstSituation(page: Page, phaseNr: number, careful = true): Promise<void> {
   await expect(screen(page, 'briefing')).toBeVisible();
   await next(page);
   const cards = CONTENT.phases[phaseNr - 1]?.theorie.length ?? 0;
@@ -39,7 +43,8 @@ async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
-  if (phaseNr === 3) await playMassnahmen(page);
+  if (phaseNr === 2) await playMatrix(page, careful ? 'truth' : 'ai');
+  else if (phaseNr === 3) await playMassnahmen(page);
   else {
     await expect(page.getByTestId('placeholder')).toBeVisible();
     await next(page);
@@ -154,7 +159,7 @@ test('starts only the phase again when the acceptance fails (P-22, P-24)', async
   await page.getByTestId('project-begin').click();
   await expect(page.locator('#app')).toHaveAttribute('data-phase', '2');
   const start = await gaugeValues(page);
-  await toFirstSituation(page, 2);
+  await toFirstSituation(page, 2, false);
   await decideAll(page, 2, 'vertretbar');
   await expect(screen(page, 'phase-result')).toHaveAttribute('data-outcome', 'rejected');
   await expect(page.getByTestId('result-lead')).toContainText('Die Phase beginnt neu');

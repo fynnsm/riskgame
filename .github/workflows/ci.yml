@@ -9,9 +9,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request makes the older run pointless, so it is cancelled. On main
+# a run must finish: it is the one that publishes. Cancelling there meant that several
+# merges in a row never got deployed, because each one stopped the run before it.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:

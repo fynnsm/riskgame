@@ -59,15 +59,15 @@ export function send(table: Table, input: PhaseInput): Table {
   return { save, run };
 }
 
-/** Plays the phase to its evaluation, choosing options of this rating; games are played carefully. */
+/** Plays the phase to its evaluation, choosing options of this rating; games are left at once. */
 export function playPhase(table: Table, rating: Rating = 'gut'): Table {
   let current = table;
-  // A careful player never asks the generator; it is only there because the interface wants one.
-  const rng = createRng(0);
+  const rng = createRng(table.save.seed);
   for (let guard = 0; current.run.stage !== 'result'; guard++) {
     if (guard > 500) throw new Error('phase does not end');
     const { run, save } = current;
     if (run.stage === 'game') {
+      // The games are played as a careful player would; a placeholder just gets its «finish».
       const env = phaseEnv(CONTENT, PHASE_GAMES, save);
       current = send(current, styleInput(run, env, 'sorgfaeltig', rng));
     } else if (run.stage === 'situation') {
