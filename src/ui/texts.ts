@@ -457,11 +457,15 @@ export const T = {
       finalGauges: 'Stand der Anzeigen',
       decisions: 'Deine Entscheide',
       next: 'Nächste Phase',
+      /** D-09: the sign of a phase that was accepted says what follows. */
+      nextUp: 'Als Nächstes',
       toEnd: 'Zum Schluss',
       retry: 'Phase neu beginnen',
     },
     final: {
       heading: 'Projekt abgeschlossen',
+      /** D-09: the closing screen is the acceptance record of the site, with its stamp. */
+      stamp: 'Abgenommen',
       lead: 'Du hast das Projekt durch alle fünf Phasen geführt. Hier siehst du, was aus jedem Risiko geworden ist.',
       stars: (n: number, max: number) => `${n} von ${max} Sternen`,
       phases: 'Die Phasen',

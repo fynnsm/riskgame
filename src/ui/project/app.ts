@@ -578,7 +578,13 @@ export function createProjectApp(options: ProjectAppOptions): App {
       case 'feedback':
         return feedbackScreen(current, run, next);
       case 'result':
-        return phaseResultScreen(current, run, run.phaseNr >= PHASE_COUNT, leaveResult);
+        return phaseResultScreen(
+          current,
+          run,
+          run.phaseNr >= PHASE_COUNT,
+          leaveResult,
+          content?.phases[run.phaseNr] ?? null,
+        );
     }
   }
 
