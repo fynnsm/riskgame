@@ -11,6 +11,7 @@ import { definePhaseGame } from '../../../src/core/project/phase.ts';
 import { placeholderGame } from '../../../src/core/project/placeholder.ts';
 import { PHASE_IDS } from '../../../src/content/project-schema.ts';
 import { makeSituation } from '../fixtures.ts';
+import { makeErkundungSpiel } from '../phases/erkundung.fixture.ts';
 import { makeMassnahmenSpiel } from '../phases/massnahmen.fixture.ts';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -69,8 +70,14 @@ export function makeProject(): Project {
   };
 }
 
-/** The `spiel` block of each phase whose game is built; every phase adds its own line. */
-const SPIEL: Partial<Record<number, () => unknown>> = { 3: makeMassnahmenSpiel };
+/**
+ * The block `spiel` of the phases whose game is built; the others have none yet. Each phase
+ * adds its own line and keeps its fixture in tests/unit/phases.
+ */
+const SPIEL: Partial<Record<number, () => unknown>> = {
+  1: () => makeErkundungSpiel(makeProject()),
+  3: makeMassnahmenSpiel,
+};
 
 /** A valid phase: two goals, two cards, three situations of which two are drawn. */
 export function makePhase(nummer: number, situations = 3, drawn = 2): PhaseContent {
