@@ -1,3 +1,4 @@
+import './ui/project/project.css';
 import { bundledProjectFiles } from './content/project-bundle.ts';
 import { loadProject } from './content/project-load.ts';
 import { CONTENT_RULES } from './core/balance.ts';

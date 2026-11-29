@@ -339,3 +339,26 @@ test('leaves the game with five levels as it was without the parameter', async (
   await expect(screen(page, 'city')).toBeVisible();
   await expect(page.locator('#app')).not.toHaveAttribute('data-mode', 'project');
 });
+
+test('shows every column of the register without sideways scrolling (P-11)', async ({ page }) => {
+  await openWith(page, PROJECT, progressWith(projectAfter(3)));
+  await page.getByTestId('project-begin').click();
+  await page.getByTestId('register-open').click();
+  const table = page.getByTestId('register-table');
+  await expect(table).toBeVisible();
+  const first = table.locator('tbody tr').first();
+  // Rating, measure and status of an entry are all within the visible width.
+  const width = page.viewportSize()?.width ?? 0;
+  for (const cell of await first.locator('th, td').all()) {
+    await expect(cell).toBeVisible();
+    const box = await cell.boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+  }
+  expect(
+    await page.evaluate(() => {
+      const panel = document.querySelector('.panel');
+      return panel ? panel.scrollWidth <= panel.clientWidth : false;
+    }),
+  ).toBe(true);
+});

@@ -357,7 +357,8 @@ export function registerScreen(
   close: () => void,
 ): HTMLElement {
   const entries = rankedEntries(register);
-  const cell = (text: string) => el('td', { text });
+  // The label is what a phone shows in place of the column heading (project.css).
+  const cell = (label: string, text: string) => el('td', { text, attrs: { 'data-label': label } });
   return screen('register', [
     heading(P.register.heading),
     el('p', {
@@ -366,41 +367,48 @@ export function registerScreen(
       attrs: { 'data-testid': 'register-count', 'data-count': String(entries.length) },
     }),
     entries.length > 0
-      ? el('table', { class: 'register', attrs: { 'data-testid': 'register-table' } }, [
-          el('thead', {}, [
+      ? el(
+          'table',
+          { class: 'register project-register', attrs: { 'data-testid': 'register-table' } },
+          [
+            el('thead', {}, [
+              el(
+                'tr',
+                {},
+                [
+                  P.register.columns.risk,
+                  P.register.columns.rating,
+                  P.register.columns.measure,
+                  P.register.columns.status,
+                ].map((text) => el('th', { text, attrs: { scope: 'col' } })),
+              ),
+            ]),
             el(
-              'tr',
+              'tbody',
               {},
-              [
-                P.register.columns.risk,
-                P.register.columns.rating,
-                P.register.columns.measure,
-                P.register.columns.status,
-              ].map((text) => el('th', { text, attrs: { scope: 'col' } })),
-            ),
-          ]),
-          el(
-            'tbody',
-            {},
-            entries.map((entry) =>
-              el('tr', { attrs: { 'data-risk': entry.riskId } }, [
-                el('th', { attrs: { scope: 'row' } }, [
-                  riskTitle(project, entry.riskId),
-                  el('br'),
-                  el('span', {
-                    class: 'muted small',
-                    text: entry.top
-                      ? `${P.origin[entry.origin]} · ${P.register.top}`
-                      : P.origin[entry.origin],
-                  }),
+              entries.map((entry) =>
+                el('tr', { attrs: { 'data-risk': entry.riskId } }, [
+                  el('th', { attrs: { scope: 'row' } }, [
+                    riskTitle(project, entry.riskId),
+                    el('br'),
+                    el('span', {
+                      class: 'muted small',
+                      text: entry.top
+                        ? `${P.origin[entry.origin]} · ${P.register.top}`
+                        : P.origin[entry.origin],
+                    }),
+                  ]),
+                  cell(P.register.columns.rating, ratingText(entry)),
+                  cell(
+                    P.register.columns.measure,
+                    entry.massnahme ? P.strategies[entry.massnahme] : P.register.noMeasure,
+                  ),
+                  cell(P.register.columns.status, P.status[entry.status]),
                 ]),
-                cell(ratingText(entry)),
-                cell(entry.massnahme ? P.strategies[entry.massnahme] : P.register.noMeasure),
-                cell(P.status[entry.status]),
-              ]),
+              ),
             ),
-          ),
-        ])
+          ],
+        )
       : null,
     el('div', { class: 'actions' }, [
       button(P.register.close, close, { primary: true, testId: 'register-close' }),

@@ -1,0 +1,52 @@
+/* Styles of the project in five phases. Loaded with its chunk only (P-01). */
+
+/*
+ * P-11: the register has four columns, too many for a phone. Below 600px every entry
+ * becomes a card and each cell names its column, so nothing is cut off or needs scrolling.
+ */
+@media (max-width: 600px) {
+  .project-register,
+  .project-register tbody,
+  .project-register tr,
+  .project-register th,
+  .project-register td {
+    display: block;
+  }
+
+  /* Still read out by screen readers, which need the column names. */
+  .project-register thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .project-register tr {
+    margin-bottom: 10px;
+    border: 2px solid var(--dark);
+    border-radius: 8px;
+    background: var(--card);
+  }
+
+  .project-register th,
+  .project-register td {
+    border: 0;
+    padding: 4px 10px;
+  }
+
+  .project-register tbody th {
+    padding-top: 8px;
+  }
+
+  .project-register td:last-child {
+    padding-bottom: 8px;
+  }
+
+  .project-register td::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+}
