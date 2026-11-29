@@ -169,5 +169,92 @@
       "status": "entwurf"
     }
   ],
-  "spiel": {}
+  "spiel": {
+    "teamAussagen": [
+      {
+        "risiko": "R-01",
+        "text": "Im Lieferantenteam kennt nur sie die Architektur, eine Stellvertretung gibt es nicht. Ein Ausfall ist nicht absehbar, aber gut möglich. Dann steht die Entwicklung für Wochen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-02",
+        "text": "Der Betrieb hat Stichproben gezogen: In jedem fünften Datensatz fehlen Felder oder sie widersprechen sich. Dass die Migration hakt, ist fast sicher, und ohne saubere Daten gibt es keinen Start.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-03",
+        "text": "Das Update ist angekündigt, der Umfang aber offen. Der Betrieb rechnet mit einigen Tagen Anpassung an der Anbindung, nicht mit einem Stillstand des Projekts.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-04",
+        "text": "Der Kundendienst hat schon in den ersten Wochen sechs neue Wünsche gemeldet. Das geht so weiter, solange der Umfang nicht festgelegt ist. Jeder Wunsch ist klein, zusammen kosten sie spürbar.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-05",
+        "text": "Das Projektbüro hat nachgefragt: Der Lieferant hat volle Auftragsbücher und zahlt pünktlich. Eine Pleite ist unwahrscheinlich. Träte sie ein, wäre der Schaden aber gross.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-06",
+        "text": "Der Betrieb bestätigt: Auf die Testumgebung greifen auch Externe zu, und sie ist schwächer geschützt. Ein Abfluss ist gut möglich. Bei Kundendaten wäre das ein schwerer Schaden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-07",
+        "text": "Im Kundendienst ist die Stimmung abwartend, nicht ablehnend. Ein Teil wird bei den alten Abläufen bleiben. Das schmälert den Nutzen, gefährdet den Start aber nicht.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-08",
+        "text": "Der Betrieb sagt: Getestet wurde bisher nur mit einem Bruchteil der Herbstlast, von selbst skaliert das Portal nicht. Ein Ausfall am ersten Tag des Rechnungsversands wäre ein schwerer Schlag.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-09",
+        "text": "Die Geschäftsleitung zählt das Portal zu den strategischen Vorhaben. Eine Kürzung ist wenig wahrscheinlich. Käme sie doch, fielen ganze Funktionen weg.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-10",
+        "text": "Von einem Wechsel ist nichts bekannt. Käme er, blieben Entscheide einige Wochen liegen, das Projekt liefe aber weiter.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-11",
+        "text": "Die Anmeldung wird von einer externen Stelle geprüft, das senkt die Wahrscheinlichkeit. Ein erfolgreicher Angriff auf Kundenkonten bliebe trotzdem der grösste denkbare Schaden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-12",
+        "text": "Das Projektbüro hat das Fachkonzept quergelesen und auf wenigen Seiten drei Widersprüche gefunden. Nacharbeit ist so gut wie sicher, sie betrifft aber einzelne Teile, nicht das Ganze.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-13",
+        "text": "Zugesagt heisst nicht gesichert: Das andere Vorhaben hat denselben Termin und mehr Gewicht. Dass Leute abgezogen werden, ist gut möglich und verzögert Tests und Anbindungen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-14",
+        "text": "Der Kundendienst hat den Assistenten ausprobiert: Bei jeder zehnten Tariffrage war die Antwort falsch. Im Betrieb passiert das täglich. Jeder Fall ist klein, zusammen kosten sie Vertrauen.",
+        "autor": "CC",
+        "status": "entwurf"
+      }
+    ]
+  }
 }

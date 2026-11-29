@@ -529,6 +529,74 @@ export const T = {
         gameTitle: 'Risikomatrix',
         gameLead:
           'Du setzt die Risiken aus deinem Register in die Matrix und wählst die fünf wichtigsten aus.',
+        draft: 'Entwurf',
+        rating: (probability: string, impact: string) =>
+          `Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
+        sort: {
+          lead: 'Die AI hat deine Risiken vorsortiert und jede Einstufung begründet. Ein Teil davon ist falsch. Entscheide bei jeder Karte, wohin sie gehört.',
+          decided: (n: number, total: number) => `${n} von ${total} Karten entschieden`,
+          checks: (left: number, cost: number) =>
+            `Im Team prüfen: noch ${left} Mal möglich, kostet je ${cost} Punkte Zeit`,
+          matrixHeading: 'Die Matrix',
+          caption: 'Zeilen: Wahrscheinlichkeit. Spalten: Auswirkung. Die Zahlen sind deine Karten.',
+          corner: 'Wahrsch. / Auswirkung',
+          placeHere: 'Hierhin',
+          placeHereLabel: (probability: string, impact: string) =>
+            `Karte hierhin setzen: Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
+          chipLabel: (n: number, title: string, state: string) => `Karte ${n}: ${title}, ${state}`,
+          chipState: {
+            open: 'Vorschlag der AI, noch offen',
+            decided: 'von dir entschieden',
+            checked: 'im Team geprüft',
+          },
+          legend:
+            'Gestrichelt: noch offen, liegt auf dem Vorschlag der AI. Mit Haken: im Team geprüft.',
+          cardOf: (n: number, total: number) => `Karte ${n} von ${total}`,
+          aiHeading: 'Vorschlag der AI',
+          yoursHeading: 'Deine Einstufung',
+          yoursOpen:
+            'Noch offen. Tippe in der Matrix auf ein Feld oder übernimm den Vorschlag der AI.',
+          yoursFromAi: 'Du hast den Vorschlag der AI ungeprüft übernommen.',
+          teamHeading: 'Prüfung im Team',
+          teamNoRisk: 'Das Team sagt: Das ist kein Risiko. Die Karte liegt darum im tiefsten Feld.',
+          teamFixed: 'Die Karte ist geprüft und bleibt auf diesem Feld.',
+          accept: 'Vorschlag der AI übernehmen',
+          check: (cost: number) => `Im Team prüfen (Zeit −${cost})`,
+          previous: 'Vorherige Karte',
+          next: 'Nächste Karte',
+          nextOpen: 'Nächste offene Karte',
+          finish: 'Weiter zur Auswahl',
+          openLeft: (n: number) =>
+            n === 1 ? 'Noch 1 Karte ist offen.' : `Noch ${n} Karten sind offen.`,
+        },
+        top: {
+          heading: 'Die wichtigsten Risiken',
+          lead: (n: number) =>
+            n === 1
+              ? 'Nur für das wichtigste Risiko gibt es in der nächsten Phase eine Massnahme. Wähle es aus.'
+              : `Nur die ${n} wichtigsten Risiken bekommen in der nächsten Phase eine Massnahme. Wähle sie aus.`,
+          count: (n: number, required: number) => `${n} von ${required} gewählt`,
+          ranked: 'Die obersten nach deiner Matrix wählen',
+          picked: 'gewählt',
+          noRisk: 'kein Risiko, nicht wählbar',
+          finish: 'Auswahl abschliessen',
+        },
+        review: {
+          heading: 'Auflösung',
+          lead: 'So gut passt deine Matrix zur Lage im Projekt. Wo genau eine Karte hingehört, erfährst du nur durch die Prüfung im Team.',
+          points: (points: number, max: number) => `${points} von ${max} Punkten`,
+          verdict: {
+            richtig: 'richtig eingestuft',
+            knapp: 'knapp daneben',
+            daneben: 'falsch eingestuft',
+          },
+          aiRight: 'Der Vorschlag der AI stimmte.',
+          aiWrong: 'Der Vorschlag der AI war falsch.',
+          pickRight: 'Gewählt, und es gehört zu den wichtigsten.',
+          pickWrong: 'Gewählt, gehört aber nicht zu den wichtigsten.',
+          pickMissed: 'Nicht gewählt, gehört aber zu den wichtigsten.',
+          noRisk: 'Kein Risiko: vom Team erkannt.',
+        },
       },
       massnahmen: {
         gameTitle: 'Planen und Zeitraffer',

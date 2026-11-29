@@ -555,7 +555,7 @@ Für die Situationen gelten alle Regeln aus «Regeln, die geprüft werden» oben
 | Phase | Spielart | Block `spiel` |
 |---|---|---|
 | 1 | Erkundung | noch nicht festgelegt, vorerst `{}` |
-| 2 | Sortierpuzzle | noch nicht festgelegt, vorerst `{}` |
+| 2 | Sortierpuzzle | `teamAussagen`, siehe «Block `spiel` der Phase 2» unten |
 | 3 | Planen und Zeitraffer | noch nicht festgelegt, vorerst `{}` |
 | 4 | Leitstand | noch nicht festgelegt, vorerst `{}` |
 | 5 | Untersuchung | `fall`, `beweisstuecke`, `hauptursachen`; siehe «Block `spiel` der Phase 5» unten |
@@ -580,6 +580,38 @@ Beispiel, gekürzt (die Situation hat das Format aus dem Beispiel oben):
   "situationenProDurchgang": 2,
   "situationen": [],
   "spiel": {}
+}
+```
+
+### Block `spiel` der Phase 2 (Sortierpuzzle)
+
+Die Karten des Sortierpuzzles sind die Risiken aus `projekt.json`: Das wahre Feld kommt aus `wahrscheinlichkeit` und `auswirkung`, der Vorschlag der AI aus `aiSchaetzung`. Der Block `spiel` ergänzt nur, was das Team sagt, wenn eine Karte «im Team geprüft» wird (P-160).
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `teamAussagen` | nein | Liste von Aussagen. Fehlt sie, zeigt die Prüfung nur die wahre Einstufung |
+| `teamAussagen[].risiko` | ja | `id` eines **echten** Risikos aus `projekt.json`. Pro Risiko höchstens eine Aussage |
+| `teamAussagen[].text` | ja | Was das Team beobachtet hat und warum die Einstufung so ist, max. 240 Zeichen. Die Stufen selbst (tief, mittel, hoch) nicht nennen; das Spiel zeigt sie |
+| `teamAussagen[].autor` | ja | Kürzel, max. 10 Zeichen |
+| `teamAussagen[].status` | ja | `"entwurf"` oder `"freigegeben"`. Entwürfe erscheinen im veröffentlichten Build nicht (F-906) |
+
+Regeln, die geprüft werden:
+
+- Unbekannte Felder im Block sind ein Fehler.
+- `risiko` nennt ein Risiko des Projekts.
+- `risiko` nennt kein Scheinrisiko. Für Scheinrisiken zeigt die Prüfung die `erklaerung` aus `projekt.json`.
+- Kein Risiko hat zwei Aussagen.
+
+```json
+"spiel": {
+  "teamAussagen": [
+    {
+      "risiko": "R-02",
+      "text": "Der Betrieb hat Stichproben gezogen: In jedem fünften Datensatz fehlen Felder oder sie widersprechen sich.",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ]
 }
 ```
 
