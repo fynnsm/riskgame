@@ -1,0 +1,54 @@
+/* Phase 1, the exploration (P-112). Loaded with the project chunk only. */
+
+.phase-erkundung-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 8px 0;
+  font-weight: 600;
+}
+
+.phase-erkundung-list {
+  display: grid;
+  gap: 10px;
+}
+
+.phase-erkundung-row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  border-color: #56657a;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.phase-erkundung-row-name {
+  font-weight: 700;
+}
+
+.phase-erkundung-row-state {
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+}
+
+.phase-erkundung-clue {
+  border-left: 4px solid var(--dark);
+}
+
+.phase-erkundung-kind {
+  margin: 0 0 4px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.phase-erkundung-suggestion .btn {
+  margin: 6px 8px 0 0;
+}
+
+.phase-erkundung-review h3 {
+  margin: 0 0 4px;
+}
