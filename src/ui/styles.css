@@ -1755,3 +1755,10 @@ h1 {
     display: none;
   }
 }
+
+/* S-13: link to the legal page in the menu; padded to a 44 px touch target (N-302). */
+.legal-link a {
+  display: inline-block;
+  padding: 12px 0;
+  color: var(--accent);
+}

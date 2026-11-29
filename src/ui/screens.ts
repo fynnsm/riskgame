@@ -1387,6 +1387,21 @@ export interface MenuHandlers extends ReportHandlers {
   askReset(): void;
 }
 
+/** S-13: opens in a new tab, so a run in progress is not interrupted. */
+export function legalLink(): HTMLElement {
+  return el('p', { class: 'legal-link' }, [
+    el('a', {
+      text: T.menuScreen.legal,
+      attrs: {
+        href: T.menuScreen.legalHref,
+        target: '_blank',
+        rel: 'noopener',
+        'data-testid': 'legal-link',
+      },
+    }),
+  ]);
+}
+
 export function menuScreen(
   report: string,
   build: { version: string; commit: string },
@@ -1415,6 +1430,7 @@ export function menuScreen(
         attrs: { href: '?', 'data-testid': 'project-link' },
       }),
     ]),
+    legalLink(),
     el('p', {
       class: 'muted small',
       attrs: { 'data-testid': 'version' },

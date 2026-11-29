@@ -27,6 +27,7 @@ Automatische Tests sehen nicht, ob das Spiel gut aussieht und sich gut anfühlt.
 - [ ] Mitten im Level die Seite neu laden: Es geht an derselben Stelle weiter
 - [ ] Tab wechseln und zurückkommen: Das Spiel läuft normal weiter
 - [ ] Menü → Fehlerbericht kopieren und in eine Notiz einfügen
+- [ ] Menü → «Rechtliches und Datenschutz» öffnet die Seite in einem neuen Fenster; sie ist auf dem Handy gut lesbar und nennt keine Namen oder Adressen der Gruppe (S-11 bis S-13)
 - [ ] Einfach-Modus `?renderer=none` einmal durchspielen
 
 ## Bedienung

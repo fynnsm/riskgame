@@ -21,6 +21,7 @@ import {
   deltaList,
   gaugeMeters,
   heading,
+  legalLink,
   notices,
   ratingBadge,
   reportBlock,
@@ -563,6 +564,7 @@ export function projectMenuScreen(
     el('h2', { text: P.menu.classicHeading }),
     el('p', { class: 'muted', text: P.menu.classicLead }),
     classicLink(),
+    legalLink(),
     el('p', {
       class: 'muted small',
       attrs: { 'data-testid': 'version' },
