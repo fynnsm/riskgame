@@ -271,7 +271,9 @@ test('fits the matrix into the width of the window (N-101)', async ({ page }) =>
   // Every field is large enough to hit with a finger.
   for (const place of await page.locator('.phase-matrix-place').all()) {
     const size = await place.boundingBox();
-    expect(size?.height ?? 0).toBeGreaterThanOrEqual(36);
+    // The browser reports the 36 px of the style sheet a hair short when the field starts on
+    // a fraction of a pixel, hence the rounding.
+    expect(Math.round(size?.height ?? 0)).toBeGreaterThanOrEqual(36);
   }
 });
 
