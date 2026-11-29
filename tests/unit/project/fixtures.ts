@@ -12,6 +12,7 @@ import { placeholderGame } from '../../../src/core/project/placeholder.ts';
 import { PHASE_IDS } from '../../../src/content/project-schema.ts';
 import { makeSituation } from '../fixtures.ts';
 import { makeErkundungSpiel } from '../phases/erkundung.fixture.ts';
+import { makeMassnahmenSpiel } from '../phases/massnahmen.fixture.ts';
 import { makeLeitstandSpiel } from '../phases/leitstand.fixture.ts';
 import { makeUntersuchungSpiel } from '../phases/untersuchung.fixture.ts';
 
@@ -77,6 +78,7 @@ export function makeProject(): Project {
  */
 const SPIEL: Partial<Record<number, () => unknown>> = {
   1: () => makeErkundungSpiel(makeProject()),
+  3: makeMassnahmenSpiel,
   4: makeLeitstandSpiel,
   5: makeUntersuchungSpiel,
 };
