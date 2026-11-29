@@ -557,7 +557,7 @@ Für die Situationen gelten alle Regeln aus «Regeln, die geprüft werden» oben
 | 1 | Erkundung | noch nicht festgelegt, vorerst `{}` |
 | 2 | Sortierpuzzle | noch nicht festgelegt, vorerst `{}` |
 | 3 | Planen und Zeitraffer | noch nicht festgelegt, vorerst `{}` |
-| 4 | Leitstand | noch nicht festgelegt, vorerst `{}` |
+| 4 | Leitstand | `abweichungen` und `fehlalarme`, siehe «Block `spiel` der Phase 4» unten |
 | 5 | Untersuchung | noch nicht festgelegt, vorerst `{}` |
 
 Beispiel, gekürzt (die Situation hat das Format aus dem Beispiel oben):
@@ -580,6 +580,50 @@ Beispiel, gekürzt (die Situation hat das Format aus dem Beispiel oben):
   "situationenProDurchgang": 2,
   "situationen": [],
   "spiel": {}
+}
+```
+
+### Block `spiel` der Phase 4 (Leitstand)
+
+Der Leitstand zeigt sechs Wochen lang Meldungen. Hinter einem Teil steht eine echte Abweichung, der Rest sind Fehlalarme (Requirements P-251 bis P-262).
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `abweichungen` | ja | Mindestens 8 (4 pro Durchgang plus so viele, wie ein Durchgang an echten Risiken nicht zieht) |
+| `abweichungen[].id` | ja | `P4-A<zweistellige Nummer>`, eindeutig |
+| `abweichungen[].risiko` | ja | `id` eines echten Risikos aus `projekt.json`; jedes Risiko höchstens einmal |
+| `abweichungen[].signale` | ja | Genau drei Meldungen in dieser Reihenfolge: Frühzeichen (Wert noch unter der Schwelle), Schwelle überschritten, akut |
+| `signale[].quelle` | ja | `"kennzahl"`, `"ai"` oder `"team"` |
+| `signale[].meldung` | ja | Was im Leitstand steht, bevor jemand nachschaut. Max. 200 Zeichen. Beginnt nach Quelle mit «Kennzahl …:», «AI-Warnung:» oder «Aus dem Team:» |
+| `signale[].befund` | ja | Was die Prüfung zeigt. Max. 240 Zeichen. Nennt Wert und Schwelle, damit die Stufe erkennbar ist |
+| `fehlalarme` | ja | Mindestens 20, davon mindestens 5 mit der Quelle `"ai"` |
+| `fehlalarme[].id` | ja | `P4-F<zweistellige Nummer>`, eindeutig |
+| `fehlalarme[].quelle`, `.meldung`, `.befund` | ja | Wie bei den Meldungen einer Abweichung. Der Befund erklärt, warum nichts dahintersteckt |
+| `autor`, `status` | ja | Bei jeder Abweichung und jedem Fehlalarm, wie bei den Situationen |
+
+Zusätzlich geprüft:
+
+- Mindestens 6 Abweichungen haben keine Meldung mit der Quelle `"ai"` (2 pro Durchgang plus die nicht gezogenen Risiken): Das sind die Abweichungen, die die AI nicht sieht.
+- Mindestens 5 Abweichungen haben eine Meldung mit der Quelle `"ai"`, damit die AI in jedem Durchgang auch einmal recht hat.
+
+```json
+"spiel": {
+  "abweichungen": [
+    {
+      "id": "P4-A06",
+      "risiko": "R-02",
+      "signale": [
+        { "quelle": "ai", "meldung": "AI-Warnung: Im Probelauf der Datenmigration häufen sich Datensätze mit Fehlern.", "befund": "3 Prozent der Datensätze waren fehlerhaft, letzte Woche 1 Prozent. Die Schwelle liegt bei 5 Prozent." },
+        { "quelle": "kennzahl", "meldung": "Kennzahl Migration: Die Fehlerquote im Probelauf ist erneut gestiegen.", "befund": "7 Prozent sind fehlerhaft. Die Schwelle von 5 Prozent ist überschritten." },
+        { "quelle": "ai", "meldung": "AI-Warnung: Der letzte Probelauf der Migration wurde vorzeitig beendet.", "befund": "Der Lauf brach ab. Ohne Bereinigung der Altdaten ist der Starttermin nicht zu halten." }
+      ],
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
+  "fehlalarme": [
+    { "id": "P4-F03", "quelle": "ai", "meldung": "AI-Warnung: Der Meilenstein «Anmeldung» ist laut Plan seit drei Tagen überfällig.", "befund": "Der Meilenstein wurde abgenommen, nur das Datum im Plan wurde nicht nachgetragen.", "autor": "CC", "status": "entwurf" }
+  ]
 }
 ```
 
