@@ -19,6 +19,7 @@ import {
 } from 'three';
 import type { BuildingKind, GaugeKey } from '../content/schema.ts';
 import type {
+  AnnexModel,
   LotModel,
   MarkerSpot,
   RenderStats,
@@ -684,6 +685,106 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     }
   }
 
+  /**
+   * P-81: the annex in front of the tower: a row of parts on two floors, each a block with
+   * its feature on the face towards the camera. What the inspection brought shows by shape:
+   * a tick, a hole with rubble, a crack with a red bar, a dent with a red bar.
+   */
+  function addAnnex(
+    parts: TowerPart[],
+    chunks: Chunk[],
+    visual: LotVisual,
+    annex: AnnexModel,
+  ): void {
+    const A = TUNING.annex;
+    const columns = Math.ceil(annex.parts.length / 2);
+    annex.parts.forEach((part, i) => {
+      const column = i % columns;
+      const row = Math.floor(i / columns);
+      const chunk = chunks.length;
+      const home = new Vector3(
+        A.x + (column - (columns - 1) / 2) * A.pitch,
+        A.block / 2 + row * A.pitch,
+        A.z,
+      );
+      chunks.push({ kind: 'fixed', floor: 0, seed: i, home, rotation: new Euler() });
+      const add = (c: number, w: number, h: number, d: number, x: number, y: number, z: number) =>
+        parts.push({ ...box(c, w, h, d, x, y, z), chunk });
+      const front = A.block / 2;
+      const gone = part.state === 'crumbled';
+      if (gone) {
+        // The shell is left: floor, back and one post, with the rubble of what was hollow.
+        add(C.slate, A.block, 0.1, A.block, 0, -front + 0.05, 0);
+        add(C.ink, A.block, A.block, 0.1, 0, 0, -front + 0.05);
+        add(C.debris, 0.4, 0.26, 0.36, -0.2, -front + 0.23, 0.2);
+        add(C.debris, 0.28, 0.2, 0.26, 0.28, -front + 0.2, 0.34);
+        add(C.debris, 0.2, 0.14, 0.2, 0.05, -front + 0.17, 0.5);
+      } else {
+        add(i % 2 === 0 ? C.wallCream : C.offWhite, A.block, A.block, A.block, 0, 0, 0);
+        const f = front + 0.03;
+        switch (part.look) {
+          case 'tuer':
+            add(C.crane, 0.5, 0.85, 0.06, 0, -0.12, f);
+            add(C.ink, 0.08, 0.08, 0.08, 0.15, -0.12, f + 0.03);
+            break;
+          case 'fenster':
+            add(GLASS, 0.6, 0.5, 0.06, 0, 0.1, f);
+            add(C.white, 0.66, 0.06, 0.08, 0, -0.18, f);
+            break;
+          case 'rohr':
+            add(C.steel, 0.16, 0.9, 0.16, -0.2, 0, f + 0.05);
+            add(C.steel, 0.5, 0.16, 0.16, 0.05, 0.3, f + 0.05);
+            break;
+          case 'tafel':
+            add(C.white, 0.66, 0.46, 0.06, 0, 0.1, f);
+            add(C.ink, 0.44, 0.06, 0.08, 0, 0.18, f);
+            add(C.ink, 0.3, 0.06, 0.08, -0.07, 0.03, f);
+            break;
+          case 'wand':
+            add(C.slate, 0.9, 0.06, 0.06, 0, 0.2, f);
+            add(C.slate, 0.9, 0.06, 0.06, 0, -0.2, f);
+            break;
+        }
+        if (part.state === 'missed' || part.state === 'damaged') {
+          add(C.ink, 0.08, 0.6, 0.08, -0.32, 0.05, f + 0.04);
+          add(C.ink, 0.3, 0.08, 0.08, -0.2, -0.2, f + 0.04);
+        }
+      }
+      const mark = (color: number) => add(color, 0.34, 0.34, 0.08, 0.36, 0.36, front + 0.1);
+      const sign = front + 0.15;
+      if (part.state === 'knocked') {
+        // The mark of the hammer: a pale ring where it struck.
+        mark(C.vividYellow);
+        add(C.ink, 0.14, 0.14, 0.06, 0.36, 0.36, sign);
+      } else if (part.state === 'solid') {
+        mark(C.green);
+        add(C.white, 0.08, 0.22, 0.06, 0.42, 0.38, sign);
+        add(C.white, 0.14, 0.08, 0.06, 0.31, 0.3, sign);
+      } else if (part.state === 'missed' || part.state === 'damaged') {
+        mark(C.vividRed);
+        add(C.white, 0.24, 0.08, 0.06, 0.36, 0.36, sign);
+      } else if (gone) {
+        add(C.green, 0.34, 0.34, 0.08, 0.36, 0.36, -front + 0.14);
+        add(C.white, 0.08, 0.22, 0.06, 0.42, 0.38, -front + 0.19);
+        add(C.white, 0.14, 0.08, 0.06, 0.31, 0.3, -front + 0.19);
+      }
+      if (part.selected) {
+        const edge = A.block / 2 + 0.04;
+        for (const side of [-edge, edge]) {
+          add(C.vividYellow, 0.1, A.block + 0.18, 0.1, side, 0, front + 0.05);
+          add(C.vividYellow, A.block + 0.18, 0.1, 0.1, 0, side, front + 0.05);
+        }
+      }
+      if (part.pickable) {
+        visual.pins.push({
+          siteId: part.id,
+          position: new Vector3(home.x, home.y - PLOT_TOP + 0.25, home.z + front),
+          selected: part.selected,
+        });
+      }
+    });
+  }
+
   function addMeasurePart(
     parts: TowerPart[],
     chunk: number,
@@ -1344,6 +1445,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       addCrane(parts, topChunk, 1, -1, -1);
     }
 
+    if (lot.annex) addAnnex(parts, chunks, visual, lot.annex);
     // P-78: the slab takes the place of the module that would hang there.
     if (lot.slab && !lot.collapsed) addSlab(parts, chunks, visual, lot.slab, topX, topY, topZ);
 
@@ -1892,9 +1994,24 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       targetGoal.set(position.x, tall * 0.45, position.z);
       if (lot?.slab) {
         // P-78: the game is on the slab, so the camera comes close to the top of the building.
-        spanX = TUNING.slab.viewSpan;
+        // Upright, as on a phone, the width decides: the slab alone fills it, so a finger finds a crate.
+        spanX = width < height ? TUNING.slab.viewSpanUpright : TUNING.slab.viewSpan;
         spanY = TUNING.slab.viewSpan * 0.8;
         targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.slab.lift, position.z);
+      } else if (lot?.tour?.some((marker) => marker.at) && width < height) {
+        // P-75: upright, the rings of places fill the picture, so the pins stand further apart.
+        spanX = TUNING.tour.viewSpanUpright;
+        spanY = TUNING.tour.viewSpanUpright * 0.8;
+        targetGoal.set(position.x, TUNING.tour.liftUpright, position.z);
+      } else if (lot?.annex) {
+        // P-81: the game is at the annex in front of the tower.
+        spanX = TUNING.annex.viewSpan;
+        spanY = TUNING.annex.viewSpan * 0.7;
+        targetGoal.set(
+          position.x + TUNING.annex.x,
+          TUNING.annex.pitch,
+          position.z + TUNING.annex.z,
+        );
       } else if (lot?.signs) {
         // P-80: the signs are on the upper floors; the camera shows all of their slots.
         spanX = TUNING.sign.viewSpan;

@@ -109,6 +109,27 @@ export interface SiteSign {
   pickable: boolean;
 }
 
+/** One part of the annex (P-81). */
+export interface AnnexPart {
+  id: string;
+  look: 'tuer' | 'rohr' | 'tafel' | 'fenster' | 'wand';
+  /**
+   * `open`: untouched. `knocked`: sounded with the hammer. Then what the inspection brought:
+   * `solid` stands, `crumbled` was hollow and fell, `missed` is hollow and still stands,
+   * `damaged` was sound and got hurt.
+   */
+  state: 'open' | 'knocked' | 'solid' | 'crumbled' | 'missed' | 'damaged';
+  /** The part being inspected. */
+  selected: boolean;
+  /** Whether the part has a button in the picture (P-76). */
+  pickable: boolean;
+}
+
+/** P-81: a small building in front of the tower, made of parts that are inspected one by one. */
+export interface AnnexModel {
+  parts: AnnexPart[];
+}
+
 /** Where a place of the tour lies on the canvas, in CSS pixels from its top left corner. */
 export interface MarkerSpot {
   siteId: string;
@@ -145,6 +166,8 @@ export interface LotModel {
   plots?: PlotSpot[] | null;
   /** P-80: signs on the building, while a game watches it. */
   signs?: SiteSign[] | null;
+  /** P-81: the annex in front of the building, while a game inspects it. */
+  annex?: AnnexModel | null;
   /** M-28: the event that hangs over the site or has just been resolved; null otherwise. */
   threat: ThreatMark | null;
   /** M-28: the measures taken against events; they stay on the finished building. */

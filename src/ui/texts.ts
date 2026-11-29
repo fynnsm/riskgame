@@ -970,6 +970,19 @@ export const T = {
         gameLead:
           'Du prüfst die Beweisstücke eines gescheiterten Nachbarprojekts und benennst die Hauptursache.',
         draft: 'Entwurf',
+        // P-310, P-312: the same game told as an inspection of the neighbouring building.
+        site: {
+          title: 'Abnahme mit dem Hammer',
+          lead: 'Die Bauleitung der AI hat den Nachbarbau über Nacht hochgezogen. Jedes Beweisstück ist eines seiner Bauteile. Du nimmst sie einzeln ab: Was in Ordnung ist, bleibt stehen. Was du beanstandest und wirklich hohl ist, bröckelt.',
+          hint: 'Tippe das markierte Bauteil an, um es abzuklopfen.',
+          progress: (n: number, total: number) => `Bauteil ${n} von ${total}`,
+          check: (cost: number, left: number) =>
+            `Abklopfen (kostet ${cost} Zeit, noch ${left}-mal möglich)`,
+          checkUsedUp: 'Abklopfen (aufgebraucht)',
+          checkDone: 'Abgeklopft',
+          verdictHeading: 'Dein Urteil',
+          spot: (title: string) => `Abklopfen: ${title}`,
+        },
         brief: {
           caseLabel: 'Der Fall',
           task: (pieces: number) =>

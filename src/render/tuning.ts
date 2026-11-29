@@ -146,6 +146,7 @@ export const TUNING = {
     fieldButton: 0.48,
     /** What the camera shows of the scene while the slab is played on. */
     viewSpan: 8.4,
+    viewSpanUpright: 7.2,
   },
   /** P-79: building plots on the building. */
   plot: {
@@ -155,10 +156,15 @@ export const TUNING = {
     /** Storm clouds hang lower than in a level, so the close camera still shows them. */
     cloudHeight: 3.4,
   },
+  /** P-81: the annex in front of the tower. Size of a part, the step from part to part, where it stands (left of the street lamp). */
+  annex: { block: 1.2, pitch: 1.28, x: -0.9, z: 4.3, viewSpan: 8.6 },
   /** P-80: signs on the building. The camera shows three floors from the top. */
   sign: { viewSpan: 8.5, lift: -2 },
   /** M-15: the site tour. Where each place lies on the plot, and how the drone flies. */
   tour: {
+    /** What an upright window shows of the plot while places on the rings are picked (P-75). */
+    viewSpanUpright: 11,
+    liftUpright: 1.2,
     spots: {
       lager: { x: -3.2, z: 2.3 },
       kran: { x: -3.3, z: -3.2 },

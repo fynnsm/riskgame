@@ -113,3 +113,13 @@
   font-weight: 700;
   line-height: 16px;
 }
+
+/* P-81: the part of the annex that is being inspected. */
+.tour-marker[data-kind='part'] {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 80%);
+  border-radius: 8px;
+}

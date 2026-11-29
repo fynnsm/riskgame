@@ -41,8 +41,14 @@ function screen(state: UntersuchungState, children: Child[], attrs: Record<strin
   );
 }
 
-const eyebrow = (extra?: string) =>
-  el('p', { class: 'eyebrow', text: extra ? `${X.gameTitle} · ${extra}` : X.gameTitle });
+const eyebrow = (ctx: Ctx, extra?: string) => {
+  const title = ctx.picture ? X.site.title : X.gameTitle;
+  return el('p', { class: 'eyebrow', text: extra ? `${title} · ${extra}` : title });
+};
+
+/** P-310: at the building a piece of evidence is a part of it. */
+const progress = (ctx: Ctx, state: UntersuchungState) =>
+  (ctx.picture ? X.site.progress : X.evidence.progress)(state.index + 1, state.evidenceIds.length);
 
 const next = (label: string, send: Send, input: PhaseInput) =>
   el('div', { class: 'actions' }, [
@@ -77,8 +83,8 @@ function briefScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLElemen
   const { fall } = ctx.phase.spiel;
   return screen(state, [
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
-    heading(X.gameTitle),
-    el('p', { text: X.gameLead }),
+    heading(ctx.picture ? X.site.title : X.gameTitle),
+    el('p', { text: ctx.picture ? X.site.lead : X.gameLead }),
     el('section', { class: 'card', attrs: { 'data-testid': 'case' } }, [
       el('p', { class: 'eyebrow', text: X.brief.caseLabel }),
       el('h2', { text: fall.titel }),
@@ -104,9 +110,11 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
   if (!piece) throw new Error('The investigation has no piece of evidence to show');
   const checked = state.checked.includes(piece.id);
   const left = checksLeft(state);
-  let checkLabel: string = X.evidence.check(-B.checkDelta.zeit, left);
-  if (checked) checkLabel = X.evidence.checkDone;
-  else if (left <= 0) checkLabel = X.evidence.checkUsedUp;
+  // P-312: at the building the check is a knock with the hammer.
+  const words = ctx.picture ? X.site : X.evidence;
+  let checkLabel: string = words.check(-B.checkDelta.zeit, left);
+  if (checked) checkLabel = words.checkDone;
+  else if (left <= 0) checkLabel = words.checkUsedUp;
   const check = button(checkLabel, () => send({ type: 'check', evidenceId: piece.id }), {
     testId: 'check',
     disabled: checked || left <= 0,
@@ -115,7 +123,7 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
   return screen(
     state,
     [
-      eyebrow(X.evidence.progress(state.index + 1, state.evidenceIds.length)),
+      eyebrow(ctx, progress(ctx, state)),
       ctx.showDraftLabels && piece.status === 'entwurf'
         ? el('p', { class: 'draft-badge', text: X.draft, attrs: { 'data-testid': 'draft' } })
         : null,
@@ -123,7 +131,10 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
       record(piece),
       checked ? checkResult(piece.pruefung) : null,
       el('div', { class: 'actions' }, [check]),
-      el('h2', { text: X.evidence.verdictHeading }),
+      ctx.picture && !checked && left > 0
+        ? el('p', { class: 'muted small', text: X.site.hint })
+        : null,
+      el('h2', { text: words.verdictHeading }),
       el(
         'div',
         { class: 'options' },
@@ -169,7 +180,7 @@ function verdictScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLElem
   return screen(
     state,
     [
-      eyebrow(X.evidence.progress(state.index + 1, state.evidenceIds.length)),
+      eyebrow(ctx, progress(ctx, state)),
       heading(X.verdict[last.result]),
       el('p', {
         class: 'phase-untersuchung-result',
@@ -218,7 +229,7 @@ function summary(records: readonly VerdictRecord[], spiel: UntersuchungSpiel): H
 function causeScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLElement {
   const { spiel } = ctx.phase;
   return screen(state, [
-    eyebrow(),
+    eyebrow(ctx),
     heading(X.cause.heading),
     el('p', { text: X.cause.lead }),
     el('h2', { text: X.cause.summaryHeading }),
@@ -260,7 +271,7 @@ function causeResultScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTML
   return screen(
     state,
     [
-      eyebrow(),
+      eyebrow(ctx),
       heading(X.causeResult[rating]),
       el('p', {
         class: 'phase-untersuchung-result',
@@ -322,7 +333,7 @@ function reportScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEleme
   return screen(
     state,
     [
-      eyebrow(),
+      eyebrow(ctx),
       heading(X.report.heading),
       el('p', {
         text: X.report.score(points, max),
@@ -371,5 +382,16 @@ export const untersuchungView = definePhaseView<UntersuchungState, UntersuchungS
       case 'done':
         return reportScreen(state, ctx, send);
     }
+  },
+  // P-312: a tap on the part on the table knocks on it, if a check is left for it.
+  pick(spotId, state, ctx, send) {
+    const piece = state.stage === 'evidence' ? currentEvidence(state, ctx.phase.spiel) : null;
+    if (!piece || spotId !== `part:${piece.id}`) return;
+    if (state.checked.includes(piece.id) || checksLeft(state) <= 0) return;
+    send({ type: 'check', evidenceId: piece.id });
+  },
+  spotName(spotId, _state, ctx) {
+    const piece = ctx.phase.spiel.beweisstuecke.find((p) => `part:${p.id}` === spotId);
+    return piece ? X.site.spot(piece.titel) : '';
   },
 });

@@ -133,6 +133,7 @@ export function projectSceneModel(
           plots: site.plots ?? null,
           threat: site.threat ?? null,
           signs: site.signs ?? null,
+          annex: site.annex ?? null,
         }
       : {}),
   };

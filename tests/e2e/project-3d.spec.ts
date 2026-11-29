@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
 import type { LeitstandState } from '../../src/core/phases/leitstand.ts';
 import type { MassnahmenState } from '../../src/core/phases/massnahmen.ts';
+import type { UntersuchungState } from '../../src/core/phases/untersuchung.ts';
 import { TUNING } from '../../src/render/tuning.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import type { Table } from './support/project.ts';
@@ -438,3 +439,96 @@ test('keeps the crack watch: a sign is tapped, decided, and grows over the weeks
   await expect.poll(() => signs.count()).toBeGreaterThan(0);
   await expect(screen(page, 'error')).toHaveCount(0);
 });
+
+test('inspects the annex with the hammer: a part is knocked on in the picture and judged (P-81, P-312)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(4));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const start = table.run.game as UntersuchungState;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // Nothing to knock on before the case is opened.
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await page.getByTestId('next').click();
+  await expect(game).toHaveAttribute('data-evidence', start.evidenceIds[0] ?? '');
+
+  // Only the part on the table has a button; a tap knocks on it.
+  const parts = page.locator('.tour-marker[data-kind="part"]');
+  await expect(parts).toHaveCount(1);
+  await expect(parts).toHaveAttribute('data-marker', `part:${start.evidenceIds[0]}`);
+  const left = Number(await page.getByTestId('check').getAttribute('data-left'));
+  await clickFreeMarker(page, '.tour-marker[data-kind="part"]');
+  await expect(page.getByTestId('check-result')).toBeVisible();
+  await expect(page.getByTestId('check')).toHaveAttribute('data-left', String(left - 1));
+  // A part that is knocked on offers no second knock.
+  await expect(parts).toHaveCount(0);
+
+  // The finding by keyboard (keys 1 to 4), then the next part is on the table.
+  await page.keyboard.press('4');
+  await expect(page.getByTestId('verdict-points')).toBeVisible();
+  await page.getByTestId('next').click();
+  await expect(game).toHaveAttribute('data-evidence', start.evidenceIds[1] ?? '');
+  await expect(parts).toHaveAttribute('data-marker', `part:${start.evidenceIds[1]}`);
+
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(game).toHaveAttribute('data-evidence', start.evidenceIds[1] ?? '');
+  await expect(parts).toHaveCount(1);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+/** The first input of a game whose buttons in the picture only come after it; null where they are there at once. */
+const TO_BUTTONS: readonly ({ type: string } | null)[] = [
+  null,
+  null,
+  { type: 'adoptAi' },
+  null,
+  { type: 'openCase' },
+];
+
+for (const [index, first] of TO_BUTTONS.entries()) {
+  test(`keeps the game of phase ${index + 1} in reach of a finger: every button in the picture is free and above the card (P-76)`, async ({
+    page,
+  }) => {
+    test.slow();
+    let table = open(projectAfter(index));
+    while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+    if (first) table = send(table, first);
+    await openWith(page, '/?quality=1', progressWith(table.save));
+    await page.getByTestId('project-begin').click();
+    await expect(app(page)).toHaveAttribute('data-site', 'true');
+    const markers = page.locator('.tour-marker');
+    await expect.poll(() => markers.count()).toBeGreaterThan(0);
+    const upright = (page.viewportSize()?.width ?? 0) < (page.viewportSize()?.height ?? 0);
+    // The camera may still be moving; the buttons follow it.
+    await expect
+      .poll(
+        () =>
+          page.evaluate((narrow) => {
+            const panel = document.querySelector('.panel')?.getBoundingClientRect();
+            const problems: string[] = [];
+            for (const node of document.querySelectorAll<HTMLElement>('.tour-marker')) {
+              const box = node.getBoundingClientRect();
+              const x = box.left + box.width / 2;
+              const y = box.top + box.height / 2;
+              const id = node.dataset.marker ?? '';
+              if (document.elementFromPoint(x, y) !== node) problems.push(`${id} is covered`);
+              if (x < 0 || x > innerWidth || y < 0) problems.push(`${id} is outside`);
+              if (narrow && panel && y > panel.top) problems.push(`${id} is under the card`);
+            }
+            return problems;
+          }, upright),
+        { timeout: 15_000 },
+      )
+      .toEqual([]);
+    // On a phone the card leaves at least half of the window to the picture.
+    if (upright) {
+      const panel = await page.locator('.panel').boundingBox();
+      expect(panel?.y ?? 0).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 0) * 0.5);
+    }
+  });
+}
