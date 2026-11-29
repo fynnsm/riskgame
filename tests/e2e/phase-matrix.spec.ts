@@ -282,9 +282,14 @@ test('stays where the player scrolled to when a card is placed', async ({ page }
   const panel = page.locator('.panel');
   // The last row of the matrix is below the fold in both window sizes; bring it up.
   await page.getByTestId('matrix-previous').scrollIntoViewIfNeeded();
+  // On a phone the matrix is taller than the panel, so its middle may have left the top by
+  // now. Bring the field back before measuring: a click scrolls to its target by itself, and
+  // that scrolling is not what this test is about.
+  const field = page.getByTestId('matrix-place-mittel-mittel');
+  await field.scrollIntoViewIfNeeded();
   const before = await panel.evaluate((node) => node.scrollTop);
   expect(before).toBeGreaterThan(0);
-  await page.getByTestId('matrix-place-mittel-mittel').click();
+  await field.click();
   await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'true');
   expect(await panel.evaluate((node) => node.scrollTop)).toBe(before);
   // A new stage starts at the top again.

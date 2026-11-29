@@ -34,6 +34,10 @@
   --focus: #0b57d0;
   --sky: #a9def5;
 
+  /* Bars: the unlit part, and the ground of a gauge in the critical range. */
+  --track: #dbe3ec;
+  --risky-soft: #ffe9e4;
+
   --radius: 10px;
   --radius-panel: 16px;
   --edge-width: 3px;
@@ -214,56 +218,143 @@ body {
   max-width: 620px;
 }
 
+/*
+ * D-06: a gauge is a small board with its symbol and name, its number, and a bar of ten
+ * segments. The band (green, orange, red) repeats what the number says; in the critical range
+ * a mark, a frame and a tinted ground are added (N-303).
+ */
 .gauge {
-  background: rgb(243 248 252 / 95%);
-  border: 2px solid #ffffff;
-  border-radius: 10px;
-  box-shadow: 0 0 0 2px #8fb8d6;
-  padding: 4px 7px 6px;
-  font-family: var(--pixel);
-  font-size: 0.8rem;
-  line-height: 1.25;
+  position: relative;
   display: grid;
-  gap: 3px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 6px;
+  min-width: 0;
+  padding: 4px 8px 6px;
+  background: var(--card);
+  border: var(--edge-width) solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--drop);
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-size: 0.85rem;
+  line-height: 1.2;
 }
 
 .gauge-label {
-  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .gauge-value {
   font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
 }
 
-.gauge-bar {
-  height: 12px;
-  padding: 2px;
-  background: var(--dark);
-  border-radius: 4px;
-  overflow: hidden;
+.gauge-number {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.gauge-fill {
-  height: 100%;
-  border-radius: 2px;
-  transition: width 0.4s ease;
+.gauge-segs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
 }
 
-/* The colour repeats what the number says; below the critical mark the word «kritisch» appears too. */
-.gauge-high {
-  background: #5fd068;
+.gauge-seg {
+  height: 10px;
+  border-radius: 1px;
+  background: var(--track);
 }
 
-.gauge-mid {
-  background: #ffd23f;
+.gauge-high .gauge-seg-on {
+  background: var(--good-fill);
 }
 
-.gauge-low {
-  background: repeating-linear-gradient(45deg, #ff5a4f 0 5px, #ffb0aa 5px 10px);
+.gauge-mid .gauge-seg-on {
+  background: var(--warn);
+}
+
+.gauge-low .gauge-seg-on {
+  background: var(--risky-fill);
 }
 
 .gauge-critical {
-  box-shadow: 0 0 0 3px var(--risky);
+  background: var(--risky-soft);
+  box-shadow:
+    var(--drop),
+    0 0 0 3px var(--risky-fill);
+}
+
+.gauge-critical .gauge-value {
+  color: var(--risky);
+}
+
+/* The word is for screen readers; the mark beside the number says it to the eye. */
+.gauge-critical-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gauge-critical-mark {
+  font-weight: 800;
+}
+
+/* D-06: the bar that says in which of the five phases the project stands. */
+.phase-host:empty {
+  display: none;
+}
+
+.phase-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  background: var(--edge);
+  color: var(--card);
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-weight: 700;
+}
+
+.phase-bar-text {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.phase-steps {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 60px;
+}
+
+.phase-step {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ink-soft);
+}
+
+.phase-step-done {
+  background: var(--good-fill);
+}
+
+.phase-step-now {
+  background: var(--signal);
 }
 
 .stepper {
@@ -867,12 +958,6 @@ p {
   border: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .gauge-fill {
-    transition: none;
-  }
-}
-
 /* --- Look of the sketch: chunky, bright, slightly pixelated --- */
 h1,
 h2,
@@ -906,12 +991,6 @@ h3,
   .btn {
     transition: none;
   }
-}
-
-/* A5: on a narrow phone the three gauges must fit beside the menu button without spilling. */
-.gauge {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .menu-symbol {
@@ -1154,16 +1233,6 @@ h3,
 }
 
 /* G-60: a symbol per gauge, drawn with CSS: a coin, a clock, a building. */
-.gauge {
-  position: relative;
-}
-
-.gauge-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
 .gauge-icon {
   flex: none;
   position: relative;
@@ -1255,14 +1324,16 @@ h3,
   }
 }
 
-/* Below 30 the frame pulses calmly; the word «kritisch» says the same. */
+/* In the critical range the frame pulses calmly; mark, number and bar say the same. */
 .gauge-critical {
   animation: calm-pulse 2.2s ease-in-out infinite;
 }
 
 @keyframes calm-pulse {
   50% {
-    box-shadow: 0 0 0 5px rgb(155 34 38 / 45%);
+    box-shadow:
+      var(--drop),
+      0 0 0 6px var(--risky-fill);
   }
 }
 
@@ -1488,58 +1559,22 @@ h3,
   margin-left: 6px;
 }
 
-/* N4: no word of a gauge may break. */
-.gauge {
-  overflow-wrap: normal;
-}
-
-.gauge-label,
-.gauge-number {
-  white-space: nowrap;
-}
-
-.gauge-critical-mark {
-  display: none;
-  font-weight: 800;
-}
-
 @media (max-width: 480px) {
   .btn-mute .menu-word {
     margin-left: 0;
   }
 }
 
-/* Below 430px a gauge shows its symbol and its value only; the name stays as aria-label. */
+/*
+ * N4: where the gauges share their row with the buttons (the game with five levels), a narrow
+ * phone shows symbol and value only; the name stays as aria-label.
+ */
 @media (max-width: 430px) {
-  .gauge {
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    column-gap: 4px;
+  #app:not([data-mode='project']) .gauge {
+    padding: 4px 6px 6px;
   }
 
-  .gauge-label {
-    order: 1;
-    gap: 0;
-  }
-
-  .gauge-value {
-    order: 2;
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .gauge-bar {
-    order: 3;
-    grid-column: 1 / -1;
-  }
-
-  .gauge-icon {
-    transform: none;
-    margin: 0;
-  }
-
-  .gauge-name,
-  .gauge-critical-word {
+  #app:not([data-mode='project']) .gauge-name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1547,8 +1582,37 @@ h3,
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
 
-  .gauge-critical-mark {
+/*
+ * D-06: in the project the buttons share the first row with the phase bar, and the gauges
+ * get a row of their own. So a gauge is wide enough for name and number on every screen.
+ */
+#app[data-mode='project'] .top-bar {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+#app[data-mode='project'] .phase-host {
+  flex: 1;
+  min-width: 0;
+}
+
+#app[data-mode='project'] .phase-bar {
+  height: 100%;
+}
+
+#app[data-mode='project'] .hud-host {
+  flex: 1 0 100%;
+}
+
+/* The title of the phase joins where there is room for it. */
+.phase-bar-title {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .phase-bar-title {
     display: inline;
   }
 }

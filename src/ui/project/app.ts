@@ -15,6 +15,7 @@ import {
   isFinished,
   isSaveUsable,
   phaseEnv,
+  phaseSteps,
   play,
   proceed,
   projectDraw,
@@ -40,6 +41,7 @@ import {
   feedbackScreen,
   finalScreen,
   lateReportScreen,
+  phaseBar,
   phaseResultScreen,
   projectDebug,
   projectHud,
@@ -125,6 +127,7 @@ export function createProjectApp(options: ProjectAppOptions): App {
    */
   const markerHost = el('div', { class: 'tour-markers', attrs: { 'aria-hidden': 'true' } });
   const hudHost = el('div', { class: 'hud-host' });
+  const phaseHost = el('div', { class: 'phase-host' });
   const panel = el('main', { class: 'panel' });
   const menuButton = button('', () => toggle('menu'), { class: 'btn-menu', testId: 'menu' });
   // On a narrow phone only the symbol is shown; the word stays for screen readers (A5).
@@ -146,7 +149,13 @@ export function createProjectApp(options: ProjectAppOptions): App {
     class: 'btn-sheet',
     testId: 'sheet-toggle',
   });
-  const topBar = el('div', { class: 'top-bar' }, [menuButton, muteButton, registerButton, hudHost]);
+  const topBar = el('div', { class: 'top-bar' }, [
+    menuButton,
+    muteButton,
+    registerButton,
+    phaseHost,
+    hudHost,
+  ]);
 
   /** F-802: always visible, and the choice is remembered. */
   function paintMute(): void {
@@ -578,12 +587,15 @@ export function createProjectApp(options: ProjectAppOptions): App {
       panel.append(screen);
       panel.scrollTop = 0;
       clear(hudHost);
+      clear(phaseHost);
       const project = progress.project;
       const inPlay = project !== null && entered && overlay !== 'error';
       if (inPlay) {
         hudHost.append(
           projectHud(run?.gauges ?? project.checkpoint.gauges, run?.lastDelta ?? null),
         );
+        const title = content?.phases[project.phaseNr - 1]?.titel ?? null;
+        phaseHost.append(phaseBar(phaseSteps(project), title));
       }
       registerButton.hidden = !inPlay;
       registerButton.setAttribute('aria-pressed', String(overlay === 'register'));
@@ -612,6 +624,7 @@ export function createProjectApp(options: ProjectAppOptions): App {
     overlay = 'error';
     try {
       clear(hudHost);
+      clear(phaseHost);
       clear(panel);
       panel.append(errorScreen(report(), { copy: copyReport, reload: () => env.reload() }));
       menuButton.hidden = true;

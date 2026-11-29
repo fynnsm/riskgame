@@ -64,6 +64,17 @@ export function isFinished(save: ProjectSave): boolean {
   return save.phaseNr > PHASE_COUNT;
 }
 
+/** D-06: where the project stands, one entry per phase in order. */
+export type PhaseStep = 'done' | 'now' | 'todo';
+
+export function phaseSteps(save: ProjectSave): PhaseStep[] {
+  return Array.from({ length: PHASE_COUNT }, (_, index) => {
+    const nummer = index + 1;
+    if (nummer < save.phaseNr) return 'done';
+    return nummer === save.phaseNr ? 'now' : 'todo';
+  });
+}
+
 const UINT32 = 0x1_0000_0000;
 
 /**

@@ -23,6 +23,8 @@ const TEXT_PAIRS: [text: string, surface: string][] = [
   ['--ok', '--card'],
   ['--risky', '--card'],
   ['--card', '--edge'],
+  ['--ink', '--risky-soft'],
+  ['--risky', '--risky-soft'],
 ];
 
 /** The focus frame against everything a button can lie on (D-03). */
@@ -47,6 +49,8 @@ describe('design tokens (D-01, D-05)', () => {
       '--risky-fill',
       '--focus',
       '--sky',
+      '--track',
+      '--risky-soft',
     ]) {
       expect(TOKENS.get(name), name).toMatch(/^#[0-9a-f]{6}$/);
     }
