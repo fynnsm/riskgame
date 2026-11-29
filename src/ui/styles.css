@@ -1,19 +1,55 @@
+/*
+ * The kit «Bautafel» (D-01): every colour, face, radius and edge of the interface has a name
+ * here. Rules below use the names. tests/unit/ui/design-tokens.test.ts measures the contrast
+ * of the pairs in use (D-05), so a new pair belongs into that list.
+ */
 :root {
-  --ink: #17202b;
-  --ink-soft: #46546a;
-  --paper: #f3f8fc;
+  /* Night blue: text and every edge. */
+  --ink: #16233a;
+  --ink-soft: #4a5a72;
+  --edge: var(--ink);
+  --dark: var(--ink);
+
+  /* Board white: the panel and all cards are opaque (D-04). */
   --card: #ffffff;
-  --line: #b9cfe0;
-  --accent: #1b4b82;
-  --accent-ink: #ffffff;
-  --sky: #a9def5;
-  --dark: #26334d;
+  --paper: #f4f7fa;
+  --card-hover: #eaf1f8;
+  --card-muted: #e4ebf2;
+  --line: #c3cfdc;
+
+  /* Signal yellow: the one main button of a page, the signboard. */
+  --signal: #ffc61a;
+  --signal-strong: #f2b400;
+
+  /* States. The -fill values colour bars and frames; text uses the darker ones. */
+  --warn: #f47b20;
   --good: #1c6b3a;
+  --good-fill: #2e9e5b;
   --ok: #72560a;
   --risky: #9b2226;
-  --radius: 12px;
+  --risky-fill: #c8321f;
+
+  --accent: #1b4b82;
+  --accent-ink: #ffffff;
+  --focus: #0b57d0;
+  --sky: #a9def5;
+
+  --radius: 10px;
+  --radius-panel: 16px;
+  --edge-width: 3px;
+  --drop: 0 4px 0 var(--edge);
+  --drop-pressed: 0 1px 0 var(--edge);
+  --drop-panel: 0 6px 0 rgb(22 35 58 / 35%);
   --panel-width: clamp(380px, 36vw, 540px);
-  --pixel: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, 'Courier New', monospace;
+
+  /*
+   * D-02: titles and buttons in the narrow face the device brings along; where there is none,
+   * the ordinary one. A bundled face would go in front (REQUIREMENTS 15.1).
+   */
+  --display:
+    'Avenir Next Condensed', 'Roboto Condensed', 'Bahnschrift', 'DIN Condensed', 'Arial Narrow',
+    system-ui, sans-serif;
+  --pixel: var(--display);
   font-family:
     system-ui,
     -apple-system,
@@ -26,6 +62,8 @@
   line-height: 1.5;
   color: var(--ink);
 }
+
+/* end of kit */
 
 *,
 *::before,
@@ -110,12 +148,10 @@ body {
   height: 54dvh;
   overflow-y: auto;
   padding: 14px 16px 20px;
-  background: rgb(243 248 252 / 96%);
-  border: 3px solid #ffffff;
-  border-radius: 16px;
-  box-shadow:
-    0 0 0 3px #8fb8d6,
-    0 8px 24px rgb(20 40 70 / 28%);
+  background: var(--card);
+  border: var(--edge-width) solid var(--edge);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--drop-panel);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -286,16 +322,19 @@ h3 {
   margin: 1.1em 0 0.35em;
 }
 
+/* A narrow face reads smaller than its size says, so the titles are set a step larger. */
 h1 {
-  font-size: 1.45rem;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
 h2 {
-  font-size: 1.05rem;
+  font-size: 1.25rem;
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: 1.1rem;
 }
 
 p {
@@ -310,10 +349,8 @@ p {
 .eyebrow {
   margin: 0 0 4px;
   color: var(--ink-soft);
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .lead {
@@ -337,49 +374,55 @@ p {
 .btn {
   min-height: 48px;
   padding: 10px 16px;
-  border: 2px solid var(--accent);
+  border: var(--edge-width) solid var(--edge);
   border-radius: var(--radius);
   background: var(--card);
-  color: var(--accent);
+  color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-family: var(--display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  font-stretch: condensed;
+  letter-spacing: 0.01em;
+  box-shadow: var(--drop);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .btn:hover {
-  background: #e8eef6;
+  background: var(--card-hover);
 }
 
+/* D-03: the frame of the keyboard focus stands out from white, yellow and sky. */
 .btn:focus-visible {
-  outline: 3px solid #f2a900;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: var(--drop-pressed);
+}
+
+/* D-03: the one main button of a page. */
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--signal);
 }
 
 .btn-primary:hover {
-  background: #143a66;
+  background: var(--signal-strong);
 }
 
 .btn-danger {
   border-color: var(--risky);
   color: var(--risky);
+  box-shadow: 0 4px 0 var(--risky);
 }
 
 .btn-menu {
+  flex: none;
   min-height: 44px;
-  padding: 6px 14px;
-  border-color: #fff;
-  background: transparent;
-  color: #fff;
-}
-
-.btn-menu:hover {
-  background: rgb(255 255 255 / 15%);
+  padding: 6px 12px;
 }
 
 .actions {
@@ -395,7 +438,7 @@ p {
 
 .card {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 2px solid var(--line);
   border-radius: var(--radius);
   padding: 12px 14px;
   margin: 10px 0;
@@ -411,7 +454,7 @@ p {
 }
 
 .level-locked {
-  background: #eceff3;
+  background: var(--card-muted);
 }
 
 .status {
@@ -835,62 +878,14 @@ h1,
 h2,
 h3,
 .eyebrow,
-.btn,
 .rating,
 .stars {
-  font-family: var(--pixel);
-}
-
-h1 {
-  letter-spacing: -0.01em;
+  font-family: var(--display);
+  font-stretch: condensed;
 }
 
 .btn {
-  border-width: 2px;
-  border-color: var(--dark);
-  border-radius: 10px;
-  background: #ffffff;
-  color: var(--ink);
-  font-weight: 800;
-  box-shadow: 0 4px 0 var(--dark);
   transition: transform 0.05s;
-}
-
-.btn:hover {
-  background: #e3f1fb;
-}
-
-.btn:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--dark);
-}
-
-.btn-primary {
-  background: #ffd23f;
-  color: var(--ink);
-}
-
-.btn-primary:hover {
-  background: #ffc20a;
-}
-
-.btn-danger {
-  border-color: var(--risky);
-  color: var(--risky);
-  box-shadow: 0 4px 0 var(--risky);
-}
-
-.btn-menu {
-  flex: none;
-  min-height: 44px;
-  padding: 6px 12px;
-  background: rgb(243 248 252 / 95%);
-  color: var(--ink);
-  border-color: var(--dark);
-}
-
-.btn-menu:hover {
-  background: #ffffff;
 }
 
 /* F-207: all three options share one neutral style; nothing hints at the rating. */
@@ -905,14 +900,6 @@ h1 {
   background: var(--dark);
   font-family: var(--pixel);
   border-radius: 6px;
-}
-
-.card {
-  border: 2px solid var(--line);
-}
-
-.level-locked {
-  background: #e4ebf2;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1113,7 +1100,7 @@ h1 {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--dark);
-  text-shadow: 2px 2px 0 #ffd23f;
+  text-shadow: 2px 2px 0 var(--signal);
 }
 
 .actions-main .btn {
@@ -1307,7 +1294,7 @@ h1 {
 }
 
 .btn-sheet:focus-visible {
-  outline: 3px solid #f2a900;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1473,7 +1460,7 @@ h1 {
   font-weight: 800;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  text-shadow: 2px 2px 0 #ffd23f;
+  text-shadow: 2px 2px 0 var(--signal);
 }
 
 /* N5: the levels of the overall evaluation in two columns. */
@@ -1601,7 +1588,7 @@ h1 {
   margin: 0 -16px -20px;
   padding: 26px 16px 14px;
   border: 0;
-  background: linear-gradient(rgb(243 248 252 / 0%), rgb(243 248 252 / 98%) 45%);
+  background: linear-gradient(rgb(255 255 255 / 0%), var(--card) 45%);
   color: var(--ink);
   font-family: var(--pixel);
   font-size: 1rem;
@@ -1615,7 +1602,7 @@ h1 {
 }
 
 .options-hint:focus-visible {
-  outline: 3px solid #f2a900;
+  outline: 3px solid var(--focus);
   outline-offset: -4px;
 }
 
