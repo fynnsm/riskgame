@@ -9,6 +9,7 @@ import {
   emptyRegister,
   flagAiUnchecked,
   rateEntry,
+  standardRegister,
 } from '../../src/core/project/register.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import { CONTENT, progressWith, projectAfter, withCheckpoint } from './support/project.ts';
@@ -67,7 +68,11 @@ async function decideAll(page: Page, rating: Rating): Promise<void> {
 test('leads through the whole investigation to the end of the project (P-300)', async ({
   page,
 }) => {
-  await toGame(page);
+  // The register a careful player keeps still follows the AI where the checks of phase 2 ran
+  // out, so the clean report needs the register in which every rating was checked.
+  const base = projectAfter(4);
+  const register = standardRegister(CONTENT.project, drawRisks(CONTENT.project, base.seed), 4);
+  await toGame(page, withCheckpoint(base, { register }));
   await expect(page.getByTestId('case')).toContainText(SPIEL.fall.titel);
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await next(page);
