@@ -383,6 +383,81 @@
       "status": "entwurf"
     },
     {
+      "art": "echt",
+      "id": "R-15",
+      "titel": "Streit um die Abnahme",
+      "ort": "lieferant",
+      "ursache": "Im Vertrag mit dem Lieferanten steht nicht, woran die Abnahme des Portals gemessen wird.",
+      "ereignis": "Talberg und der Lieferant sind sich bei der Abnahme nicht einig, ob das Portal fertig ist.",
+      "folge": "Schlusszahlung und Start sind blockiert, bis der Streit beigelegt ist.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "tief",
+        "auswirkung": "mittel",
+        "begruendung": "Bei einem guten Verhältnis zum Lieferanten sind Streitigkeiten um die Abnahme selten."
+      },
+      "schaden": {
+        "budget": "-klein",
+        "zeit": "-mittel",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "vermeiden",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-16",
+      "titel": "Neue Vorgabe für die Stromrechnung",
+      "ort": "auftraggeberin",
+      "ursache": "Die Aufsicht überarbeitet die Vorgaben dazu, was auf einer Stromrechnung stehen muss.",
+      "ereignis": "Die neue Vorgabe tritt in Kraft, bevor das Portal startet.",
+      "folge": "Die Rechnungsansicht im Portal muss kurz vor dem Start umgebaut werden.",
+      "wahrscheinlichkeit": "tief",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "hoch",
+        "begruendung": "In der Energiebranche ändern sich Vorgaben häufig, und Verstösse haben schwere Folgen."
+      },
+      "schaden": {
+        "budget": "-klein",
+        "zeit": "-klein",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "akzeptieren",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "echt",
+      "id": "R-17",
+      "titel": "Kosten des AI-Assistenten laufen davon",
+      "ort": "projektbuero",
+      "ursache": "Der AI-Assistent wird pro Anfrage bezahlt, und die Zahl der Anfragen im Budget ist nur geschätzt.",
+      "ereignis": "Nach dem Start stellen die Kundinnen und Kunden viel mehr Fragen als angenommen.",
+      "folge": "Die Betriebskosten übersteigen das Budget, und anderswo muss gespart werden.",
+      "wahrscheinlichkeit": "mittel",
+      "auswirkung": "mittel",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "mittel",
+        "begruendung": "Kosten, die von der Nutzung abhängen, weichen oft von der ersten Schätzung ab."
+      },
+      "schaden": {
+        "budget": "-mittel",
+        "zeit": "0",
+        "stabilitaet": "0"
+      },
+      "empfohleneStrategie": "uebertragen",
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
       "art": "schein",
       "id": "SR-01",
       "titel": "Das alte Portal ist langsam",
@@ -457,6 +532,54 @@
         "wahrscheinlichkeit": "hoch",
         "auswirkung": "hoch",
         "begruendung": "Knappe Budgets führen oft zu Überschreitungen."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-06",
+      "titel": "Die Teamleiterin geht in Pension",
+      "ort": "kundendienst",
+      "beschreibung": "Die Teamleiterin des Kundendiensts geht Ende Mai in Pension. Ihr Nachfolger ist bestimmt und arbeitet seit Januar im Projekt mit.",
+      "erklaerung": "Der Wechsel steht fest und ist geplant, er ist kein unsicheres Ereignis. Was sicher eintritt, gehört in den Projektplan, nicht ins Risikoregister. Ein Risiko wäre erst, dass auch der Nachfolger ausfällt.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "hoch",
+        "begruendung": "Der Abgang einer Schlüsselperson im Fachbereich gefährdet Abnahmen und Entscheide."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-07",
+      "titel": "Wechselkurs verteuert den Auftrag",
+      "ort": "projektbuero",
+      "beschreibung": "Das AI-Brainstorming nennt als Risiko, dass der Lieferant in Euro abrechnet und ein schwacher Franken den Auftrag verteuert.",
+      "erklaerung": "Die AI geht von einer Annahme aus, die hier nicht stimmt: Der Vertrag lautet auf feste Preise in CHF. Ein Risiko, dessen Ursache es im Projekt nicht gibt, gehört nicht ins Register. Prüfe die Annahmen einer AI an den Unterlagen.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "mittel",
+        "auswirkung": "mittel",
+        "begruendung": "Wechselkurse schwanken, und Softwareaufträge werden oft in Euro abgerechnet."
+      },
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "art": "schein",
+      "id": "SR-08",
+      "titel": "Das Projekt wird nicht rechtzeitig fertig",
+      "ort": "auftraggeberin",
+      "beschreibung": "Ein Mitglied der Geschäftsleitung nennt als grösstes Risiko, dass das Projekt nicht rechtzeitig fertig wird. Was dazu führen könnte, sagt es nicht.",
+      "erklaerung": "Das ist die Folge fast jedes Risikos, kein eigenes: Ursache und Ereignis fehlen. So lässt es sich weder bewerten noch behandeln. Ins Register gehören die Ereignisse, die den Termin gefährden, etwa die Migration.",
+      "aiSchaetzung": {
+        "wahrscheinlichkeit": "hoch",
+        "auswirkung": "hoch",
+        "begruendung": "Terminverzug ist das häufigste Problem in IT-Projekten und trifft den Start direkt."
       },
       "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
       "autor": "CC",

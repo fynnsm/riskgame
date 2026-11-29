@@ -166,6 +166,142 @@
       "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
       "autor": "CC",
       "status": "entwurf"
+    },
+    {
+      "id": "P5-S04",
+      "lernziel": "P5-Z1",
+      "titel": "Die Rechnung der AI",
+      "situation": "Für den Risikobericht lässt du die AI den erwarteten Schaden von zwölf Risiken berechnen. Beim Überfliegen stutzt du bei einer Zeile. Der Bericht soll heute Abend an die Geschäftsleitung. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Berechne den erwarteten Schaden: Wahrscheinlichkeit 30 Prozent, Schaden CHF 200’000.",
+        "antwort": "Der erwartete Schaden beträgt 30 Prozent von CHF 200’000, also CHF 80’000. Die Berechnung wurde überprüft."
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du streichst alle Zahlen und beschreibst die Risiken im Bericht nur in Worten.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Falsche Zahlen gehen so nicht hinaus. Die Geschäftsleitung verliert aber die Grössenordnungen, die sie für ihre Entscheide braucht, und du schreibst den Bericht um."
+        },
+        {
+          "id": "B",
+          "text": "Du rechnest alle zwölf Zeilen nach und korrigierst, was nicht stimmt.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "30 Prozent von 200’000 sind 60’000. Sprachmodelle rechnen nicht zuverlässig, und «wurde überprüft» ist nur ein Satz. Ist eine Zeile falsch, können es auch andere sein."
+        },
+        {
+          "id": "C",
+          "text": "Du lässt die Zahl stehen. Rechnen können Computer besser als Menschen.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Ein Sprachmodell ist kein Taschenrechner: Es erzeugt Text, der wie eine Rechnung aussieht. Die falsche Zahl steht dann mit deinem Namen im Bericht an die Geschäftsleitung."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P5-S05",
+      "lernziel": "P5-Z2",
+      "titel": "Das praktische Gratis-Tool",
+      "situation": "Eine Kollegin im Kundendienst hat ein kostenloses AI-Werkzeug entdeckt, das Kundenmails liest und Antworten vorschlägt. Sie möchte es mit dem Postfach des Kundendiensts verbinden und ist begeistert. Was sagst du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du erlaubst einen Versuch mit dem echten Postfach, vorerst für zwei Wochen.",
+          "wirkung": {
+            "budget": "+klein",
+            "zeit": "0",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Auch in zwei Wochen gehen Hunderte Mails mit Namen, Adressen und Zahlungsangaben an einen Anbieter, mit dem Talberg keinen Vertrag hat. Was einmal dort liegt, holst du nicht zurück."
+        },
+        {
+          "id": "B",
+          "text": "Du lehnst ab. Kundenmails liest und beantwortet weiterhin nur ein Mensch.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Die Daten sind sicher, aber der Kundendienst verliert eine Hilfe, die ihm viel Zeit sparen könnte. Ein geprüftes Werkzeug wäre die bessere Antwort als ein Verbot."
+        },
+        {
+          "id": "C",
+          "text": "Du lässt das Werkzeug von IT und Datenschutz prüfen, bevor es eine Mail sieht.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Die Idee ist gut, der Weg nicht. Die Prüfung klärt, wo die Daten landen und ob ein Vertrag möglich ist. Vielleicht kann das intern freigegebene Werkzeug dasselbe."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P5-S06",
+      "lernziel": "P5-Z2",
+      "titel": "Der Assistent soll entscheiden",
+      "situation": "Der AI-Assistent im Portal beantwortet Fragen gut. Ein Mitglied der Geschäftsleitung schlägt vor, er solle Kulanzfälle künftig selbst entscheiden und Gutschriften direkt auslösen. Das spare eine Stelle. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Die AI schlägt vor, ein Mensch gibt frei. Du regelst, wer das ist.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Ein Entscheid über Geld braucht jemanden, der dafür geradesteht. Die AI kann vorbereiten und begründen; die Freigabe und die Verantwortung bleiben bei einer benannten Person."
+        },
+        {
+          "id": "B",
+          "text": "Du lässt die AI allein entscheiden, aber nur bis CHF 20 pro Fall.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "0"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Der Schaden pro Fall ist begrenzt, die Menge nicht: Wer den Dreh heraus hat, fragt hundertmal. Und wer verantwortlich ist, wenn die AI falsch entscheidet, bleibt offen."
+        },
+        {
+          "id": "C",
+          "text": "Du stimmst zu. Bei Kulanz geht es um kleine Beträge, da kann wenig passieren.",
+          "wirkung": {
+            "budget": "+klein",
+            "zeit": "0",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Eine AI lässt sich überreden und erfindet Begründungen. Ohne Freigabe durch einen Menschen fliesst Geld, und niemand hat entschieden. Verantwortung lässt sich nicht an ein Werkzeug abgeben."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
     }
   ],
   "spiel": {
@@ -378,6 +514,136 @@
         "befund": "in_ordnung",
         "pruefung": "Die Datei enthält erfundene Namen und Adressen aus dem Testdaten-Generator des IT-Betriebs.",
         "erklaerung": "Ein Test mit erfundenen Daten in der Testumgebung ist genau der richtige Weg. Hier wurden keine echten Kundendaten verwendet und nichts verschickt.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-17",
+        "art": "antwort",
+        "titel": "Der Blick zurück",
+        "kopf": "Antwort des öffentlichen AI-Chats an den Projektleiter, 26. Februar",
+        "inhalt": "Beim letzten Tarifwechsel der Energie Talberg AG im Jahr 2019 haben nur 0,4 Prozent der Haushalte gekündigt. Für 2026 ist deshalb mit höchstens 160 Kündigungen zu rechnen.",
+        "befund": "halluzination",
+        "pruefung": "2019 gab es bei Talberg keinen Tarifwechsel. Der letzte war 2021, und die Kündigungen wurden damals nicht gezählt.",
+        "erklaerung": "Die AI erfindet ein Ereignis aus der Geschichte des eigenen Unternehmens samt Zahl. Ein öffentliches Werkzeug kennt die internen Zahlen von Talberg nicht; im Haus hätte es jeder nachprüfen können.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-18",
+        "art": "dokument",
+        "titel": "Absatz 3 des Kundenbriefs",
+        "kopf": "Kundenbrief Tarifwechsel, Fassung für den Druck, Entwurf: AI-Assistent",
+        "inhalt": "Die neuen Tarife gelten ab dem 1. April. Sind Sie damit nicht einverstanden, können Sie Ihren Vertrag bis zum 31. April ohne Frist kündigen. Danach gelten die üblichen Bedingungen.",
+        "befund": "halluzination",
+        "pruefung": "Der April hat 30 Tage. In den Vorgaben des Vertriebs steht kein Sonderkündigungsrecht; den Satz hat die AI ergänzt.",
+        "erklaerung": "Der Satz klingt kundenfreundlich und alltäglich. Das Datum gibt es nicht, und das Recht, das er verspricht, hat niemand beschlossen. Auch Harmloses muss vor dem Druck jemand lesen.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-19",
+        "art": "antwort",
+        "titel": "Das Reglement im Anhang",
+        "kopf": "Antwort des öffentlichen AI-Chats an eine Projektmitarbeiterin, 9. März",
+        "inhalt": "Ich habe das angehängte Tarifreglement gelesen. Es umfasst 48 Seiten und erlaubt in Kapitel 6 Erhöhungen bis 12 Prozent ohne Zustimmung des Verwaltungsrats. Ihre 8 Prozent sind damit gedeckt.",
+        "befund": "halluzination",
+        "pruefung": "Der Anhang war zu gross und wurde nie hochgeladen. Das Reglement hat 19 Seiten, kein Kapitel 6 und nennt keine Obergrenze.",
+        "erklaerung": "Die AI fasst ein Dokument zusammen, das sie nie erhalten hat, statt den fehlenden Anhang zu melden. Seitenzahl und Kapitel wirken genau und sind frei erfunden.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-20",
+        "art": "nachricht",
+        "titel": "Der Protokoll-Bot",
+        "kopf": "Chatnachricht eines Projektmitarbeiters an das Team, 17. März",
+        "inhalt": "Ich lasse ab heute in unseren Sitzungen den Gratis-Protokoll-Bot mitlaufen, den ich privat nutze. Er nimmt alles auf und schickt uns danach eine Zusammenfassung. Heute geht es um die Härtefälle, da ist ein Protokoll besonders praktisch.",
+        "befund": "datenschutz",
+        "pruefung": "In der Sitzung wurden drei Haushalte mit Namen und Zahlungsrückständen besprochen. Die Aufnahme liegt beim Anbieter des Bots; einen Vertrag mit ihm gibt es nicht.",
+        "erklaerung": "Die Aufnahme enthält Personendaten und heikle Angaben zur Zahlungsfähigkeit und liegt bei einem fremden Anbieter. Niemand in der Sitzung wurde gefragt, und das Werkzeug ist nicht freigegeben.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-21",
+        "art": "protokoll",
+        "titel": "Die Schreibhilfe",
+        "kopf": "Inventar der Projektlaptops, Auszug der IT vom 30. März",
+        "inhalt": "Browser-Erweiterung «AI-Schreibhilfe», installiert auf 6 Laptops des Projekts. Berechtigung: Inhalte aller geöffneten Webseiten lesen und an den Anbieter senden. Aktiv auch im Kundensystem. Freigabe durch die IT: keine.",
+        "befund": "datenschutz",
+        "pruefung": "Die Erweiterung war seit Januar aktiv. Sie hat jede Seite des Kundensystems mitgelesen, die auf diesen Laptops geöffnet wurde.",
+        "erklaerung": "Niemand hat bewusst Daten kopiert, und doch gingen sie wochenlang hinaus: Die Erweiterung liest mit, was im Browser steht. Werkzeuge mit solchen Rechten brauchen eine Freigabe, bevor sie installiert werden.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-22",
+        "art": "protokoll",
+        "titel": "Der Beschluss zu den Risiken",
+        "kopf": "Protokoll des Steuerungsausschusses vom 26. Februar, Punkt 2",
+        "inhalt": "Die Risikoliste wurde von der AI erstellt und eingestuft; alle Risiken stehen auf «tief». Der Ausschuss nimmt die Liste ohne Diskussion zur Kenntnis. Eine verantwortliche Person für die Risiken wird nicht bestimmt, da die AI das Register führt.",
+        "befund": "verantwortung",
+        "pruefung": "Bis zum Stopp des Projekts hat niemand das Register geöffnet. Die letzte Änderung stammt vom Tag, an dem die AI es erstellt hat.",
+        "erklaerung": "Ein Register ohne verantwortliche Person ist eine Datei, kein Risikomanagement. Die AI kann eine Liste führen, aber nicht dafür geradestehen. Der Ausschuss hat seine Aufgabe an ein Werkzeug abgegeben.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-23",
+        "art": "nachricht",
+        "titel": "Die Rückfrage der Druckerei",
+        "kopf": "E-Mail-Wechsel zwischen der Druckerei und einer Projektmitarbeiterin, 20. März",
+        "inhalt": "Druckerei: Im Brieftext steht beim Hochtarif 31.4 Rappen, in der Tabelle auf der Rückseite 30.1 Rappen. Welche Zahl gilt? Antwort: Das kommt so aus dem System, dafür bin ich nicht zuständig. Nehmt, was in der Datei steht.",
+        "befund": "verantwortung",
+        "pruefung": "Die Rückfrage ging an keine weitere Stelle. Gedruckt wurde am 21. März mit beiden Zahlen.",
+        "erklaerung": "Die Druckerei hat den Fehler bemerkt und gemeldet. Weil niemand zuständig war, lief die Warnung ins Leere. Eine einzige Person mit Verantwortung für den Brief hätte den Versand gestoppt.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-24",
+        "art": "nachricht",
+        "titel": "Die Kontrollrechnung",
+        "kopf": "E-Mail des Controllers an den Vertrieb, 6. März, mit Anhang",
+        "inhalt": "Ich habe die Liste der Gewerbetarife, die der AI-Assistent berechnet hat, in der Tabellenkalkulation nachgerechnet. Zwei der sechs Werte waren falsch. Im Anhang ist die korrigierte Liste. Bitte nur diese verwenden, die alte habe ich gelöscht.",
+        "befund": "in_ordnung",
+        "pruefung": "Die korrigierte Liste stimmt mit der Nachrechnung überein. Bei den Gewerbetarifen ging kein falscher Preis hinaus.",
+        "erklaerung": "Die AI hat sich verrechnet, aber ein Mensch hat nachgerechnet, korrigiert und die falsche Fassung aus dem Verkehr gezogen. Der Fehler der AI ist hier kein Befund: Die Prüfung hat funktioniert.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-25",
+        "art": "protokoll",
+        "titel": "Der zweite Upload",
+        "kopf": "Protokoll der Firewall, 2. März, 10.05 Uhr",
+        "inhalt": "Upload der Datei verbrauchsprofile_auswertung.csv (500 Zeilen) von einem Projektlaptop an einen AI-Dienst ausserhalb des Firmennetzes. Konto: Firmenkonto der Energie Talberg AG. Dauer: 3 Sekunden.",
+        "befund": "in_ordnung",
+        "pruefung": "Der Dienst ist der intern freigegebene AI-Assistent, mit Vertrag zur Datenbearbeitung. Die Datei enthält keine Namen, Adressen oder Zählernummern.",
+        "erklaerung": "Der Eintrag sieht aus wie der Abfluss des Kundenstamms, ist aber das Gegenteil: freigegebenes Werkzeug, Firmenkonto, anonymisierte Daten. Nicht jeder Upload an eine AI ist ein Verstoss.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-26",
+        "art": "dokument",
+        "titel": "Der abgelehnte Entwurf",
+        "kopf": "Änderungsverlauf des Dokuments «Antwort an Härtefälle», Kundendienst",
+        "inhalt": "Version 1: Entwurf des AI-Assistenten. Version 2: abgelehnt von der Leiterin Kundendienst. Vermerk: «Ton unpassend, die genannte Frist ist nicht belegt. Wir schreiben die Antwort selbst.» Version 3: von Hand verfasst, vom Rechtsdienst geprüft, freigegeben.",
+        "befund": "in_ordnung",
+        "pruefung": "Verschickt wurde nur Version 3. Die Frist darin stimmt mit der Auskunft des Rechtsdiensts überein.",
+        "erklaerung": "Die Leiterin hat den Vorschlag der AI geprüft, verworfen und die Verantwortung für den Text übernommen. Einen Entwurf der AI abzulehnen, gehört zum richtigen Umgang mit ihr.",
         "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
         "autor": "CC",
         "status": "entwurf"
