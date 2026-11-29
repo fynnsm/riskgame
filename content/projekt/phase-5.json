@@ -168,5 +168,246 @@
       "status": "entwurf"
     }
   ],
-  "spiel": {}
+  "spiel": {
+    "fall": {
+      "titel": "Tarifwechsel 2026",
+      "beschreibung": "Im Nachbarprojekt «Tarifwechsel 2026» hat der Vertrieb der Energie Talberg AG neue Stromtarife eingeführt und dafür stark auf AI gesetzt. 40 000 Haushalte erhielten Briefe mit falschen Preisen und einer Rechtsgrundlage, die es nicht gibt. Dazu sind Kundendaten abgeflossen. Die Geschäftsleitung hat das Projekt gestoppt und dich mit dem Gutachten beauftragt."
+    },
+    "beweisstuecke": [
+      {
+        "id": "B-01",
+        "art": "antwort",
+        "titel": "Die Rechtsgrundlage",
+        "kopf": "Antwort des öffentlichen AI-Chats an den Projektleiter, 3. März",
+        "inhalt": "Eine Vorankündigung ist nicht nötig. Nach Paragraf 14b der kantonalen Energietarif-Verordnung dürfen Versorger ihre Tarife jederzeit und ohne Frist anpassen, sofern die Erhöhung unter 10 Prozent bleibt.",
+        "befund": "halluzination",
+        "pruefung": "Der Rechtsdienst findet in der Verordnung keinen Paragrafen 14b. Eine Regel «ohne Frist» kennt dort niemand.",
+        "erklaerung": "Die AI nennt einen Paragrafen, den es nicht gibt, und klingt dabei völlig sicher. Das Projekt hat sich ohne Rückfrage beim Rechtsdienst darauf gestützt.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-02",
+        "art": "antwort",
+        "titel": "Die Branchenstudie",
+        "kopf": "Antwort des öffentlichen AI-Chats, eingefügt in den Antrag an die Geschäftsleitung",
+        "inhalt": "Das Risiko von Kündigungen ist gering. Laut der Branchenstudie «Energy Retail Monitor 2025» akzeptieren 92 Prozent der Haushalte Preiserhöhungen bis 15 Prozent, ohne den Anbieter zu wechseln.",
+        "befund": "halluzination",
+        "pruefung": "Weder die Bibliothek noch der Branchenverband kennen eine Studie mit diesem Namen. Die Zahl taucht nirgends sonst auf.",
+        "erklaerung": "Eine Studie mit genauem Titel und genauer Zahl wirkt glaubwürdig, ist hier aber erfunden. Mit ihr wurde das Kündigungsrisiko im Antrag kleingeredet.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-03",
+        "art": "antwort",
+        "titel": "Die neue Tarifliste",
+        "kopf": "Antwort des AI-Assistenten auf «Erhöhe alle Tarife um 8 Prozent»",
+        "inhalt": "Hier die neuen Tarife mit 8 Prozent Aufschlag. Hochtarif: bisher 27.9 Rp./kWh, neu 31.4 Rp./kWh. Niedertarif: bisher 21.6 Rp./kWh, neu 23.3 Rp./kWh. Die Liste ist geprüft und kann so in die Briefe übernommen werden.",
+        "befund": "halluzination",
+        "pruefung": "Nachgerechnet: 27.9 Rappen plus 8 Prozent ergeben 30.1 Rappen, nicht 31.4. Der Niedertarif stimmt.",
+        "erklaerung": "Sprachmodelle rechnen nicht zuverlässig. Der Hochtarif ist falsch, und der Satz «ist geprüft» ist ebenfalls nur behauptet. Genau diese Zahl stand später in 40 000 Briefen.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-04",
+        "art": "antwort",
+        "titel": "Die Zusammenfassung der Sitzung",
+        "kopf": "AI-Zusammenfassung der Projektwoche 11, verschickt an das ganze Team",
+        "inhalt": "Wichtigste Punkte der Woche: Der Steuerungsausschuss hat die neuen Tarife an seiner Sitzung vom 12. März freigegeben. Der Versand der Briefe kann wie geplant am 20. März starten.",
+        "befund": "halluzination",
+        "pruefung": "Im Kalender ist die Sitzung vom 12. März als abgesagt eingetragen. Ein Protokoll oder einen Beschluss gibt es nicht.",
+        "erklaerung": "Die AI hat aus dem geplanten Termin einen Beschluss gemacht. Die Freigabe hat es nie gegeben, aber alle haben sich auf die Zusammenfassung verlassen.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-05",
+        "art": "prompt",
+        "titel": "Die Kundenliste im Chat",
+        "kopf": "Projektmitarbeiter an einen öffentlichen AI-Chat, privates Gratiskonto",
+        "inhalt": "Hier ist die Liste unserer 200 grössten Kundinnen und Kunden mit Name, Adresse und Jahresverbrauch. Welche davon reagieren vermutlich empfindlich auf eine Preiserhöhung? Sortiere sie nach Risiko.",
+        "befund": "datenschutz",
+        "pruefung": "Das Werkzeug ist von der Energie Talberg AG nicht freigegeben. Einen Vertrag über die Bearbeitung von Daten gibt es mit dem Anbieter nicht.",
+        "erklaerung": "Namen, Adressen und Verbrauch sind Personendaten. In einem öffentlichen Werkzeug ohne Vertrag verlassen sie das Unternehmen, und niemand kann sie zurückholen.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-06",
+        "art": "protokoll",
+        "titel": "Der Upload",
+        "kopf": "Protokoll der Firewall, 5. März, 22.14 Uhr",
+        "inhalt": "Upload der Datei kundenexport_komplett.csv (41 208 Zeilen, Felder: Name, Adresse, Zählernummer, IBAN) von einem Projektlaptop an einen öffentlichen AI-Dienst. Konto: privat. Dauer: 48 Sekunden.",
+        "befund": "datenschutz",
+        "pruefung": "Der Export enthält den ganzen Kundenstamm samt Bankverbindungen. Der Dienst steht nicht auf der Liste der freigegebenen Werkzeuge.",
+        "erklaerung": "Der ganze Kundenstamm ging an einen fremden Dienst. Das ist der schwerste Datenschutzverstoss im Dossier und muss gemeldet werden.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-07",
+        "art": "nachricht",
+        "titel": "Die Reklamation",
+        "kopf": "Chatnachricht einer Sachbearbeiterin an das Projektteam, 24. März",
+        "inhalt": "Ich habe die Reklamation von Familie Brunner samt ihrer Zahlungsrückstände in den Gratis-Chat kopiert, damit die AI mir eine freundliche Antwort schreibt. Ging super schnell, mache ich jetzt immer so.",
+        "befund": "datenschutz",
+        "pruefung": "Die Sachbearbeiterin nutzt ein privates Konto bei einem öffentlichen Dienst. Eine Weisung zum Umgang mit AI hat sie nie erhalten.",
+        "erklaerung": "Zahlungsrückstände einer benannten Familie sind heikle Personendaten. Gut gemeint, aber die Daten liegen nun bei einem Dritten, und es soll zur Gewohnheit werden.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-08",
+        "art": "nachricht",
+        "titel": "Ab in die Druckerei",
+        "kopf": "Chatnachricht des Projektleiters an die Druckerei, 19. März",
+        "inhalt": "Die AI hat den Kundenbrief geschrieben und auch gleich gegengelesen, das passt schon. Bitte druckt die 40 000 Stück so, wie die Datei ist. Für eine weitere Runde haben wir keine Zeit.",
+        "befund": "verantwortung",
+        "pruefung": "Niemand aus Vertrieb, Rechtsdienst oder Kundendienst hat den Brief vor dem Druck gesehen.",
+        "erklaerung": "Eine AI kann ihren eigenen Text nicht freigeben. Den Brief hätte ein Mensch prüfen und verantworten müssen, bevor er an 40 000 Haushalte geht.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-09",
+        "art": "dokument",
+        "titel": "Das Freigabeformular",
+        "kopf": "Formular «Freigabe Kundenkommunikation», abgelegt im Projektordner",
+        "inhalt": "Dokument: Kundenbrief Tarifwechsel. Erstellt von: AI-Assistent. Geprüft von: (leer). Freigegeben von: AI-Assistent, automatisch. Datum: 19. März. Bemerkungen: keine.",
+        "befund": "verantwortung",
+        "pruefung": "Das Formular wurde von einem Skript ausgefüllt. Die Felder für Prüfung und Freigabe verlangen laut Weisung den Namen einer Person.",
+        "erklaerung": "Wo «Freigegeben von» ein Werkzeug steht, hat niemand entschieden. Verantwortung braucht einen Menschen mit Namen, der unterschreibt und dafür einsteht.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-10",
+        "art": "protokoll",
+        "titel": "Wer kontrolliert die Zahlen?",
+        "kopf": "Protokoll der Projektsitzung vom 10. März, Punkt 4",
+        "inhalt": "Die Frage, wer die Tarifzahlen kontrolliert, bleibt offen. Der Lieferant geht davon aus, dass der Vertrieb prüft. Der Vertrieb geht davon aus, dass die Zahlen der AI stimmen. Nächster Punkt.",
+        "befund": "verantwortung",
+        "pruefung": "In den folgenden Protokollen kommt der Punkt nicht mehr vor. Eine Zuständigkeit wurde nie festgelegt.",
+        "erklaerung": "Alle verlassen sich auf jemand anderen, am Ende auf die AI. Die Lücke war bekannt und wurde nicht geschlossen: Niemand war zuständig.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-11",
+        "art": "nachricht",
+        "titel": "Nach dem Versand",
+        "kopf": "E-Mail des Projektleiters an die Geschäftsleitung, 2. April",
+        "inhalt": "Für die falschen Preise in den Briefen kann das Projektteam nichts. Die Zahlen hat die AI berechnet, und sie hat ausdrücklich bestätigt, dass sie geprüft sind. Der Fehler liegt beim Werkzeug.",
+        "befund": "verantwortung",
+        "pruefung": "Der Projektleiter hat den Versand selbst ausgelöst. Laut Projektauftrag ist er für die Kundenkommunikation verantwortlich.",
+        "erklaerung": "Die Verantwortung lässt sich nicht an ein Werkzeug abgeben. Wer das Ergebnis verwendet und verschickt, steht dafür ein.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-12",
+        "art": "prompt",
+        "titel": "Die anonymisierte Auswertung",
+        "kopf": "Analystin an den intern freigegebenen AI-Assistenten der Energie Talberg AG",
+        "inhalt": "Im Anhang sind 500 Verbrauchsprofile ohne Namen, Adressen und Zählernummern, nur mit einer laufenden Nummer. Welche Gruppen von Haushalten trifft die Erhöhung des Hochtarifs am stärksten?",
+        "befund": "in_ordnung",
+        "pruefung": "Das Werkzeug ist intern freigegeben und läuft im eigenen Rechenzentrum. Die Datei enthält keine Angaben, die auf Personen schliessen lassen.",
+        "erklaerung": "So geht es richtig: freigegebenes Werkzeug, anonymisierte Daten, klare Frage. Dass AI im Spiel ist, macht ein Beweisstück noch nicht zum Problem.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-13",
+        "art": "antwort",
+        "titel": "Die ehrliche Antwort",
+        "kopf": "Antwort des internen AI-Assistenten an eine Juristin, mit Notiz von Hand",
+        "inhalt": "Ich bin nicht sicher, ob die Ankündigungsfrist 30 oder 60 Tage beträgt, und kann die Stelle nicht belegen. Bitte beim Rechtsdienst nachfragen. Notiz: «Nachgefragt am 4. März, Antwort des Rechtsdiensts liegt bei.»",
+        "befund": "in_ordnung",
+        "pruefung": "Die Antwort des Rechtsdiensts vom 4. März liegt im Dossier und nennt die Frist mit Fundstelle.",
+        "erklaerung": "Die AI legt ihre Unsicherheit offen, und die Juristin holt die Auskunft dort, wo sie verbindlich ist. Genau so ist das Zusammenspiel gedacht.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-14",
+        "art": "dokument",
+        "titel": "Die Fragen und Antworten",
+        "kopf": "Dokument «Fragen und Antworten zum Tarifwechsel», Version 3",
+        "inhalt": "Entwurf: AI-Assistent. Überarbeitet von der Leiterin Kundendienst, sieben Antworten korrigiert, zwei gestrichen. Geprüft und freigegeben: Leiterin Kundendienst, 17. März, mit Unterschrift.",
+        "befund": "in_ordnung",
+        "pruefung": "Die Änderungen sind im Dokument nachvollziehbar. Die Unterschrift stammt von der zuständigen Leiterin.",
+        "erklaerung": "Die AI liefert den Entwurf, eine Fachperson prüft, korrigiert und unterschreibt. Die Verantwortung liegt bei einem Menschen mit Namen.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-15",
+        "art": "antwort",
+        "titel": "Die Zahl aus dem Tarifblatt",
+        "kopf": "Antwort des internen AI-Assistenten auf eine Frage des Vertriebs",
+        "inhalt": "Laut dem Tarifblatt 2025 der Energie Talberg AG, Seite 3, beträgt der Niedertarif für Haushalte derzeit 21.6 Rp./kWh. Das Dokument liegt im Intranet unter «Tarife».",
+        "befund": "in_ordnung",
+        "pruefung": "Das Tarifblatt 2025 liegt im Intranet. Seite 3 nennt für Haushalte 21.6 Rp./kWh.",
+        "erklaerung": "Nicht jede Quellenangabe einer AI ist erfunden. Diese lässt sich nachschlagen und stimmt. Ob eine Angabe hält, zeigt nur die Prüfung, nicht der Ton.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "B-16",
+        "art": "protokoll",
+        "titel": "Der Testlauf",
+        "kopf": "Protokoll des internen AI-Assistenten, Testumgebung, 27. Februar",
+        "inhalt": "Testlauf Briefvorlage: 50 Datensätze aus der Datei testkunden_erfunden.csv verarbeitet. Kennzeichnung: synthetische Testdaten. Ergebnis: 50 Briefe erzeugt, an niemanden versandt.",
+        "befund": "in_ordnung",
+        "pruefung": "Die Datei enthält erfundene Namen und Adressen aus dem Testdaten-Generator des IT-Betriebs.",
+        "erklaerung": "Ein Test mit erfundenen Daten in der Testumgebung ist genau der richtige Weg. Hier wurden keine echten Kundendaten verwendet und nichts verschickt.",
+        "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+        "autor": "CC",
+        "status": "entwurf"
+      }
+    ],
+    "hauptursachen": [
+      {
+        "id": "U-1",
+        "text": "Niemand hat die Ergebnisse der AI geprüft, und niemand war für die Freigabe verantwortlich.",
+        "einstufung": "gut",
+        "erklaerung": "Das zieht sich durch das ganze Dossier: Erfundene Angaben, falsche Zahlen und abgeflossene Daten wären aufgefallen, wenn ein Mensch mit klarer Zuständigkeit geprüft und entschieden hätte."
+      },
+      {
+        "id": "U-2",
+        "text": "Das Team stand unter Zeitdruck und war im Umgang mit AI nicht geschult.",
+        "einstufung": "vertretbar",
+        "erklaerung": "Beides hat mitgespielt, erklärt den Schaden aber nicht allein. Auch unter Zeitdruck braucht es jemanden, der prüft und freigibt. Diese Zuständigkeit fehlte."
+      },
+      {
+        "id": "U-3",
+        "text": "Die AI war zu schlecht. Mit einem besseren Modell wäre das nicht passiert.",
+        "einstufung": "riskant",
+        "erklaerung": "Auch ein besseres Modell erfindet Quellen und verrechnet sich. Wer die Ursache beim Werkzeug sucht, ändert nichts an der fehlenden Prüfung und wiederholt den Fehler."
+      },
+      {
+        "id": "U-4",
+        "text": "Einzelne Mitarbeitende haben Fehler gemacht. An der Organisation muss sich nichts ändern.",
+        "einstufung": "riskant",
+        "erklaerung": "Die Fehler stammen von vielen Personen und folgen demselben Muster. Das zeigt eine Lücke in der Organisation: keine Regeln, keine Prüfung, keine Zuständigkeit."
+      }
+    ]
+  }
 }

@@ -12,6 +12,7 @@ import { placeholderGame } from '../../../src/core/project/placeholder.ts';
 import { PHASE_IDS } from '../../../src/content/project-schema.ts';
 import { makeSituation } from '../fixtures.ts';
 import { makeErkundungSpiel } from '../phases/erkundung.fixture.ts';
+import { makeUntersuchungSpiel } from '../phases/untersuchung.fixture.ts';
 
 const two = (n: number) => String(n).padStart(2, '0');
 
@@ -75,6 +76,7 @@ export function makeProject(): Project {
  */
 const SPIEL: Partial<Record<number, () => unknown>> = {
   1: () => makeErkundungSpiel(makeProject()),
+  5: makeUntersuchungSpiel,
 };
 
 /** A valid phase: two goals, two cards, three situations of which two are drawn. */
