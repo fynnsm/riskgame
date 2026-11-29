@@ -75,7 +75,7 @@ const STATES: [string, () => Progress][] = [
 for (const [name, build] of STATES) {
   test(`screenshot: ${name}`, async ({ page }, testInfo) => {
     test.slow();
-    await openWith(page, '/?quality=1', build());
+    await openWith(page, '/?klassik=1&quality=1', build());
     await expect(page.locator('.canvas-host canvas')).toBeVisible();
     // The closing screen is one click away from the start page once every building stands.
     if (name === 'schlussansicht') await page.getByTestId('play').click();
@@ -113,7 +113,7 @@ for (const [name, build] of CELEBRATIONS) {
   test(`screenshots: ${name}`, async ({ page }, testInfo) => {
     test.slow();
     const last = build();
-    await openWith(page, '/?quality=1', last.progress);
+    await openWith(page, '/?klassik=1&quality=1', last.progress);
     await page.locator('.option', { hasText: last.option }).click();
     await page.waitForTimeout(1500);
     const directory = join(OUT, testInfo.project.name);
@@ -125,7 +125,7 @@ for (const [name, build] of CELEBRATIONS) {
 
 test('screenshots: feier-schlussbild', async ({ page }, testInfo) => {
   test.slow();
-  await openWith(page, '/?quality=1', progressWithCompleted(5));
+  await openWith(page, '/?klassik=1&quality=1', progressWithCompleted(5));
   await expect(page.getByTestId('play')).toBeVisible();
   const directory = join(OUT, testInfo.project.name);
   mkdirSync(directory, { recursive: true });

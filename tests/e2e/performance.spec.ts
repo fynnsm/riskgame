@@ -39,7 +39,7 @@ for (const quality of [0, 1, 2] as const) {
       page,
     }, testInfo) => {
       test.slow();
-      await openWith(page, `/?debug=1&quality=${quality}`, build());
+      await openWith(page, `/?klassik=1&debug=1&quality=${quality}`, build());
       if (name === 'finale') await page.getByTestId('play').click();
       const debug = page.getByTestId('debug');
       await expect

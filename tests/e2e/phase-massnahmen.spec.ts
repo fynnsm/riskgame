@@ -15,7 +15,7 @@ import {
 import { CONTENT, open, progressWith, projectAfter, send } from './support/project.ts';
 
 /** Phase 3, «Planen und Zeitraffer» (P-200 to P-212), from a project that has passed two phases. */
-const PROJECT = '/?projekt=1';
+const PROJECT = '/?renderer=none';
 const B = BALANCE.project.phases.massnahmen;
 const spiel = CONTENT.phases[2]?.spiel as MassnahmenSpiel;
 

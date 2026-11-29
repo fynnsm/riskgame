@@ -8,7 +8,7 @@ import { openWith, STORAGE_KEY } from './support/progress.ts';
 import { CONTENT, progressWith, projectAfter, withCheckpoint } from './support/project.ts';
 
 /** Phase 2, «Sortierpuzzle» (P-150 ff.), played in the text mode of the project. */
-const PROJECT = '/?projekt=1';
+const PROJECT = '/?renderer=none';
 const B = BALANCE.project.phases.matrix;
 
 const zeit = async (page: Page) =>

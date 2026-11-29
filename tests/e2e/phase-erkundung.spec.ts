@@ -18,7 +18,7 @@ const entries = (page: Page) => page.getByTestId('erk-entries');
 
 /** Starts a project with SEED and clicks through briefing and theory to the exploration. */
 async function toExploration(page: Page): Promise<Table> {
-  await page.goto(`/?projekt=1&seed=${SEED}`);
+  await page.goto(`/?renderer=none&seed=${SEED}`);
   await page.getByTestId('project-begin').click();
   await page.getByTestId('next').click();
   for (let i = 0; i < (CONTENT.phases[0]?.theorie.length ?? 0); i++) {
