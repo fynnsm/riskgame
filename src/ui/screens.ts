@@ -65,6 +65,30 @@ export function heading(text: string, level: 'h1' | 'h2' = 'h1', focus = true): 
   return el(level, { text, class: 'screen-title', attrs });
 }
 
+/**
+ * D-09: the head of a sign, as it hangs at a building site: a line that says what it is about
+ * and the verdict. Yellow for what was accepted, dark for a stop and for the boards that only
+ * inform (menu, register); D-10: the earlier game uses it too, and the warning band only where something fell.
+ */
+export function signHead(
+  kicker: string,
+  title: string,
+  tone: 'good' | 'stop' | 'danger' | 'board',
+  extra: HTMLElement | null = null,
+): HTMLElement {
+  return el('div', { class: `sign-head sign-head-${tone}`, attrs: { 'data-tone': tone } }, [
+    tone === 'danger'
+      ? el('div', {
+          class: 'hazard-band',
+          attrs: { 'aria-hidden': 'true', 'data-testid': 'hazard-band' },
+        })
+      : null,
+    el('p', { class: 'sign-kicker', text: kicker }),
+    heading(title),
+    extra,
+  ]);
+}
+
 function starText(stars: Stars): string {
   return '★'.repeat(stars) + '☆'.repeat(3 - stars);
 }
@@ -1238,12 +1262,13 @@ export function tourResultScreen(
 export function resultScreen(level: Level, run: LevelRun, handlers: ResultHandlers): HTMLElement {
   const failed = run.outcome !== 'completed';
   const score = acceptance(run);
-  const children: (HTMLElement | null)[] = [eyebrow(level)];
+  const children: (HTMLElement | null)[] = [];
+  const kicker = T.briefing.eyebrow(level.nummer, level.titel);
 
   if (run.outcome === 'collapsed') {
     const gauges: GaugeKey[] = collapsedGauges(run.gauges);
     children.push(
-      heading(T.result.collapsed),
+      signHead(kicker, T.result.collapsed, 'danger'),
       el('p', {
         class: 'stamp',
         text: T.result.siteClosed,
@@ -1264,7 +1289,7 @@ export function resultScreen(level: Level, run: LevelRun, handlers: ResultHandle
     );
   } else if (run.outcome === 'rejected') {
     children.push(
-      heading(T.result.rejected),
+      signHead(kicker, T.result.rejected, 'stop'),
       el('p', {
         class: 'stamp',
         text: T.sequence.rejected,
@@ -1284,7 +1309,7 @@ export function resultScreen(level: Level, run: LevelRun, handlers: ResultHandle
     );
   } else {
     children.push(
-      heading(T.result.completed),
+      signHead(kicker, T.result.completed, 'good'),
       el('p', {
         class: 'stamp stamp-good',
         text: T.sequence.completed,
@@ -1409,7 +1434,7 @@ export function menuScreen(
   handlers: MenuHandlers,
 ): HTMLElement {
   return el('div', { class: 'screen', attrs: { 'data-screen': 'menu' } }, [
-    heading(T.menuScreen.heading),
+    signHead(T.appTitle, T.menuScreen.heading, 'board'),
     notices(messages),
     el('div', { class: 'actions' }, [
       button(T.back, handlers.back, { primary: true, testId: 'menu-back' }),

@@ -1,9 +1,21 @@
 /* Standalone on purpose: the legal page must not depend on the game's bundle (S-11). */
+
+/*
+ * D-10: the colours of the kit «Bautafel», copied from src/ui/styles.css because this page
+ * loads nothing of the game. A unit test compares the two.
+ */
 :root {
-  --ink: #17202b;
-  --ink-soft: #46546a;
-  --paper: #f3f8fc;
+  --ink: #16233a;
+  --ink-soft: #4a5a72;
+  --paper: #f4f7fa;
+  --card: #ffffff;
+  --line: #c3cfdc;
+  --signal: #ffc61a;
   --accent: #1b4b82;
+  --focus: #0b57d0;
+  --display:
+    'Avenir Next Condensed', 'Roboto Condensed', 'Bahnschrift', 'DIN Condensed', 'Arial Narrow',
+    system-ui, sans-serif;
 }
 
 body {
@@ -20,20 +32,68 @@ body {
   line-height: 1.55;
 }
 
-main {
+body {
+  padding: 12px 12px 64px;
+}
+
+.back,
+.board {
   max-width: 44rem;
-  margin: 0 auto;
-  padding: 16px 20px 64px;
+  margin: 0 auto 12px;
+}
+
+.board {
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 0 20px 24px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.sign-head {
+  margin: 0 -20px 8px;
+  padding: 14px 20px 10px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--signal);
+}
+
+.sign-kicker,
+.stand {
+  margin: 0;
+  font-weight: 700;
+}
+
+h1,
+h2,
+.sign-kicker {
+  font-family: var(--display);
+  font-stretch: condensed;
 }
 
 h1 {
-  font-size: 1.7rem;
-  margin: 8px 0 0;
+  margin: 0;
+  font-size: 2.2rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.stand {
+  margin-top: 6px;
+  font-weight: 400;
 }
 
 h2 {
-  font-size: 1.25rem;
-  margin: 32px 0 8px;
+  font-size: 1.45rem;
+  margin: 28px 0 8px;
+  padding-top: 16px;
+  border-top: 2px dashed var(--line);
+}
+
+.sign-head + h2 {
+  border-top: 0;
+  padding-top: 0;
 }
 
 h3 {
@@ -51,14 +111,30 @@ a {
 }
 
 a:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* N-302: a touch target of at least 44 px. */
+/* A button of the kit; N-302: a touch target of at least 44 px. */
 [data-testid='legal-back'] {
   display: inline-block;
-  padding: 12px 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--ink);
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+[data-testid='legal-back']:active {
+  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(3px);
 }
 
 .muted {

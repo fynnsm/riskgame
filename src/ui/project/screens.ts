@@ -25,6 +25,7 @@ import {
   notices,
   ratingBadge,
   reportBlock,
+  signHead,
   starsBadge,
   videoBlock,
 } from '../screens.ts';
@@ -377,30 +378,6 @@ function gaugeList(gauges: Gauges): HTMLElement {
     { class: 'plain-list', attrs: { 'data-testid': 'final-gauges' } },
     GAUGE_KEYS.map((key) => el('li', { text: `${T.gauges[key]}: ${gauges[key]}` })),
   );
-}
-
-/**
- * D-09: the head of a sign, as it hangs at a building site: a line that says what it is about
- * and the verdict. Yellow for what was accepted, dark for a stop and for the boards that only
- * inform (menu, register), and the warning band only where something fell.
- */
-function signHead(
-  kicker: string,
-  title: string,
-  tone: 'good' | 'stop' | 'danger' | 'board',
-  extra: HTMLElement | null = null,
-): HTMLElement {
-  return el('div', { class: `sign-head sign-head-${tone}`, attrs: { 'data-tone': tone } }, [
-    tone === 'danger'
-      ? el('div', {
-          class: 'hazard-band',
-          attrs: { 'aria-hidden': 'true', 'data-testid': 'hazard-band' },
-        })
-      : null,
-    el('p', { class: 'sign-kicker', text: kicker }),
-    heading(title),
-    extra,
-  ]);
 }
 
 /** The evaluation of a phase (P-24): accepted, rejected or collapsed, and what comes next. */

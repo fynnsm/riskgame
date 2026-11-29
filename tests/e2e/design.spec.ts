@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
 import { gaugeBand, litSegments } from '../../src/core/gauges.ts';
-import { openWith } from './support/progress.ts';
+import { openWith, progressWhere } from './support/progress.ts';
 import {
   CONTENT,
   open,
@@ -330,4 +330,56 @@ test('heads menu and register as dark boards (D-10)', async ({ page }) => {
   const registerHead = page.locator('[data-screen="register"] .sign-head');
   expect((await drawn(registerHead)).background).toBe(EDGE);
   await expect(registerHead).toContainText(CONTENT.project.titel);
+});
+
+const CLASSIC = '/?klassik=1&renderer=none';
+
+test('ends a level of the earlier game with the same signs (D-10)', async ({ page }) => {
+  await openWith(
+    page,
+    CLASSIC,
+    progressWhere(1, (run) => run.phase === 'result' && run.outcome === 'completed'),
+  );
+  const done = page.locator('[data-screen="result"] .sign-head');
+  await expect(done).toHaveAttribute('data-tone', 'good');
+  expect((await drawn(done)).background).toBe(SIGNAL);
+  await expect(done).toContainText('Level 1');
+  await expect(page.getByTestId('hazard-band')).toHaveCount(0);
+});
+
+test('keeps the warning band for a collapse in the earlier game too (D-10)', async ({ page }) => {
+  await openWith(
+    page,
+    CLASSIC,
+    progressWhere(1, (run) => run.phase === 'result' && run.outcome === 'collapsed'),
+  );
+  await expect(page.locator('[data-screen="result"] .sign-head')).toHaveAttribute(
+    'data-tone',
+    'danger',
+  );
+  await expect(page.getByTestId('hazard-band')).toBeVisible();
+});
+
+test('draws the legal page as a board of the kit, without scripts (D-10)', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`${baseURL}/rechtliches.html`);
+  const head = page.getByTestId('legal-head');
+  expect((await drawn(head)).background).toBe(SIGNAL);
+  await expect(head.getByRole('heading', { level: 1, name: 'Rechtliches' })).toBeVisible();
+  expect((await drawn(page.locator('.board'))).background).toBe('rgb(255, 255, 255)');
+  // The way back is a button of the kit and large enough for a finger (N-302).
+  const back = page.getByTestId('legal-back');
+  expect((await drawn(back)).height).toBeGreaterThanOrEqual(44);
+  const [board, bar] = await Promise.all([
+    page.locator('.board').boundingBox(),
+    head.boundingBox(),
+  ]);
+  if (!board || !bar) throw new Error('Nothing to measure');
+  // The head reaches both edges of the board.
+  expect(bar.width).toBeGreaterThanOrEqual(board.width - 8);
+  await context.close();
 });

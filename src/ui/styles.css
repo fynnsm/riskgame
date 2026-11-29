@@ -1826,3 +1826,54 @@ h3,
   padding: 12px 0;
   color: var(--accent);
 }
+
+/*
+ * D-09: the end of a phase, of a level and of the project are signs. Their head reaches the edge
+ * of the panel: yellow for what was accepted, dark for a stop, the warning band where
+ * something fell.
+ */
+.sign-head {
+  position: relative;
+  margin: calc(-1 * var(--pad-top, 14px)) calc(-1 * var(--pad-x, 16px)) 14px;
+  padding: 12px var(--pad-x, 16px) 10px;
+  border-bottom: var(--edge-width) solid var(--edge);
+  border-radius: 12px 12px 0 0;
+}
+
+.sign-head h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.sign-kicker {
+  margin: 0 0 4px;
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-weight: 700;
+}
+
+.sign-head-good {
+  background: var(--signal);
+}
+
+.sign-head-stop,
+.sign-head-board {
+  background: var(--edge);
+  color: var(--card);
+}
+
+.sign-head-danger {
+  padding-top: 0;
+  background: var(--risky-soft);
+}
+
+/* Only for a collapse and for danger: yellow and dark, as on a barrier tape. */
+.hazard-band {
+  height: 16px;
+  margin: 0 calc(-1 * var(--pad-x, 16px)) 10px;
+  border-bottom: var(--edge-width) solid var(--edge);
+  border-radius: 12px 12px 0 0;
+  background: repeating-linear-gradient(-45deg, var(--signal) 0 12px, var(--edge) 12px 24px);
+}
