@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 3,
+  "id": "phase-4",
+  "nummer": 4,
+  "titel": "Risiken überwachen",
+  "prozessschritt": "ueberwachen",
+  "einleitung": "Die Massnahmen laufen, das Projekt auch. Woche für Woche kommen Meldungen: Kennzahlen, Warnungen der AI, Hinweise aus dem Team. Du entscheidest, was du prüfst, was du beobachtest und wann du eskalierst.",
+  "lernziele": [
+    {
+      "id": "P4-Z1",
+      "text": "Du kannst Frühwarnzeichen und Schwellenwerte nutzen und das Risikoregister aktuell halten."
+    },
+    {
+      "id": "P4-Z2",
+      "text": "Du verlässt dich bei der Überwachung nicht blind auf automatische Berichte einer AI."
+    }
+  ],
+  "theorie": [
+    {
+      "typ": "karte",
+      "id": "P4-T1",
+      "titel": "Früh merken, was sich ändert",
+      "text": "Risiken bleiben nicht stehen. Manche treten ein, manche erledigen sich, neue kommen dazu. Frühwarnzeichen zeigen dir, dass sich etwas anbahnt: eine Kennzahl, die langsam steigt, oder ein Termin, der zum zweiten Mal rutscht. Ein Schwellenwert legt vorher fest, ab wann du handelst.",
+      "grafik": "prozess"
+    },
+    {
+      "typ": "karte",
+      "id": "P4-T2",
+      "titel": "Berichte prüfen, Register pflegen",
+      "text": "Ein Register, das niemand nachführt, ist nach wenigen Wochen wertlos. Plane feste Termine dafür ein. Eine AI kann Statusberichte zusammenfassen und Auffälligkeiten melden. Sie sieht aber nur die Daten, die sie bekommt: Sie schlägt falschen Alarm und übersieht, was nirgends erfasst ist."
+    }
+  ],
+  "situationenProDurchgang": 2,
+  "situationen": [
+    {
+      "id": "P4-S01",
+      "lernziel": "P4-Z2",
+      "titel": "Alles grün",
+      "situation": "Der Statusbericht, den eine AI aus den Tickets erstellt, zeigt alle Ampeln auf Grün. In der Kaffeepause sagt ein Entwickler, die Anbindung an die Abrechnung mache «ziemlich Ärger». Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Fasse den Projektstatus dieser Woche aus den Tickets zusammen.",
+        "antwort": "Status: Grün. 42 von 45 Tickets im Plan, keine kritischen Fehler gemeldet, Meilenstein «Anbindung Abrechnung» zu 80 Prozent erreicht."
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du leitest den Bericht an die Geschäftsleitung weiter. Die Zahlen sind eindeutig.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Der Bericht zeigt nur, was in Tickets steht. Der Hinweis aus dem Team ist ein Frühwarnzeichen. Wer es übergeht, meldet Grün und erfährt das Problem zu spät."
+        },
+        {
+          "id": "B",
+          "text": "Du fragst beim Entwickler nach und prüfst den Stand der Anbindung, bevor du berichtest.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Ein kurzer Abgleich mit den Leuten, die es wissen, kostet wenig. Du berichtest, was ist, und kannst früh reagieren."
+        },
+        {
+          "id": "C",
+          "text": "Du stoppst die Arbeiten an der Anbindung, bis ein vollständiges Audit vorliegt.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Du nimmst den Hinweis ernst, greifst aber zum grössten Mittel, ohne zu wissen, wie gross das Problem ist. Das kostet Zeit und Geld."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P4-S02",
+      "lernziel": "P4-Z1",
+      "titel": "Das Register von gestern",
+      "situation": "Du öffnest das Risikoregister und merkst: Der letzte Eintrag ist zwei Monate alt. Zwei Risiken sind längst erledigt, ein neues fehlt. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du setzt einen festen Termin alle zwei Wochen an, um das Register durchzugehen.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Ein kurzer, fester Termin hält das Register lebendig. Erledigtes wird geschlossen, Neues kommt dazu, und alle arbeiten mit demselben Stand."
+        },
+        {
+          "id": "B",
+          "text": "Du räumst das Register einmal gründlich auf. Danach stimmt es wieder.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Heute stimmt es, in zwei Monaten nicht mehr. Ohne festen Rhythmus veraltet das Register von Neuem."
+        },
+        {
+          "id": "C",
+          "text": "Du lässt es. Das Projekt läuft gut, und alle kennen die Risiken ohnehin.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Was nur in den Köpfen ist, geht verloren, sobald jemand fehlt. Neue Risiken haben keinen Platz und keine zuständige Person."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P4-S03",
+      "lernziel": "P4-Z1",
+      "titel": "Die Kurve steigt",
+      "situation": "Die Fehlerquote in den automatischen Tests steigt seit drei Wochen leicht an, von 2 auf 5 Prozent. Niemand hat festgelegt, ab wann das ein Thema ist. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du wartest ab. Wenn die Quote zweistellig wird, kannst du immer noch handeln.",
+          "wirkung": {
+            "budget": "+klein",
+            "zeit": "0",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Ohne Schwellenwert wird aus «noch nicht schlimm» unbemerkt «zu spät». Je später die Ursache gesucht wird, desto mehr Fehler stecken im Code."
+        },
+        {
+          "id": "B",
+          "text": "Du legst eine Schwelle fest und lässt jetzt nach der Ursache des Anstiegs suchen.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Ein Trend über drei Wochen ist ein Frühwarnzeichen. Früh erkannte Abweichungen kosten wenig, und die Schwelle gilt auch für die Zukunft."
+        },
+        {
+          "id": "C",
+          "text": "Du holst sofort ein zusätzliches Testteam für die nächsten Wochen.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Mehr Tests finden mehr Fehler, aber du gibst viel Geld aus, ohne die Ursache zu kennen. Vielleicht hätte ein Blick auf die letzten Änderungen gereicht."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
+  "spiel": {}
+}

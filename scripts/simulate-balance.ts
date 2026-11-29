@@ -16,7 +16,13 @@ import {
   simulateEvents,
   simulateLevel,
 } from '../src/core/simulate.ts';
+import { validateProjectJson } from '../src/content/project-validate.ts';
+import { PHASE_GAMES } from '../src/core/phases/index.ts';
+import type { ProjectBalanceProblem } from '../src/core/project/simulate.ts';
+import { projectBalanceProblems, simulateProjects } from '../src/core/project/simulate.ts';
+import { PLAY_STYLES } from '../src/core/project/phase.ts';
 import { readLevelFiles } from './read-levels.ts';
+import { readProjectFiles } from './read-project.ts';
 
 const c = BALANCE.checks;
 const percent = (share: number) => `${Math.round(share * 100)} %`;
@@ -118,6 +124,37 @@ for (const [name, json] of Object.entries(readLevelFiles())) {
   for (const problem of eventProblems)
     console.error(`          FEHLER: ${EXPLAIN_EVENTS[problem]}`);
   for (const item of open) console.log(`          OFFEN:  ${EXPLAIN_OPEN[item]}`);
+}
+
+// P-65: whole projects, all five phases in a row, per way of playing.
+const EXPLAIN_PROJECT: Record<ProjectBalanceProblem, string> = {
+  'careful-repeats': 'sorgfältig: mindestens ein Projekt muss eine Phase wiederholen',
+  'risky-clean': 'riskant: mindestens ein Projekt kommt ohne Wiederholung durch',
+};
+const project = validateProjectJson(readProjectFiles(), CONTENT_RULES);
+if (!project.ok) {
+  console.error(
+    'FEHLER  Projekt: Dateien sind ungültig, zuerst «npm run validate:content» ausführen.',
+  );
+  failed = true;
+} else {
+  const report = simulateProjects(project.content, PHASE_GAMES);
+  const problems = projectBalanceProblems(report);
+  if (problems.length > 0) failed = true;
+  console.log(
+    `${problems.length > 0 ? 'FEHLER' : 'OK    '}  Projekt «${project.content.project.titel}» (${BALANCE.project.checks.runs} Projekte pro Spielweise, alle fünf Phasen)`,
+  );
+  for (const style of PLAY_STYLES) {
+    const r = report[style];
+    const end =
+      r.lowest === null
+        ? ''
+        : `, tiefste Anzeige am Schluss ${r.lowest}, mindestens ${r.minStars} Sterne`;
+    console.log(
+      `          ${`${style}:`.padEnd(13)} ${percent(r.finishRate)} schliessen ab, ${percent(r.cleanRate)} ohne Wiederholung, ${percent(r.collapseRate)} mit Einsturz${end}`,
+    );
+  }
+  for (const problem of problems) console.error(`          FEHLER: ${EXPLAIN_PROJECT[problem]}`);
 }
 
 if (failed) {

@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 3,
+  "id": "phase-3",
+  "nummer": 3,
+  "titel": "Massnahmen planen",
+  "prozessschritt": "massnahmen",
+  "einleitung": "Die fünf wichtigsten Risiken stehen fest. Für jedes wählst du eine Strategie und bezahlst sie aus Budget und Zeit. Dann läuft das Projekt weiter, und es zeigt sich, welche Risiken eintreten und wie hart sie dich treffen.",
+  "lernziele": [
+    {
+      "id": "P3-Z1",
+      "text": "Du kannst für ein Risiko die passende Strategie wählen: vermeiden, vermindern, übertragen oder akzeptieren."
+    },
+    {
+      "id": "P3-Z2",
+      "text": "Du kannst eine Massnahme konkret machen und Massnahmen, die eine AI vorschlägt, auf Aufwand und Wirkung prüfen."
+    }
+  ],
+  "theorie": [
+    {
+      "typ": "karte",
+      "id": "P3-T1",
+      "titel": "Vier Strategien",
+      "text": "Für jedes wichtige Risiko wählst du eine Strategie. Vermeiden: Du änderst den Plan, sodass das Risiko wegfällt. Vermindern: Du senkst Wahrscheinlichkeit oder Auswirkung. Übertragen: Jemand anderes trägt den Schaden, etwa über einen Vertrag oder eine Versicherung. Akzeptieren: Du nimmst das Risiko bewusst in Kauf und hältst das fest.",
+      "grafik": "strategien"
+    },
+    {
+      "typ": "karte",
+      "id": "P3-T2",
+      "titel": "Aufwand, Reserve, Verantwortung",
+      "text": "Eine Massnahme darf nicht mehr kosten als der Schaden, vor dem sie schützt. Was du nicht ausgibst, bleibt als Reserve für das, was trotzdem eintritt. Und jede Massnahme braucht eine Person, die dafür zuständig ist, und einen Termin. «Das Team kümmert sich» heisst in der Praxis: niemand."
+    }
+  ],
+  "situationenProDurchgang": 2,
+  "situationen": [
+    {
+      "id": "P3-S01",
+      "lernziel": "P3-Z2",
+      "titel": "Zwanzig Massnahmen",
+      "situation": "Für das Risiko der Datenmigration fragst du die AI nach Massnahmen und bekommst zwanzig Vorschläge, sauber nummeriert. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Welche Massnahmen gibt es gegen das Risiko einer fehlerhaften Datenmigration?",
+        "antwort": "1. Probemigration mit Teildaten 2. Bereinigung der Altdaten 3. Abgleich nach der Migration 4. Rückfallplan 5. Reserve im Zeitplan ... (20 Punkte)"
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du setzt die ersten drei um. Die AI wird sie nach Wichtigkeit sortiert haben.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Reihenfolge einer AI-Liste sagt nichts über die Wichtigkeit für dein Projekt. Du wählst ungeprüft und weisst nicht, ob die drei bei euch überhaupt wirken."
+        },
+        {
+          "id": "B",
+          "text": "Du setzt alle zwanzig um. Bei den Kundendaten darf nichts schiefgehen.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "-klein",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Das Risiko ist gut abgedeckt, aber viele Massnahmen überschneiden sich. Du gibst Geld und Zeit aus, die bei anderen Risiken fehlen."
+        },
+        {
+          "id": "C",
+          "text": "Du wählst mit dem Betrieb die zwei oder drei aus, die machbar sind und am meisten wirken.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Die AI liefert die Auswahl, der Betrieb das Urteil. Wenige, gut gewählte Massnahmen wirken besser als eine lange Liste, die niemand umsetzt."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P3-S02",
+      "lernziel": "P3-Z1",
+      "titel": "Die teure Absicherung",
+      "situation": "Ein Risiko: Die Testumgebung könnte einige Tage ausfallen. Erwarteter Schaden: rund CHF 10’000. Vorgeschlagen wird eine zweite Testumgebung für CHF 80’000. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du bestellst die zweite Umgebung. Sicher ist sicher.",
+          "wirkung": {
+            "budget": "-mittel",
+            "zeit": "0",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Das Risiko ist damit fast weg, aber du zahlst achtmal mehr, als der Schaden kosten würde. Das Geld fehlt für Risiken, die es nötiger hätten."
+        },
+        {
+          "id": "B",
+          "text": "Du planst einen Puffer von einigen Tagen und eine kleine Reserve ein.",
+          "wirkung": {
+            "budget": "-klein",
+            "zeit": "0",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Der Aufwand passt zum Risiko. Ein Puffer und eine Reserve fangen den Schaden ab, falls er eintritt, und kosten einen Bruchteil."
+        },
+        {
+          "id": "C",
+          "text": "Du tust nichts und streichst das Risiko aus dem Register.",
+          "wirkung": {
+            "budget": "+klein",
+            "zeit": "0",
+            "stabilitaet": "-mittel"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Auf eine teure Massnahme zu verzichten, ist richtig. Das Risiko aber einfach zu streichen, heisst, dass niemand mehr hinschaut und keine Reserve da ist."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P3-S03",
+      "lernziel": "P3-Z2",
+      "titel": "Wer kümmert sich?",
+      "situation": "Gegen die Lastspitze im Herbst ist ein Lasttest beschlossen. Im Protokoll steht bei «Zuständig»: das Team. Der Test ist drei Wochen später noch nicht geplant. Was tust du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du erinnerst in der nächsten Sitzung alle daran, dass der Lasttest wichtig ist.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Solange alle zuständig sind, ist es niemand. Die Erinnerung ändert daran nichts, und der Test rückt näher an den Starttermin."
+        },
+        {
+          "id": "B",
+          "text": "Du bestimmst eine Person aus dem Betrieb und vereinbarst mit ihr einen Termin.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Eine Massnahme braucht einen Namen und ein Datum. Erst dann kann jemand planen, nachfragen und Bescheid geben, wenn etwas nicht klappt."
+        },
+        {
+          "id": "C",
+          "text": "Du übernimmst die Planung des Lasttests selbst, neben der Projektleitung.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Der Test findet statt, aber du bindest deine eigene Zeit und bist fachlich nicht die richtige Person. Für anderes fehlt dir der Überblick."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
+  "spiel": {}
+}

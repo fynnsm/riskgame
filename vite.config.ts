@@ -35,8 +35,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/core/**', 'src/content/**', 'src/storage/**', 'src/logging/**'],
-      // bundle.ts only wires Vite's import.meta.glob; console-sink.ts only forwards to console.
-      exclude: ['src/content/bundle.ts', 'src/logging/console-sink.ts'],
+      // bundle.ts and project-bundle.ts only wire Vite's import.meta.glob; console-sink.ts only forwards to console.
+      exclude: [
+        'src/content/bundle.ts',
+        'src/content/project-bundle.ts',
+        'src/logging/console-sink.ts',
+      ],
       thresholds: { lines: 90, branches: 90 },
       reporter: ['text-summary', 'text'],
     },

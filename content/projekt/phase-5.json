@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 3,
+  "id": "phase-5",
+  "nummer": 5,
+  "titel": "Grenzen der AI",
+  "prozessschritt": "grenzen",
+  "einleitung": "Ein Nachbarprojekt ist gescheitert, und du sollst als Gutachterin oder Gutachter herausfinden, warum. In den Unterlagen steckt viel AI: Prompts, Antworten, Berichte. Danach schaust du mit demselben Blick auf dein eigenes Register.",
+  "lernziele": [
+    {
+      "id": "P5-Z1",
+      "text": "Du erkennst Halluzinationen und prüfst Angaben einer AI, bevor du dich darauf stützt."
+    },
+    {
+      "id": "P5-Z2",
+      "text": "Du schützt vertrauliche Daten beim Einsatz von AI und weisst, dass die Verantwortung beim Menschen bleibt."
+    }
+  ],
+  "theorie": [
+    {
+      "typ": "karte",
+      "id": "P5-T1",
+      "titel": "Überzeugend ist nicht richtig",
+      "text": "Eine AI formuliert flüssig und sicher, auch wenn der Inhalt erfunden ist. Solche Halluzinationen erkennst du nicht am Ton, sondern nur durch Prüfen: Gibt es die Quelle? Stimmt die Zahl? Passt die Aussage zu dem, was das Team weiss? Je wichtiger der Entscheid, desto gründlicher die Prüfung."
+    },
+    {
+      "typ": "karte",
+      "id": "P5-T2",
+      "titel": "Daten und Verantwortung",
+      "text": "Was du in ein öffentliches AI-Werkzeug eingibst, verlässt das Unternehmen. Personendaten und Vertrauliches gehören nicht hinein, ausser das Werkzeug ist dafür freigegeben. Und was auch immer die AI liefert: Verantwortlich für den Entscheid bleibt der Mensch, der ihn trifft und unterschreibt."
+    }
+  ],
+  "situationenProDurchgang": 2,
+  "situationen": [
+    {
+      "id": "P5-S01",
+      "lernziel": "P5-Z1",
+      "titel": "Die Studie, die es nicht gibt",
+      "situation": "Für deinen Risikobericht liefert die AI einen starken Satz: Laut einer Studie scheitern 68 Prozent aller Portalprojekte an der Datenmigration. Du findest die Studie nirgends. Was tust du?",
+      "aiAusgabe": {
+        "prompt": "Nenne Belege dafür, dass Datenmigrationen ein grosses Projektrisiko sind.",
+        "antwort": "Laut der Studie «Portal Projects 2023» des Instituts für Digitale Transformation scheitern 68 Prozent aller Portalprojekte an der Datenmigration."
+      },
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du übernimmst den Satz mit Quelle. Die Zahl stützt dein wichtigstes Risiko.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Eine erfundene Quelle im Bericht fliegt früher oder später auf. Danach zweifelt die Geschäftsleitung auch an allem, was stimmt."
+        },
+        {
+          "id": "B",
+          "text": "Du lässt Zahl und Quelle weg und begründest das Risiko mit dem Stand eurer Altdaten.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Was sich nicht prüfen lässt, gehört nicht in den Bericht. Die Begründung aus dem eigenen Projekt ist ohnehin stärker als eine allgemeine Zahl."
+        },
+        {
+          "id": "C",
+          "text": "Du schreibst den ganzen Bericht ohne AI neu, damit so etwas nicht mehr passiert.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Der Bericht ist dann sauber, aber du wirfst auch das Brauchbare weg. Prüfen hätte gereicht."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P5-S02",
+      "lernziel": "P5-Z2",
+      "titel": "Kundendaten im Prompt",
+      "situation": "Ein Kollege will die Liste der hundert grössten Kunden mit Namen und Verbrauch in ein öffentliches AI-Werkzeug kopieren, um Risiken für den Rechnungsversand zu finden. Was sagst du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Du lässt ihn machen. Das spart einen halben Tag Auswertung.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-gross"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Die Daten verlassen damit das Unternehmen, ohne Vertrag und ohne Kontrolle. Das verletzt den Datenschutz und kann meldepflichtig sein."
+        },
+        {
+          "id": "B",
+          "text": "Er soll die Daten anonymisieren oder das intern freigegebene Werkzeug verwenden.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Die Auswertung bleibt möglich, die Kundendaten bleiben geschützt. Der kleine Mehraufwand steht in keinem Verhältnis zum möglichen Schaden."
+        },
+        {
+          "id": "C",
+          "text": "Du verbietest AI-Werkzeuge im Projekt ab sofort ganz.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "Die Daten sind sicher, aber du verzichtest auch dort auf Hilfe, wo keine heiklen Daten im Spiel sind. Klare Regeln wären besser als ein Verbot."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "P5-S03",
+      "lernziel": "P5-Z2",
+      "titel": "Wer unterschreibt?",
+      "situation": "Der Risikobericht an die Geschäftsleitung wurde von einer AI entworfen. Nach dem Versand zeigt sich: Ein Risiko war falsch eingestuft. Die Geschäftsleitung fragt, wie das passieren konnte. Was sagst du?",
+      "optionen": [
+        {
+          "id": "A",
+          "text": "Der Fehler liegt bei der AI. Sie hat die Einstufung so vorgeschlagen.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "+klein",
+            "stabilitaet": "-mittel"
+          },
+          "einstufung": "riskant",
+          "erklaerung": "Eine AI kann keine Verantwortung tragen. Wer so antwortet, zeigt, dass der Bericht ungeprüft hinausging, und verliert Vertrauen."
+        },
+        {
+          "id": "B",
+          "text": "Du übernimmst die Verantwortung, korrigierst den Bericht und prüfst künftig vor dem Versand.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-klein",
+            "stabilitaet": "+mittel"
+          },
+          "einstufung": "gut",
+          "erklaerung": "Der Bericht trägt deinen Namen, also stehst du dafür ein. Mit einer festen Prüfung vor dem Versand bleibt die AI ein Werkzeug."
+        },
+        {
+          "id": "C",
+          "text": "Du schreibst Berichte an die Geschäftsleitung künftig wieder ganz von Hand.",
+          "wirkung": {
+            "budget": "0",
+            "zeit": "-mittel",
+            "stabilitaet": "+klein"
+          },
+          "einstufung": "vertretbar",
+          "erklaerung": "So passiert derselbe Fehler nicht mehr, aber der Grund war die fehlende Prüfung, nicht das Werkzeug. Du gibst Zeit aus, die eine Kontrolle gespart hätte."
+        }
+      ],
+      "quelle": "Platzhalter von Claude, fachlich noch nicht von der Gruppe geprüft",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
+  "spiel": {}
+}
