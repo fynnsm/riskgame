@@ -21,16 +21,22 @@ export function selectPlayableProject(
   content: ProjectContent,
   showDrafts: boolean,
   rules: Pick<ContentRules, 'projectDraw'>,
+  modules: readonly PhaseContentModule[] = PHASE_CONTENT,
 ): { content: ProjectContent; available: boolean } {
   const released = <T extends { status: string }>(items: readonly T[]): T[] =>
     showDrafts ? [...items] : items.filter((item) => item.status === 'freigegeben');
   const risiken = released(content.project.risiken);
-  const phases = content.phases.map((phase) => ({
-    ...phase,
-    situationen: released(phase.situationen),
-  }));
+  // What a game keeps in its `spiel` block only its module can filter (P-64).
+  let gamesAvailable = true;
+  const phases = content.phases.map((phase) => {
+    const select = showDrafts ? undefined : modules[phase.nummer - 1]?.selectReleased;
+    const game = select ? select(phase.spiel, phase) : { spiel: phase.spiel, available: true };
+    gamesAvailable &&= game.available;
+    return { ...phase, situationen: released(phase.situationen), spiel: game.spiel };
+  });
   const count = (art: 'echt' | 'schein') => risiken.filter((r) => r.art === art).length;
   const available =
+    gamesAvailable &&
     count('echt') >= rules.projectDraw.echt &&
     count('schein') >= rules.projectDraw.schein &&
     phases.every((phase) => phase.situationen.length >= phase.situationenProDurchgang);
@@ -48,6 +54,6 @@ export function loadProject(
   if (!result.ok) {
     return { content: null, available: false, errors: result.errors, warnings: result.warnings };
   }
-  const playable = selectPlayableProject(result.content, showDrafts, rules);
+  const playable = selectPlayableProject(result.content, showDrafts, rules, modules);
   return { ...playable, errors: [], warnings: result.warnings };
 }

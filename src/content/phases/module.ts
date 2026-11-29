@@ -12,6 +12,12 @@ export interface PhaseContentModule<G = unknown> {
   readonly spielSchema: z.ZodType<G>;
   /** Paths are relative to the phase file, e.g. `spiel.hinweise[2].risiko`. */
   checkRules(phase: PhaseContent<G>, project: Project, rules: ContentRules): RuleIssue[];
+  /**
+   * P-64, F-906: the `spiel` block without its draft elements, and whether enough is left
+   * to play the phase. Needed as soon as anything in `spiel` carries a status; a module
+   * without it has nothing to hide. Only called when drafts are switched off.
+   */
+  selectReleased?(spiel: G, phase: PhaseContent<G>): { spiel: G; available: boolean };
 }
 
 /** A phase whose game is not built yet has nothing of its own in the file: `"spiel": {}`. */
