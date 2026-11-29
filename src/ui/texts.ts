@@ -797,6 +797,83 @@ export const T = {
         gameTitle: 'Leitstand',
         gameLead:
           'Du überwachst das Projekt über sechs Wochen und entscheidest, welche Meldungen du prüfst.',
+        weekTitle: (week: number, weeks: number) => `Leitstand: Woche ${week} von ${weeks}`,
+        weekLead:
+          'Du kannst nicht alles prüfen. Wähle, wo du nachschaust, und entscheide nach dem Befund: unter der Schwelle beobachten, über der Schwelle eskalieren.',
+        checksLeft: (n: number) =>
+          n === 1 ? 'Noch 1 Prüfung in dieser Woche' : `Noch ${n} Prüfungen in dieser Woche`,
+        reportsHeading: 'Meldungen dieser Woche',
+        sources: { kennzahl: 'Kennzahl', ai: 'Warnung der AI', team: 'Aus dem Team' },
+        check: 'Prüfen',
+        unchecked: 'Nicht geprüft',
+        finding: 'Befund',
+        watchedBefore: 'Du beobachtest das: Der Befund liegt ohne Prüfung vor.',
+        draft: 'Entwurf',
+        actions: {
+          nichts: 'Nichts tun',
+          beobachten: (cost: number) => `Beobachten (Zeit −${cost})`,
+          eskalieren: 'Eskalieren',
+        },
+        decided: {
+          nichts: 'Entscheid: nichts tun',
+          beobachten: 'Entscheid: beobachten',
+          eskalieren: 'Entscheid: eskaliert',
+        },
+        /** By what the check found (false alarm, early sign, threshold, acute) and the decision. */
+        feedback: {
+          fehlalarm: {
+            nichts: 'Richtig: ein Fehlalarm. Nichts zu tun.',
+            beobachten: 'Das war ein Fehlalarm. Beobachten schadet nicht, kostet aber Zeit.',
+            eskalieren:
+              'Das war ein Fehlalarm. Die Eskalation hat Zeit und Geld gekostet und nichts gelöst.',
+          },
+          frueh: {
+            nichts:
+              'Ein Frühzeichen: Die Schwelle ist noch nicht erreicht, aber der Wert bewegt sich. Ohne Beobachtung musst du nächste Woche neu prüfen.',
+            beobachten:
+              'Richtig: ein Frühzeichen unter der Schwelle. Du behältst es im Auge und siehst den nächsten Befund ohne Prüfung.',
+            eskalieren:
+              'Gelöst, aber verfrüht: Die Schwelle war noch nicht erreicht. Du hast den Steuerungsausschuss früher gebunden als nötig.',
+          },
+          schwelle: {
+            nichts:
+              'Die Schwelle ist überschritten, und du tust nichts. Die Abweichung wächst weiter.',
+            beobachten:
+              'Die Schwelle ist überschritten. Beobachten reicht nicht mehr: Nächste Woche wird es teuer.',
+            eskalieren:
+              'Richtig: Die Schwelle ist überschritten, du eskalierst rechtzeitig. Das kostet wenig.',
+          },
+          akut: {
+            nichts: 'Die Lage ist akut, und du tust nichts. Das Risiko tritt Ende Woche ein.',
+            beobachten:
+              'Die Lage ist akut. Beobachten hilft nicht mehr: Das Risiko tritt Ende Woche ein.',
+            eskalieren:
+              'Spät, aber nötig: Ein Teil des Schadens ist schon da. Früher wäre es billiger gewesen.',
+          },
+        },
+        concerns: (title: string) => `Betrifft das Risiko «${title}».`,
+        newEntry: (title: string) => `Neu im Register: «${title}» (in der Überwachung erkannt).`,
+        occurredHeading: 'Letzte Woche eingetreten',
+        occurred: (title: string) => `«${title}» ist eingetreten. Der Schaden trifft das Projekt.`,
+        endWeek: 'Woche abschliessen',
+        lastWeek: 'Letzte Woche abschliessen',
+        decideFirst: 'Entscheide zuerst bei jeder geprüften Meldung.',
+        summaryTitle: 'Leitstand: Bilanz',
+        summaryLead:
+          'Sechs Wochen sind vorbei. Was offen blieb, ist eingetreten. So sind die Abweichungen ausgegangen:',
+        outcomes: {
+          offen: 'offen',
+          verfrueht: 'verfrüht eskaliert',
+          rechtzeitig: 'rechtzeitig eskaliert',
+          spaet: 'spät eskaliert, teilweise eingetreten',
+          eingetreten: 'eingetreten',
+        },
+        outcomePoints: (points: number, max: number) => `${points} von ${max} Punkten`,
+        silent: 'Diese Abweichung hat die AI nie gemeldet.',
+        noCases: 'In diesem Durchgang gab es keine Abweichung.',
+        falseEscalations: (n: number) =>
+          n === 1 ? '1 Fehlalarm eskaliert' : `${n} Fehlalarme eskaliert`,
+        summaryPoints: (points: number, max: number) => `Leitstand: ${points} von ${max} Punkten`,
       },
       untersuchung: {
         gameTitle: 'Untersuchung',

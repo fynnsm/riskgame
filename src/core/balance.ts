@@ -176,8 +176,35 @@ export const BALANCE = {
          */
         points: { recommended: 2, partial: 1, apparentAccepted: 1 },
       },
-      /** Phase 4: project weeks, and how many reports can be checked per week. */
-      leitstand: { weeks: 6, checksPerWeek: 2 },
+      /** Phase 4 (P-250 to P-264): the control room. */
+      leitstand: {
+        weeks: 6,
+        checksPerWeek: 2,
+        /** P-251: every week shows this many reports, drawn per week from the seed. */
+        reportsPerWeek: { min: 3, max: 4 },
+        /** P-252: real deviations per run, and when they may begin. */
+        deviations: 4,
+        /** P-254: so many of them the AI never reports, so that reading the AI alone cannot pass. */
+        silentDeviations: 2,
+        lastStartWeek: 5,
+        maxStartsPerWeek: 2,
+        /** P-253: a deviation shows for this many weeks (early sign, threshold, acute), then it happens. */
+        stages: 3,
+        /** P-255: watching takes a little time every time. */
+        watchCost: { zeit: -1 },
+        /** P-256: what escalating costs, by what was escalated. */
+        escalation: {
+          early: { zeit: -5 },
+          timely: { budget: -3, zeit: -2 },
+          falseAlarm: { budget: -3, zeit: -5 },
+        },
+        /** P-256: escalating an acute deviation still costs this share of the risk's damage. */
+        lateDamageShare: 0.4,
+        /** P-257: share of the damage that hits if the register holds an active measure for the risk. */
+        mitigatedDamageShare: 0.6,
+        /** P-259: points per deviation, by how it ended. */
+        points: { rechtzeitig: 2, verfrueht: 1, spaet: 1, eingetreten: 0, offen: 0 },
+      },
       /** Phase 5: the expert opinion on the failed neighbouring project (P-300 ff.). */
       untersuchung: {
         /** Pieces of evidence to judge per run. */

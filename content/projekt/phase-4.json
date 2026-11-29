@@ -169,5 +169,439 @@
       "status": "entwurf"
     }
   ],
-  "spiel": {}
+  "spiel": {
+    "abweichungen": [
+      {
+        "id": "P4-A01",
+        "risiko": "R-01",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Die leitende Entwicklerin des Lieferanten war diese Woche zwei Tage nicht erreichbar.",
+            "befund": "Sie war krank und ist zurück. Vereinbart ist: Ab fünf Fehltagen im Monat braucht es eine Stellvertretung. Bisher sind es drei, Tendenz steigend."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Lieferant: Die Zahl der offenen Architekturfragen ist von 4 auf 11 gestiegen.",
+            "befund": "Die Entwicklerin fehlt seit sechs Arbeitstagen. Die Schwelle von fünf Fehltagen ist überschritten, eine Stellvertretung gibt es nicht. Noch arbeitet das Team an Aufgaben ohne Architekturbezug."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Beim Lieferanten wartet die halbe Mannschaft auf Entscheide zur Architektur.",
+            "befund": "Die Entwicklerin fällt für Wochen aus. Die Arbeit am Kern des Portals steht seit drei Tagen still. Jeder weitere Tag ohne Einarbeitung einer zweiten Person kostet Termin."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A02",
+        "risiko": "R-07",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: An der ersten Schulung zum neuen Portal fehlte ein Drittel des Kundendiensts.",
+            "befund": "Die Teilnahme lag bei 68 Prozent. Als Schwelle gelten 60 Prozent. Die Teamleiterin sagt, viele sähen den Nutzen noch nicht."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Pilotbetrieb: Im Kundendienst werden weniger Anfragen im neuen Portal erfasst als letzte Woche.",
+            "befund": "Nur 45 Prozent der Anfragen laufen über das neue Portal, die Schwelle von 60 Prozent ist unterschritten. Der Rest wird weiter in den alten Listen geführt."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Zwei Gruppen im Kundendienst arbeiten wieder ganz mit den alten Abläufen.",
+            "befund": "Die Nutzung ist auf 20 Prozent gefallen. Anfragen bleiben doppelt liegen, erste Kundinnen und Kunden warten seit einer Woche auf Antwort."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A03",
+        "risiko": "R-04",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Der Kundendienst hat diese Woche drei neue Wünsche für das Portal eingereicht.",
+            "befund": "Drei Wünsche, zusammen etwa vier Arbeitstage. Die Reserve für Änderungen reicht für zehn Tage. Entschieden hat über die Wünsche noch niemand."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Umfang: Der geschätzte Restaufwand ist gestiegen, obwohl wie geplant gearbeitet wurde.",
+            "befund": "Inzwischen sind es neun Wünsche mit zwölf Arbeitstagen. Die Reserve von zehn Tagen ist überschritten. Der Lieferant hat mit zwei davon schon begonnen, ohne Entscheid."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Umfang: Der Restaufwand liegt deutlich über dem Plan, der nächste Meilenstein wackelt.",
+            "befund": "Der Umfang ist um 25 Arbeitstage gewachsen. Der Lieferant baut laufend Wünsche ein, die niemand freigegeben hat. Der Meilenstein ist so nicht mehr zu halten."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A04",
+        "risiko": "R-13",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Zwei Fachleute der internen IT wurden zu einem Workshop des anderen Grossvorhabens eingeladen.",
+            "befund": "Die beiden waren einen Tag weg. Zugesagt sind dem Projekt vier Tage pro Woche und Person, diese Woche wurde das noch erreicht. Für nächste Woche sind weitere Termine angefragt."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Kapazität: Die interne IT hat diese Woche weniger Stunden auf das Projekt gebucht.",
+            "befund": "Gebucht wurden zweieinhalb statt vier Tage pro Person. Die Zusage ist unterschritten. Die ersten Tests der Anbindung wurden um eine Woche verschoben."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Die interne IT sagt die Testtermine für die nächsten zwei Wochen ab.",
+            "befund": "Das andere Vorhaben hat Vorrang erhalten. Dem Projekt bleibt ein Tag pro Woche. Tests und Anbindungen stehen, ohne Entscheid der Geschäftsleitung ändert sich das nicht."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A05",
+        "risiko": "R-10",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Die Auftraggeberin hat die Sitzung des Steuerungsausschusses kurzfristig verschoben.",
+            "befund": "Die Sitzung findet eine Woche später statt. Offene Entscheide: zwei, keiner älter als zehn Tage. Vereinbart ist, dass kein Entscheid länger als zwei Wochen liegen bleibt."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Entscheide: Die Liste der offenen Entscheide des Steuerungsausschusses wird länger.",
+            "befund": "Fünf Entscheide sind offen, drei davon seit über zwei Wochen. Die vereinbarte Frist ist überschritten. Im Haus heisst es, die Auftraggeberin verhandle über eine neue Stelle."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Die Auftraggeberin hat ihren Wechsel bekannt gegeben. Eine Nachfolge ist nicht bestimmt.",
+            "befund": "Sie geht Ende Monat. Acht Entscheide liegen, niemand in der Geschäftsleitung fühlt sich zuständig. Das Team arbeitet auf Annahmen weiter."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A06",
+        "risiko": "R-02",
+        "signale": [
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: Im Probelauf der Datenmigration häufen sich Datensätze mit Fehlern.",
+            "befund": "Im Probelauf waren 3 Prozent der Datensätze fehlerhaft, letzte Woche 1 Prozent. Die Schwelle für einen Stopp liegt bei 5 Prozent. Der Wert steigt, ist aber noch darunter."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Migration: Die Fehlerquote im Probelauf ist erneut gestiegen.",
+            "befund": "7 Prozent der Datensätze sind fehlerhaft. Die Schwelle von 5 Prozent ist überschritten. Betroffen sind vor allem Adressen, die vor 2010 erfasst wurden."
+          },
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: Der letzte Probelauf der Migration wurde vorzeitig beendet.",
+            "befund": "Der Lauf brach nach einem Drittel ab, 18 Prozent der Datensätze waren fehlerhaft. Ohne Bereinigung der Altdaten ist der Starttermin nicht zu halten."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A07",
+        "risiko": "R-03",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Der Hersteller der Abrechnung hat Details zum geplanten Update verschickt.",
+            "befund": "Das Update ändert zwei von vierzig Feldern der Schnittstelle. Als Schwelle gilt: Ab fünf geänderten Feldern wird die Anbindung neu geplant. Der Termin des Updates ist noch offen."
+          },
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: Die Testaufrufe an die Abrechnung liefern seit gestern mehr Fehler.",
+            "befund": "Der Hersteller hat das Update auf der Testumgebung eingespielt. Sieben Felder verhalten sich anders als dokumentiert. Die Schwelle von fünf ist überschritten."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Anbindung: Im Testportal werden kaum noch Rechnungen angezeigt.",
+            "befund": "Neun von zehn Abrufen schlagen fehl. Das Update geht in zwei Wochen in Betrieb. Ohne Anpassung zeigt das Portal dann keine Rechnungen mehr."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A08",
+        "risiko": "R-08",
+        "signale": [
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Lasttest: Die Antwortzeit des Portals ist im Lasttest leicht gestiegen.",
+            "befund": "Bei 2000 gleichzeitigen Anmeldungen antwortet das Portal in 1,6 Sekunden. Die Schwelle liegt bei 2 Sekunden. Vor zwei Wochen waren es 1,1 Sekunden."
+          },
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: Die Auswertung des Lasttests zeigt ungewöhnlich lange Antwortzeiten.",
+            "befund": "Das Portal braucht 2,8 Sekunden, die Schwelle von 2 Sekunden ist überschritten. Im Herbst werden bis zu 5000 gleichzeitige Anmeldungen erwartet."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Lasttest: Der Lasttest wurde wegen Zeitüberschreitungen abgebrochen.",
+            "befund": "Ab 3000 gleichzeitigen Anmeldungen fällt das Portal aus. Bis zum Rechnungsversand bleiben wenige Wochen. Ohne Ausbau ist der Ausfall am Starttag absehbar."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A09",
+        "risiko": "R-14",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Eine Testerin hat vom AI-Assistenten eine falsche Kündigungsfrist erhalten.",
+            "befund": "In der Stichprobe waren 2 von 100 Antworten falsch. Die Schwelle liegt bei 3 von 100. Letzte Woche war es eine. Betroffen sind Fragen zu Tarifen."
+          },
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: Die automatische Prüfung der Assistenten-Antworten meldet mehr Abweichungen.",
+            "befund": "6 von 100 Antworten sind falsch, die Schwelle von 3 ist überschritten. Der Assistent nennt bei zwei neuen Tarifen alte Preise."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Im Pilotbetrieb beschweren sich Kundinnen und Kunden über falsche Preisauskünfte.",
+            "befund": "Jede achte Antwort zu Tarifen ist falsch. Der Kundendienst hat bereits Kulanz gewährt. Der Assistent läuft im Pilotbetrieb unverändert weiter."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A10",
+        "risiko": "R-06",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Für einen Test hat der Lieferant um einen Auszug echter Kundendaten gebeten.",
+            "befund": "Angefragt sind 200 Datensätze. Die Regel lautet: In der Testumgebung liegen nur anonymisierte Daten. Geliefert wurde bisher nichts, die Anfrage ist aber noch offen."
+          },
+          {
+            "quelle": "ai",
+            "meldung": "AI-Warnung: In der Testumgebung wurden Datensätze gefunden, die wie echte Kundendaten aussehen.",
+            "befund": "Es liegen 4000 echte Datensätze in der Testumgebung. Die Regel ist verletzt. Die Umgebung ist nur mit einem gemeinsamen Passwort geschützt."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Sicherheit: Auf die Testumgebung gab es Zugriffe von unbekannten Adressen.",
+            "befund": "Die Testumgebung mit den echten Kundendaten ist aus dem Internet erreichbar, das Protokoll zeigt fremde Zugriffe. Ob Daten abgeflossen sind, ist offen."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-A11",
+        "risiko": "R-05",
+        "signale": [
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Beim Lieferanten wurde die Stelle eines abgegangenen Entwicklers nicht neu besetzt.",
+            "befund": "Der Lieferant spart. Offene Rechnungen von Unterlieferanten sind laut seiner Auskunft höchstens 20 Tage alt. Vereinbart ist eine Meldung, sobald Löhne oder Rechnungen mehr als 30 Tage offen sind."
+          },
+          {
+            "quelle": "kennzahl",
+            "meldung": "Kennzahl Lieferant: Der Lieferant hat diese Woche mit weniger Leuten gearbeitet als zugesagt.",
+            "befund": "Zwei freie Mitarbeitende haben die Arbeit eingestellt, weil ihre Rechnungen seit 45 Tagen offen sind. Die Frist von 30 Tagen ist überschritten."
+          },
+          {
+            "quelle": "team",
+            "meldung": "Aus dem Team: Der Lieferant bittet darum, die nächste Rate vorzeitig zu überweisen.",
+            "befund": "Der Lieferant kann die Löhne des Monats nicht zahlen. Der Quellcode liegt nur auf seinen Servern. Stellt er die Arbeit ein, hat das Projekt keinen Zugriff darauf."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      }
+    ],
+    "fehlalarme": [
+      {
+        "id": "P4-F01",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Die Zahl der offenen Tickets ist sprunghaft gestiegen. Mögliche Qualitätsprobleme.",
+        "befund": "Der Lieferant hat grosse Tickets in kleinere aufgeteilt. Der Aufwand ist gleich geblieben, kein Fehler ist dazugekommen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F02",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Die Stimmung in den Kommentaren der Tickets ist negativer als üblich.",
+        "befund": "Zwei Entwickler haben sich über das Essen in der Kantine geärgert. Mit dem Projekt hat das nichts zu tun.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F03",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Der Meilenstein «Anmeldung» ist laut Plan seit drei Tagen überfällig.",
+        "befund": "Der Meilenstein wurde abgenommen, nur das Datum im Plan wurde nicht nachgetragen. Alles im Termin.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F04",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Im Budgetbericht fehlt eine Zahlung an den Lieferanten. Mögliche Zahlungsprobleme.",
+        "befund": "Die Rechnung wurde wie vereinbart erst nach der Abnahme bezahlt und erscheint im nächsten Bericht.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F05",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Ungewöhnlich viele Anmeldungen am Testportal in der Nacht auf Dienstag.",
+        "befund": "Das war der geplante nächtliche Lasttest des Betriebsteams. Er stand im Kalender.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F06",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Das Wort «kritisch» kommt in den Protokollen dieser Woche dreimal so oft vor.",
+        "befund": "Das Team hat die Liste der kritischen Erfolgsfaktoren besprochen. Ein Problem wurde nicht gemeldet.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F07",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Ähnliche Projekte in der Branche überziehen ihr Budget im Schnitt um 30 Prozent.",
+        "befund": "Die Aussage ist allgemein und stützt sich auf keine Zahl aus diesem Projekt. Das Budget liegt im Plan.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F08",
+        "quelle": "ai",
+        "meldung": "AI-Warnung: Die Antwortzeit des AI-Assistenten hat sich gegenüber letzter Woche verdoppelt.",
+        "befund": "Sie stieg von 0,4 auf 0,8 Sekunden, weil der Assistent jetzt Quellen angibt. Die Schwelle liegt bei 3 Sekunden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F09",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Tests: Die Zahl der bestandenen Tests ist diese Woche gesunken.",
+        "befund": "Es kamen 40 neue Tests für Funktionen dazu, die erst nächste Woche gebaut werden. Die Quote der bestehenden Tests ist unverändert bei 98 Prozent.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F10",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Budget: Die Ausgaben dieser Woche liegen über dem Wochenschnitt.",
+        "befund": "Die Jahreslizenz der Testwerkzeuge wurde bezahlt. Der Betrag war so geplant, die Summe liegt im Budget.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F11",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Tempo: Der Lieferant hat im letzten Sprint weniger Aufgaben abgeschlossen.",
+        "befund": "In den Sprint fielen zwei Feiertage. Auf die Arbeitstage gerechnet ist das Tempo gleich wie zuvor.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F12",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Verfügbarkeit: Die Testumgebung war am Mittwoch zwei Stunden nicht erreichbar.",
+        "befund": "Das war das angekündigte Wartungsfenster des Betriebs. Die Verfügbarkeit liegt mit 99 Prozent über der Schwelle von 97 Prozent.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F13",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Fehler: Im Portal wurden diese Woche fünf neue Fehler erfasst.",
+        "befund": "Alle fünf sind von der tiefsten Stufe, etwa Tippfehler in Texten. Die Schwelle liegt bei zwei Fehlern der höchsten Stufe, davon gibt es keinen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F14",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Termine: Ein Arbeitspaket ist zwei Tage hinter dem Plan.",
+        "befund": "Das Paket liegt nicht auf dem kritischen Pfad und hat zehn Tage Puffer. Die Schwelle liegt bei fünf Tagen Verzug.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F15",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Speicher: Der Speicherplatz der Testdatenbank ist zu 70 Prozent belegt.",
+        "befund": "Die Schwelle liegt bei 85 Prozent. Der Wert ist seit vier Wochen stabil, weil alte Testdaten regelmässig gelöscht werden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F16",
+        "quelle": "kennzahl",
+        "meldung": "Kennzahl Kundendienst: Die Zahl der Anrufe ist diese Woche um 15 Prozent gestiegen.",
+        "befund": "Der Anstieg kommt jedes Jahr vor dem Stichtag für Umzüge. Mit dem Portal hat er nichts zu tun.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F17",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Ein Entwickler des Lieferanten hat nächste Woche Ferien.",
+        "befund": "Die Ferien sind seit Monaten geplant, seine Aufgaben sind verteilt. Der Plan rechnet damit.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F18",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Im Kundendienst gab es Kritik an der Farbe der Schaltflächen im Portal.",
+        "befund": "Es ist eine Geschmacksfrage von zwei Personen. Die Bedienung wurde im Test von allen als klar bewertet.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F19",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Der Hersteller der Abrechnung hat einen neuen Ansprechpartner.",
+        "befund": "Die Übergabe ist erfolgt. Der neue Ansprechpartner kennt das Projekt und hat alle Termine bestätigt.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F20",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Jemand hat gehört, ein anderer Energieversorger habe sein Portalprojekt gestoppt.",
+        "befund": "Ein Gerücht ohne Quelle. Selbst wenn es stimmt, betrifft es weder den Lieferanten noch die Technik dieses Projekts.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F21",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Die Datenschutzberaterin möchte die Unterlagen zum Portal sehen.",
+        "befund": "Das ist die geplante Prüfung vor dem Start. Die Unterlagen sind vollständig, ein Befund liegt nicht vor.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "P4-F22",
+        "quelle": "team",
+        "meldung": "Aus dem Team: Der Sitzungsraum des Projekts wird ab nächstem Monat umgebaut.",
+        "befund": "Ein Ersatzraum ist reserviert. Auf Termine und Arbeit hat der Umbau keinen Einfluss.",
+        "autor": "CC",
+        "status": "entwurf"
+      }
+    ]
+  }
 }

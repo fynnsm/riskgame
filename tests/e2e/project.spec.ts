@@ -6,6 +6,7 @@ import { phaseStartGauges } from '../../src/core/project/project.ts';
 import { emptyRegister, standardRegister } from '../../src/core/project/register.ts';
 import { drawRisks } from '../../src/core/project/register.ts';
 import { exploreCarefully } from './support/erkundung.ts';
+import { playLeitstandCarefully } from './support/leitstand.ts';
 import { playMatrix } from './support/phase-matrix.ts';
 import { playMassnahmen } from './support/phase-massnahmen.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
@@ -50,6 +51,7 @@ async function toFirstSituation(page: Page, phaseNr: number, careful = true): Pr
   if (phaseNr === 1) await exploreCarefully(page, projectAfter(0, SEED));
   else if (phaseNr === 2) await playMatrix(page, careful ? 'truth' : 'ai');
   else if (phaseNr === 3) await playMassnahmen(page);
+  else if (phaseNr === 4) await playLeitstandCarefully(page);
   else if (phaseNr === 5) await investigate(page);
   else {
     await expect(page.getByTestId('placeholder')).toBeVisible();
