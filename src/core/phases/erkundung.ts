@@ -1,6 +1,7 @@
 import type { Clue, ErkundungSpiel } from '../../content/phases/erkundung.ts';
 import { cleanWording } from '../../content/phases/erkundung.ts';
 import type { Risk } from '../../content/project-schema.ts';
+import type { TourPlace } from '../../content/schema.ts';
 import { BALANCE } from '../balance.ts';
 import { GameError } from '../game.ts';
 import type { Gauges } from '../gauges.ts';
@@ -10,13 +11,16 @@ import type {
   GameStep,
   PhaseContext,
   PhaseInput,
+  PhaseSite,
   PlayStyle,
 } from '../project/phase.ts';
 import { definePhaseGame } from '../project/phase.ts';
 import type { Register } from '../project/register.ts';
 import { addEntry, findEntry, findRisk, removeEntry } from '../project/register.ts';
+import { ringSlots } from '../project/site.ts';
 import type { Rng } from '../rng.ts';
 import { createRng, shuffle } from '../rng.ts';
+import type { SiteSlot, TourMarker } from '../scene.ts';
 
 const B = BALANCE.project.phases.erkundung;
 
@@ -358,6 +362,21 @@ function apply(
         events: event('examine', { clueId: clue.clueId, riskId: clue.riskId, stepsLeft }),
       };
     }
+    case 'fly': {
+      // P-114: the drone flies to a place in the picture. That is a visit and, for a clue
+      // not yet examined, the examination in one move.
+      const clue = clueById(state, text(input, 'clueId'));
+      if (clue.fixed) throw new GameError(`Risk ${clue.riskId} is already in the register`);
+      const where: Where = { kind: 'clue', clueId: clue.clueId };
+      if (clue.seen) return { state: { ...state, where }, register };
+      if (state.stepsLeft < 1) throw new GameError('No steps left to examine a clue');
+      const stepsLeft = state.stepsLeft - 1;
+      return {
+        state: { ...state, clues: withClue(state, clue.clueId, { seen: true }), where, stepsLeft },
+        register,
+        events: event('examine', { clueId: clue.clueId, riskId: clue.riskId, stepsLeft }),
+      };
+    }
     case 'enter': {
       const clue = openClue(state, input);
       const index = typeof input.wording === 'number' ? input.wording : Number.NaN;
@@ -610,7 +629,39 @@ function autoplay(
   return random(state, rng);
 }
 
-/** Phase 1: the exploration (P-100 to P-113). */
+/** P-115: the prop that stands for a place of the project, by the order of the places. */
+const PLACE_PROPS: readonly TourPlace[] = ['baubuero', 'team', 'technik', 'container', 'nachbarn'];
+
+/**
+ * P-115: the exploration on the building site. Every clue is a place with a pin, grouped by
+ * the place of the project it belongs to. A pin never says whether its risk is real before
+ * the review does (P-106).
+ */
+function site(state: ErkundungState, ctx: Ctx): PhaseSite {
+  const orte = ctx.project.orte.map((o) => o.id);
+  const groups = orte.map((ort) => state.clues.filter((c) => c.ort === ort));
+  const slots = ringSlots(groups.map((g) => g.length));
+  const reviewed = state.stage !== 'erkunden';
+  const open = state.where.kind === 'clue' ? state.where.clueId : null;
+  const tour = groups.flatMap((group, g) =>
+    group.map((clue, i): TourMarker => {
+      const touched = clue.seen || clue.decision !== 'offen';
+      const right = clue.real === (clue.decision === 'aufgenommen');
+      return {
+        siteId: clue.clueId,
+        ort: PLACE_PROPS[g % PLACE_PROPS.length] as TourPlace,
+        marked: state.brainstormed && state.suggestions.includes(clue.riskId),
+        judged: clue.fixed || clue.decision !== 'offen',
+        verdict: reviewed && touched ? (right ? 'right' : 'wrong') : null,
+        selected: !reviewed && clue.clueId === open,
+        at: (slots[g] as SiteSlot[])[i] as SiteSlot,
+      };
+    }),
+  );
+  return { tour, droneRound: state.brainstormed ? 1 : 0 };
+}
+
+/** Phase 1: the exploration (P-100 to P-115). */
 export const erkundungGame = definePhaseGame<ErkundungState, ErkundungSpiel>({
   id: 'erkundung',
   start,
@@ -618,4 +669,5 @@ export const erkundungGame = definePhaseGame<ErkundungState, ErkundungSpiel>({
   isDone: (state) => state.stage === 'fertig',
   score: (state) => score(state),
   autoplay,
+  site,
 });
