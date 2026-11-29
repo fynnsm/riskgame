@@ -183,8 +183,23 @@ export const BALANCE = {
         /** P-259: points per deviation, by how it ended. */
         points: { rechtzeitig: 2, verfrueht: 1, spaet: 1, eingetreten: 0, offen: 0 },
       },
-      /** Phase 5: pieces of evidence to judge. */
-      untersuchung: { evidence: 10 },
+      /** Phase 5: the expert opinion on the failed neighbouring project (P-300 ff.). */
+      untersuchung: {
+        /** Pieces of evidence to judge per run. */
+        evidence: 10,
+        /** P-301: how many pieces of each finding a run draws; adds up to `evidence`. */
+        mix: { halluzination: 3, datenschutz: 2, verantwortung: 2, in_ordnung: 3 },
+        /** P-302: points per piece. `wrongKind`: a problem was seen, but named as another kind. */
+        points: { right: 2, wrongKind: 1, wrong: 0 },
+        /** P-302: a finding that misses a problem or raises a false alarm costs trust. */
+        wrongVerdictDelta: { stabilitaet: -2 },
+        /** P-303: how often a piece can be checked, and what a check costs. */
+        checks: 3,
+        checkDelta: { zeit: -2 },
+        /** P-304: points and effect of the main cause named, by its rating. */
+        causePoints: { gut: 4, vertretbar: 2, riskant: 0 },
+        causeDelta: { gut: 0, vertretbar: -2, riskant: -6 },
+      },
     },
   },
 

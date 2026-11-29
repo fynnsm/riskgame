@@ -558,7 +558,7 @@ Für die Situationen gelten alle Regeln aus «Regeln, die geprüft werden» oben
 | 2 | Sortierpuzzle | `teamAussagen`, siehe «Block `spiel` der Phase 2» unten |
 | 3 | Planen und Zeitraffer | noch nicht festgelegt, vorerst `{}` |
 | 4 | Leitstand | `abweichungen` und `fehlalarme`, siehe «Block `spiel` der Phase 4» unten |
-| 5 | Untersuchung | noch nicht festgelegt, vorerst `{}` |
+| 5 | Untersuchung | `fall`, `beweisstuecke`, `hauptursachen`; siehe «Block `spiel` der Phase 5» unten |
 
 Beispiel, gekürzt (die Situation hat das Format aus dem Beispiel oben):
 
@@ -706,6 +706,83 @@ Zusätzlich geprüft:
   ],
   "fehlalarme": [
     { "id": "P4-F03", "quelle": "ai", "meldung": "AI-Warnung: Der Meilenstein «Anmeldung» ist laut Plan seit drei Tagen überfällig.", "befund": "Der Meilenstein wurde abgenommen, nur das Datum im Plan wurde nicht nachgetragen.", "autor": "CC", "status": "entwurf" }
+  ]
+}
+```
+
+### Block `spiel` der Phase 5 (Untersuchung)
+
+Ein Nachbarprojekt ist gescheitert. Die Spielerin oder der Spieler ordnet zehn Beweisstücke einem Befund zu und benennt die Hauptursache (Requirements P-300 bis P-309).
+
+| Feld | Pflicht | Regel |
+|---|---|---|
+| `fall.titel` | ja | Name des Nachbarprojekts, max. 80 Zeichen |
+| `fall.beschreibung` | ja | Was geschehen ist und wozu das Gutachten dient, max. 400 Zeichen |
+| `beweisstuecke` | ja | Der Vorrat. Pro Durchgang werden 10 gezogen: 3 `halluzination`, 2 `datenschutz`, 2 `verantwortung`, 3 `in_ordnung` |
+| `hauptursachen` | ja | 3 bis 4 Antworten auf die Frage nach der Hauptursache |
+
+**Beweisstück:**
+
+| Feld | Pflicht | Regel |
+|---|---|---|
+| `id` | ja | `B-<zweistellige Nummer>`, eindeutig |
+| `art` | ja | `"prompt"`, `"antwort"` (Antwort der AI), `"protokoll"`, `"nachricht"` oder `"dokument"` |
+| `titel` | ja | max. 60 Zeichen. Verrät den Befund nicht |
+| `kopf` | ja | Wer an wen, mit welchem Werkzeug, wann; max. 120 Zeichen |
+| `inhalt` | ja | Der Wortlaut des Beweisstücks, max. 500 Zeichen, eine Zeile |
+| `befund` | ja | `"halluzination"`, `"datenschutz"`, `"verantwortung"` oder `"in_ordnung"` |
+| `pruefung` | ja | Was herauskommt, wenn man das Stück nachprüfen lässt, max. 200 Zeichen. Nennt Tatsachen, nicht den Befund |
+| `erklaerung` | ja | Warum der Befund zutrifft, max. 300 Zeichen |
+| `quelle` | nein | max. 200 Zeichen |
+| `autor`, `status` | ja | wie bei den Situationen |
+
+**Hauptursache:**
+
+| Feld | Pflicht | Regel |
+|---|---|---|
+| `id` | ja | `U-<Ziffer>`, eindeutig |
+| `text` | ja | Die Antwort, max. 160 Zeichen |
+| `einstufung` | ja | `"gut"`, `"vertretbar"` oder `"riskant"` |
+| `erklaerung` | ja | max. 300 Zeichen |
+
+Regeln, die geprüft werden:
+
+- Jede `id` passt zu ihrem Muster und kommt nur einmal vor.
+- Der Vorrat hat pro Befund mindestens ein Beweisstück mehr, als gezogen wird: 4 `halluzination`, 3 `datenschutz`, 3 `verantwortung`, 4 `in_ordnung`.
+- Genau eine Hauptursache ist `gut`, mindestens eine `vertretbar` und mindestens eine `riskant`.
+- Im veröffentlichten Build zählen nur Beweisstücke mit `"status": "freigegeben"`. Füllen sie den Vorrat nicht, wird das Projekt nicht angeboten.
+
+Hinweise für gute Beweisstücke: Mindestens ein Stück «in Ordnung» soll verdächtig aussehen (eine Quellenangabe der AI, die stimmt) und mindestens eine Halluzination harmlos (eine Zahl, die man nachrechnen muss). Keine echten Namen, Firmen oder Gesetzesartikel verwenden.
+
+Beispiel, gekürzt auf ein Beweisstück und eine Hauptursache:
+
+```json
+"spiel": {
+  "fall": {
+    "titel": "Tarifwechsel 2026",
+    "beschreibung": "Im Nachbarprojekt hat der Vertrieb neue Tarife eingeführt und dafür stark auf AI gesetzt. 40 000 Haushalte erhielten Briefe mit falschen Preisen."
+  },
+  "beweisstuecke": [
+    {
+      "id": "B-03",
+      "art": "antwort",
+      "titel": "Die neue Tarifliste",
+      "kopf": "Antwort des AI-Assistenten auf «Erhöhe alle Tarife um 8 Prozent»",
+      "inhalt": "Hochtarif: bisher 27.9 Rp./kWh, neu 31.4 Rp./kWh. Die Liste ist geprüft.",
+      "befund": "halluzination",
+      "pruefung": "Nachgerechnet: 27.9 Rappen plus 8 Prozent ergeben 30.1 Rappen, nicht 31.4.",
+      "erklaerung": "Sprachmodelle rechnen nicht zuverlässig, und «ist geprüft» ist nur behauptet.",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
+  "hauptursachen": [
+    {
+      "id": "U-1",
+      "text": "Niemand hat die Ergebnisse der AI geprüft, und niemand war für die Freigabe verantwortlich.",
+      "einstufung": "gut",
+      "erklaerung": "Das zieht sich durch das ganze Dossier."
+    }
   ]
 }
 ```
