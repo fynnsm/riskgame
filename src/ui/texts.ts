@@ -881,6 +881,19 @@ export const T = {
           n === 1 ? 'Noch 1 Prüfung in dieser Woche' : `Noch ${n} Prüfungen in dieser Woche`,
         reportsHeading: 'Meldungen dieser Woche',
         sources: { kennzahl: 'Kennzahl', ai: 'Warnung der AI', team: 'Aus dem Team' },
+        // P-265 to P-267: the same game told on the building.
+        site: {
+          title: 'Risswache',
+          weekTitle: (week: number, weeks: number) => `Woche ${week} von ${weeks}`,
+          lead: 'Am Gebäude zeigen sich Zeichen: Haarrisse, flackernde Lampen, die Sirene der AI. Du hast zwei Prüferinnen pro Woche. Tippe ein Zeichen an oder wähle «Prüfen», um eine hinzuschicken. Was echt ist, wächst von Woche zu Woche; ein Fehlalarm ist nach einer Woche weg.',
+          signs: {
+            kennzahl: 'Flackernde Lampe (Kennzahl)',
+            ai: 'Sirene (Warnung der AI)',
+            team: 'Haarriss (aus dem Team)',
+          },
+          numbered: (n: number, sign: string) => `Zeichen ${n}: ${sign}`,
+          again: (weeks: number) => `Seit ${weeks} Wochen zeigt sich an dieser Stelle etwas.`,
+        },
         check: 'Prüfen',
         unchecked: 'Nicht geprüft',
         finding: 'Befund',

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
+import type { LeitstandState } from '../../src/core/phases/leitstand.ts';
 import type { MassnahmenState } from '../../src/core/phases/massnahmen.ts';
 import { TUNING } from '../../src/render/tuning.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
@@ -390,5 +391,50 @@ test('builds before the storm: parts are set, changed in the picture and tested 
   await expect(page.locator('.tour-marker')).toHaveCount(0);
   await page.getByTestId('next').click();
   await expect(page.getByTestId('wave')).toHaveAttribute('data-section', '1');
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('keeps the crack watch: a sign is tapped, decided, and grows over the weeks (P-80, P-267)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(3));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const start = table.run.game as LeitstandState;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-week', '1');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // One sign per report, each with the number it has in the card.
+  const signs = page.locator('.tour-marker[data-kind="sign"]');
+  await expect(signs).toHaveCount(start.reports.length);
+  await expect(signs.first()).toHaveText(/^[1-4]$/);
+  // Every sign lies above the card, also on a phone, so a finger reaches it.
+  const panel = await page.locator('.panel').boundingBox();
+  const narrow = (page.viewportSize()?.width ?? 0) < 900;
+  for (const box of await signs.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().toJSON() as { top: number; bottom: number }),
+  )) {
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    if (narrow && panel) expect(box.bottom).toBeLessThanOrEqual(panel.y + 8);
+  }
+
+  // A tap sends an inspector: the finding is in the card, the decision is made there.
+  const picked = await clickFreeMarker(page, '.tour-marker[data-kind="sign"]');
+  const n = Number(await page.locator(`.tour-marker[data-marker="${picked}"]`).textContent());
+  await expect(page.getByTestId('checks-left')).toHaveAttribute('data-count', '1');
+  await expect(page.getByTestId(`finding-${n}`)).toBeVisible();
+  await page.getByTestId(`decide-${n}-nichts`).click();
+  await expect(page.getByTestId(`feedback-${n}`)).toBeVisible();
+
+  // After a reload the week is as it was; the next week brings new signs.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(page.getByTestId('checks-left')).toHaveAttribute('data-count', '1');
+  await expect(signs).toHaveCount(start.reports.length);
+  await page.getByTestId('next').click();
+  await expect(game).toHaveAttribute('data-week', '2');
+  await expect.poll(() => signs.count()).toBeGreaterThan(0);
   await expect(screen(page, 'error')).toHaveCount(0);
 });

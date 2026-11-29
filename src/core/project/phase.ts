@@ -3,7 +3,7 @@ import type { GaugeKey } from '../../content/schema.ts';
 import type { Gauges } from '../gauges.ts';
 import type { Rng } from '../rng.ts';
 import type { ThreatMark } from '../events.ts';
-import type { PlotSpot, SlabModel, TourMarker } from '../scene.ts';
+import type { PlotSpot, SiteSign, SlabModel, TourMarker } from '../scene.ts';
 import type { Register, RiskDraw } from './register.ts';
 
 /**
@@ -101,6 +101,8 @@ export interface PhaseSite {
   plots?: PlotSpot[];
   /** P-79: an event that hangs over the site, as in M-28. */
   threat?: ThreatMark;
+  /** P-80: signs on the building. */
+  signs?: SiteSign[];
 }
 
 /**

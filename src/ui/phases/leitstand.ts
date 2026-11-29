@@ -5,7 +5,12 @@ import type {
   LeitstandReport,
   LeitstandState,
 } from '../../core/phases/leitstand.ts';
-import { judgeDecision, LEITSTAND_ACTIONS, leitstandPoints } from '../../core/phases/leitstand.ts';
+import {
+  judgeDecision,
+  LEITSTAND_ACTIONS,
+  leitstandPoints,
+  weeksShowing,
+} from '../../core/phases/leitstand.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
@@ -84,11 +89,25 @@ function reportCard(
       },
     },
     [
-      el('p', { class: 'phase-leitstand-source', text: L.sources[report.quelle] }),
+      el('p', {
+        class: 'phase-leitstand-source',
+        // P-267: in the picture the sign carries the same number.
+        text: ctx.picture
+          ? L.site.numbered(n, L.site.signs[report.quelle])
+          : L.sources[report.quelle],
+      }),
       ctx.showDraftLabels && content.draft
         ? el('p', { class: 'draft-badge', text: L.draft, attrs: { 'data-testid': 'draft' } })
         : null,
       el('p', { class: 'phase-leitstand-text', text: content.meldung }),
+      // P-265: what keeps showing at the same place is no coincidence.
+      weeksShowing(report) > 1
+        ? el('p', {
+            class: 'phase-leitstand-note',
+            text: L.site.again(weeksShowing(report)),
+            attrs: { 'data-testid': `again-${n}`, 'data-weeks': String(weeksShowing(report)) },
+          })
+        : null,
     ],
   );
 
@@ -192,9 +211,9 @@ function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
       },
     },
     [
-      el('p', { class: 'eyebrow', text: T.project.game.heading }),
-      heading(L.weekTitle(state.week, B.weeks)),
-      state.week === 1 ? el('p', { text: L.weekLead }) : null,
+      el('p', { class: 'eyebrow', text: ctx.picture ? L.site.title : T.project.game.heading }),
+      heading((ctx.picture ? L.site.weekTitle : L.weekTitle)(state.week, B.weeks)),
+      state.week === 1 ? el('p', { text: ctx.picture ? L.site.lead : L.weekLead }) : null,
       occurredNotice(state, ctx),
       el('p', {
         class: 'phase-leitstand-checks',
@@ -282,4 +301,19 @@ export const leitstandView = definePhaseView<LeitstandState, LeitstandSpiel>({
   id: 'leitstand',
   render: (state, ctx, send) =>
     state.step === 'woche' ? weekScreen(state, ctx, send) : summaryScreen(state, ctx, send),
+  // P-267: a sign in the picture sends an inspector to its report, while one is free.
+  pick(spotId, state, _ctx, send) {
+    const report = state.reports.find((r) => `sign:${r.id}` === spotId);
+    if (state.step === 'woche' && report && !report.revealed && state.checksLeft > 0) {
+      send({ type: 'check', reportId: report.id });
+    }
+  },
+  spotName(spotId, state, ctx) {
+    const report = state.reports.find((r) => `sign:${r.id}` === spotId);
+    return report ? `${L.check}: ${contentOf(report, ctx).meldung}` : '';
+  },
+  spotBadge(spotId, state) {
+    const index = state.reports.findIndex((r) => `sign:${r.id}` === spotId);
+    return index < 0 ? '' : String(index + 1);
+  },
 });

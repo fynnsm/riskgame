@@ -52,6 +52,8 @@ export interface PhaseView<S = unknown, G = unknown> {
   ): void;
   /** P-76: what a place in the picture is called, for the tooltip of its button. */
   spotName?(spotId: string, state: S, ctx: PhaseViewContext<G>): string;
+  /** P-80: a few characters written on the button of a place, e.g. its number in the card. */
+  spotBadge?(spotId: string, state: S, ctx: PhaseViewContext<G>): string;
 }
 
 /** Same idea as `definePhaseGame`: written with its own types, used without them. */

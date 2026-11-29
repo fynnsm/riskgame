@@ -93,3 +93,23 @@
   border-color: rgb(255 255 255 / 80%);
   border-radius: 8px;
 }
+
+/* P-80: a sign carries the number of its report in the card. */
+.tour-marker[data-kind='sign'] {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  padding: 1px 0 0 6px;
+  border: 2px solid rgb(255 255 255 / 80%);
+  border-radius: 8px;
+  /* The number sits on a dark corner, so the sign itself stays in view. */
+  background: linear-gradient(var(--dark), var(--dark)) top left / 20px 20px no-repeat;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+}

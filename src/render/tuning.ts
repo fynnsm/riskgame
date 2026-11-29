@@ -155,6 +155,8 @@ export const TUNING = {
     /** Storm clouds hang lower than in a level, so the close camera still shows them. */
     cloudHeight: 3.4,
   },
+  /** P-80: signs on the building. The camera shows three floors from the top. */
+  sign: { viewSpan: 8.5, lift: -2 },
   /** M-15: the site tour. Where each place lies on the plot, and how the drone flies. */
   tour: {
     spots: {

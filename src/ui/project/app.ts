@@ -485,6 +485,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
       }
       marker.title =
         gameView().spotName?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
+      marker.textContent =
+        gameView().spotBadge?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
       marker.style.left = `${spot.x}px`;
       marker.style.top = `${spot.y}px`;
     }

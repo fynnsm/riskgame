@@ -7,10 +7,11 @@ import { BALANCE } from '../balance.ts';
 import { GameError } from '../game.ts';
 import type { Rng } from '../rng.ts';
 import { createRng, shuffle } from '../rng.ts';
-import type { FlowEvent, GameStep, PhaseContext, PhaseInput } from '../project/phase.ts';
+import type { FlowEvent, GameStep, PhaseContext, PhaseInput, PhaseSite } from '../project/phase.ts';
 import { definePhaseGame } from '../project/phase.ts';
 import type { Register } from '../project/register.ts';
 import { addEntry, findEntry, realRisk, setStatus } from '../project/register.ts';
+import type { SiteSign } from '../scene.ts';
 
 /**
  * Phase 4, the control room (P-250 to P-264). Six weeks, each with a handful of reports;
@@ -378,6 +379,77 @@ function lateAction(stage: number): LeitstandAction {
   return stage === 1 ? 'nichts' : 'eskalieren';
 }
 
+/**
+ * P-265: for how many weeks something has been showing where this report points. A deviation
+ * grows week by week; a false alarm is new every time.
+ */
+export function weeksShowing(report: LeitstandReport): number {
+  return report.kind === 'abweichung' ? Math.max(1, report.stage) : 1;
+}
+
+const SIGN_LOOKS: Record<ReportSource, SiteSign['look']> = {
+  team: 'riss',
+  kennzahl: 'lampe',
+  ai: 'sirene',
+};
+
+/** P-266: what a report looks like once somebody has been there. */
+function signState(report: LeitstandReport): SiteSign['state'] {
+  if (!report.revealed) return 'open';
+  if (report.kind === 'fehlalarm') return 'cleared';
+  if (report.decision === 'eskalieren') return 'fixed';
+  return report.decision === 'beobachten' ? 'watched' : 'found';
+}
+
+/**
+ * P-266: the control room on the building. A deviation keeps its place through all its
+ * weeks; false alarms take the places left, never the one a false alarm had the week before.
+ * The seed shuffles the places, so where a sign shows says nothing about what it is.
+ */
+function site(state: LeitstandState): PhaseSite {
+  const order = shuffle(
+    Array.from({ length: B.signSlots }, (_, i) => i),
+    createRng(state.weekSeeds[0] ?? 0),
+  );
+  const slotOf = (index: number) => order[index % order.length] ?? 0;
+  const free = Math.max(1, B.signSlots - state.cases.length);
+  const caseSlot = (id: string) => slotOf(state.cases.findIndex((c) => c.id === id));
+  const signs: SiteSign[] = [];
+  // What gave way stays in view: after the last week all of it, before that the latest.
+  for (const item of state.cases) {
+    const closing = state.step !== 'woche';
+    const broken = closing ? item.outcome === 'eingetreten' : state.occurred.includes(item.id);
+    const fixed = closing && ['verfrueht', 'rechtzeitig', 'spaet'].includes(item.outcome);
+    if (!broken && !fixed) continue;
+    signs.push({
+      id: `case:${item.id}`,
+      slot: caseSlot(item.id),
+      look: 'riss',
+      size: B.stages,
+      state: broken ? 'broken' : 'fixed',
+      selected: false,
+      pickable: false,
+    });
+  }
+  const pending = state.reports.find((r) => r.revealed && !r.decision);
+  for (const report of state.reports) {
+    const filler = state.fillers.indexOf(report.sourceId);
+    signs.push({
+      id: `sign:${report.id}`,
+      slot:
+        report.kind === 'abweichung'
+          ? caseSlot(report.sourceId)
+          : slotOf(state.cases.length + (Math.max(0, filler) % free)),
+      look: SIGN_LOOKS[report.quelle],
+      size: weeksShowing(report),
+      state: signState(report),
+      selected: report.id === pending?.id,
+      pickable: true,
+    });
+  }
+  return { signs };
+}
+
 export const leitstandGame = definePhaseGame<LeitstandState, LeitstandSpiel>({
   id: 'leitstand',
 
@@ -439,6 +511,8 @@ export const leitstandGame = definePhaseGame<LeitstandState, LeitstandSpiel>({
   },
 
   isDone: (state) => state.step === 'fertig',
+
+  site,
 
   // P-259: the maximum is fixed by the deviations drawn at the start, not by how it is played.
   score: (state) => ({

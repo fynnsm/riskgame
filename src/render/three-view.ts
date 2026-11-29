@@ -26,6 +26,7 @@ import type {
   SceneModel,
   SceneView,
   PlotSpot,
+  SiteSign,
   SlabModel,
   TourMarker,
 } from '../core/scene.ts';
@@ -616,6 +617,73 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     }
   }
 
+  /**
+   * P-80: a sign on a face of the building. Unchecked it is a hairline crack, a lamp or a
+   * siren, larger the longer it has been there. Checked it shows what was found, each state
+   * with its own shape: a tick, a red crack, a camera, a patch, a hole.
+   */
+  function addSign(parts: TowerPart[], chunk: number, sign: SiteSign, onX: boolean): void {
+    const at = onFace(parts, chunk, onX);
+    const grow = 0.6 + 0.2 * Math.min(3, Math.max(1, sign.size));
+    const crack = (color: number, thick: number) => {
+      // A zigzag that gains a limb with every step of size.
+      at(-0.1 * grow, 0.25 * grow, 0.02, thick, 0.5 * grow, 0.06, color);
+      at(0.05 * grow, 0, 0.02, 0.4 * grow, thick, 0.06, color);
+      if (sign.size >= 2) at(0.2 * grow, -0.22 * grow, 0.02, thick, 0.5 * grow, 0.06, color);
+      if (sign.size >= 3) {
+        at(-0.3 * grow, 0.45 * grow, 0.02, 0.45 * grow, thick, 0.06, color);
+        at(0.38 * grow, -0.45 * grow, 0.02, 0.4 * grow, thick, 0.06, color);
+      }
+    };
+    const plate = (color: number) => at(0.45, 0.5, 0.2, 0.46, 0.46, 0.08, color);
+    switch (sign.state) {
+      case 'open':
+        if (sign.look === 'riss') {
+          crack(C.ink, 0.07);
+        } else if (sign.look === 'lampe') {
+          at(0, 0.3, 0.1, 0.1, 0.5, 0.1, C.steel);
+          at(0, -0.05 * grow, 0.16, 0.42 * grow, 0.42 * grow, 0.2, C.vividYellow);
+          at(0, -0.05 * grow, 0.28, 0.2 * grow, 0.2 * grow, 0.06, C.white);
+        } else {
+          at(0, -0.3, 0.14, 0.6 * grow, 0.16, 0.3, C.slate);
+          at(0, -0.02, 0.14, 0.42 * grow, 0.44 * grow, 0.26, C.vividOrange);
+          at(0, -0.02, 0.28, 0.44 * grow, 0.1, 0.06, C.white);
+        }
+        break;
+      case 'cleared':
+        plate(C.green);
+        at(0.53, 0.52, 0.25, 0.1, 0.28, 0.06, C.white);
+        at(0.38, 0.43, 0.25, 0.16, 0.1, 0.06, C.white);
+        break;
+      case 'found':
+        crack(C.vividRed, 0.12);
+        break;
+      case 'watched':
+        crack(C.vividRed, 0.12);
+        at(0.5, -0.35, 0.3, 0.1, 0.5, 0.1, C.steel);
+        at(0.5, 0, 0.3, 0.36, 0.26, 0.3, C.slate);
+        at(0.5, 0, 0.46, 0.16, 0.16, 0.06, C.paleBlue);
+        break;
+      case 'fixed':
+        at(0, 0, 0.04, 1, 0.9, 0.08, C.crateLight);
+        at(0, 0.25, 0.1, 1.1, 0.1, 0.06, C.steel);
+        at(0, -0.25, 0.1, 1.1, 0.1, 0.06, C.steel);
+        break;
+      case 'broken':
+        at(0, 0, 0.04, 1.1, 1, 0.1, C.ink);
+        at(-0.3, 0.3, 0.08, 0.4, 0.3, 0.1, C.debris);
+        at(0.35, -0.6, 0.2, 0.3, 0.22, 0.3, C.debris);
+        at(-0.3, -0.62, 0.2, 0.2, 0.16, 0.2, C.debris);
+        plate(C.vividRed);
+        at(0.45, 0.5, 0.25, 0.32, 0.1, 0.06, C.white);
+        break;
+    }
+    if (sign.selected) {
+      for (const side of [-0.7, 0.7]) at(side, 0, 0.06, 0.1, 1.3, 0.06, C.vividYellow);
+      for (const end of [-0.65, 0.65]) at(0, end, 0.06, 1.5, 0.1, 0.06, C.vividYellow);
+    }
+  }
+
   function addMeasurePart(
     parts: TowerPart[],
     chunk: number,
@@ -1203,6 +1271,40 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       const chunk = corner[measure.floor];
       if (chunk !== undefined) addMeasure(parts, chunk, measure, n);
     });
+    /** Where the button of a part on a face lies, in the lot's coordinates. */
+    const faceSpot = (home: Vector3, onX: boolean) => {
+      const face = MODULE / 2 + 0.2;
+      // The button is laid over the middle of the part, not over its ledge.
+      return new Vector3(
+        home.x + (onX ? face : 0),
+        home.y - PLOT_TOP + 0.3,
+        home.z + (onX ? 0 : face),
+      );
+    };
+    // P-80: signs on their slots: four per floor, one on every module face that looks at
+    // the camera, from the top down. So few floors are needed and a phone shows them all.
+    if (lot.signs && !lot.collapsed) {
+      const count = building.floors.length;
+      for (const sign of lot.signs) {
+        const f = count - 1 - (Math.floor(sign.slot / 4) % Math.max(1, count));
+        const place = sign.slot % 4;
+        const onX = place % 2 === 1;
+        const cornerChunk = corner[f];
+        // Places 0 and 1 are the two faces of the corner module, 2 and 3 those of its neighbours.
+        const chunk =
+          cornerChunk === undefined ? undefined : cornerChunk - (place < 2 ? 0 : onX ? 2 : 1);
+        const home = chunk === undefined ? undefined : chunks[chunk]?.home;
+        if (chunk === undefined || !home) continue;
+        addSign(parts, chunk, sign, onX);
+        if (sign.pickable) {
+          visual.pins.push({
+            siteId: sign.id,
+            position: faceSpot(home, onX),
+            selected: sign.selected,
+          });
+        }
+      }
+    }
     // P-79: the plots of the game in play, spread over the floors from the top down.
     if (lot.plots && !lot.collapsed) {
       const count = building.floors.length;
@@ -1215,15 +1317,9 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
         if (chunk === undefined || !home) return;
         addPlot(parts, chunk, plot, onX);
         if (!plot.pickable) return;
-        const face = MODULE / 2 + 0.2;
         visual.pins.push({
           siteId: plot.id,
-          position: new Vector3(
-            home.x + (onX ? face : 0),
-            // The button is laid over the middle of the part, not over its ledge.
-            home.y - PLOT_TOP + 0.3,
-            home.z + (onX ? 0 : face),
-          ),
+          position: faceSpot(home, onX),
           selected: plot.selected,
         });
       });
@@ -1799,6 +1895,11 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
         spanX = TUNING.slab.viewSpan;
         spanY = TUNING.slab.viewSpan * 0.8;
         targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.slab.lift, position.z);
+      } else if (lot?.signs) {
+        // P-80: the signs are on the upper floors; the camera shows all of their slots.
+        spanX = TUNING.sign.viewSpan;
+        spanY = TUNING.sign.viewSpan;
+        targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.sign.lift, position.z);
       } else if (lot?.plots) {
         // P-79: the plots are on the building, so the camera comes close to its upper floors.
         spanX = TUNING.plot.viewSpan;

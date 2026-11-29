@@ -87,6 +87,28 @@ export interface PlotSpot {
   pickable: boolean;
 }
 
+/**
+ * P-80: a sign on the building that something may be wrong there. The game names a fixed
+ * slot for it; the view turns slots into floors and faces and knows nothing else about it.
+ */
+export interface SiteSign {
+  id: string;
+  /** 0 and up; two signs with the same slot would lie on top of each other. */
+  slot: number;
+  look: 'riss' | 'lampe' | 'sirene';
+  /** 1 to 3: how long it has been showing, and so how large it is drawn. */
+  size: number;
+  /**
+   * `open`: nobody has looked. `found`: something is wrong. `cleared`: nothing was.
+   * `watched`: wrong and under watch. `fixed`: repaired. `broken`: it gave way.
+   */
+  state: 'open' | 'found' | 'cleared' | 'watched' | 'fixed' | 'broken';
+  /** The sign waiting for a decision. */
+  selected: boolean;
+  /** Whether the sign has a button in the picture (P-76). */
+  pickable: boolean;
+}
+
 /** Where a place of the tour lies on the canvas, in CSS pixels from its top left corner. */
 export interface MarkerSpot {
   siteId: string;
@@ -121,6 +143,8 @@ export interface LotModel {
   slab?: SlabModel | null;
   /** P-79: the building plots of the game in play. */
   plots?: PlotSpot[] | null;
+  /** P-80: signs on the building, while a game watches it. */
+  signs?: SiteSign[] | null;
   /** M-28: the event that hangs over the site or has just been resolved; null otherwise. */
   threat: ThreatMark | null;
   /** M-28: the measures taken against events; they stay on the finished building. */
