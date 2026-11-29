@@ -81,6 +81,7 @@ interface PhaseContentModule<G> {
 ```
 
 - `spielSchema` ist ein `z.strictObject`. Texte mit `text(maxLänge)` aus `src/content/schema.ts`. Was einen Autor und einen Status hat (Hinweise, Meldungen, Beweisstücke), bekommt `autor` und `status` wie die Situationen.
+- `selectReleased(spiel, phase)` (optional, aber Pflicht, sobald Inhalte in `spiel` einen `status` haben): gibt den Block ohne Entwürfe zurück und `available: false`, wenn zu wenig für einen Durchgang bleibt. Der veröffentlichte Build ruft es auf und bietet das Projekt sonst nicht an (P-64, F-906). Mit eingeschalteten Entwürfen wird es nicht aufgerufen.
 - `checkRules` prüft, was über Felder hinweg gilt: eindeutige IDs, Verweise auf vorhandene Risiken und Orte, Mindestmengen. Pfade relativ zur Phasen-Datei (`spiel.hinweise[2].risiko`), Meldungen auf Deutsch.
 - Inhalte, die du selbst schreibst, sind Entwürfe: `"autor": "CC"`, `"status": "entwurf"`. Fachliche Texte der Gruppe nicht umschreiben.
 - Für jede Regel ein Test mit einer ungültigen Datei und verständlicher Meldung.
