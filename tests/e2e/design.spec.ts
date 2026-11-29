@@ -3,7 +3,14 @@ import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
 import { gaugeBand, litSegments } from '../../src/core/gauges.ts';
 import { openWith } from './support/progress.ts';
-import { CONTENT, progressWith, projectAfter, withCheckpoint } from './support/project.ts';
+import {
+  CONTENT,
+  open,
+  playPhase,
+  progressWith,
+  projectAfter,
+  withCheckpoint,
+} from './support/project.ts';
 
 /**
  * The kit «Bautafel» as the browser draws it (D-03, D-04, N-302). The colours themselves are
@@ -237,4 +244,90 @@ test('names the step above a title and leaves the phase to the phase bar (D-07)'
   await expect(line).toContainText(CONTENT.phases[0]?.titel ?? '');
   await expect(line).toContainText('Theorie 1 von');
   await expect(line).not.toContainText('von 5');
+});
+
+const SIGNAL = 'rgb(255, 198, 26)';
+const EDGE = 'rgb(22, 35, 58)';
+
+/** Opens a stored project where it stands; the start page asks first whether to go on. */
+async function resume(page: Parameters<typeof openWith>[0], save: ReturnType<typeof projectAfter>) {
+  await openWith(page, PROJECT, progressWith(save));
+  await page.getByTestId('project-begin').click();
+}
+
+test('ends an accepted phase with a yellow sign that names what follows (D-09)', async ({
+  page,
+}) => {
+  await resume(page, playPhase(open(projectAfter(1))).save);
+  const result = page.locator('[data-screen="phase-result"]');
+  await expect(result).toHaveAttribute('data-outcome', 'completed');
+  const head = result.locator('.sign-head');
+  await expect(head).toHaveAttribute('data-tone', 'good');
+  expect((await drawn(head)).background).toBe(SIGNAL);
+  await expect(head.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(head).toContainText(CONTENT.phases[1]?.titel ?? '');
+  await expect(page.getByTestId('next-up')).toContainText(CONTENT.phases[2]?.titel ?? '');
+  // The warning band is kept for a collapse.
+  await expect(page.getByTestId('hazard-band')).toHaveCount(0);
+  // The head reaches the edge of the board on both sides.
+  const [outer, inner] = await Promise.all([
+    page.locator('.panel').boundingBox(),
+    head.boundingBox(),
+  ]);
+  if (!outer || !inner) throw new Error('Nothing to measure');
+  expect(inner.x - outer.x).toBeLessThanOrEqual(4);
+  expect(outer.x + outer.width - (inner.x + inner.width)).toBeLessThanOrEqual(20);
+});
+
+test('shows the warning band only where a section fell (D-09)', async ({ page }) => {
+  const weak = withCheckpoint(projectAfter(2), {
+    gauges: { budget: 60, zeit: 60, stabilitaet: BALANCE.project.phaseStartFloor },
+  });
+  const fallen = playPhase(open(weak), 'riskant');
+  expect(fallen.run.outcome).toBe('collapsed');
+  await resume(page, fallen.save);
+  const result = page.locator('[data-screen="phase-result"]');
+  await expect(result).toHaveAttribute('data-outcome', 'collapsed');
+  await expect(result.locator('.sign-head')).toHaveAttribute('data-tone', 'danger');
+  const band = page.getByTestId('hazard-band');
+  await expect(band).toBeVisible();
+  // Decoration only: the heading says what happened.
+  await expect(band).toHaveAttribute('aria-hidden', 'true');
+  expect(await band.evaluate((node) => getComputedStyle(node).backgroundImage)).toContain(
+    'repeating-linear-gradient',
+  );
+  // Nothing follows a phase that starts again.
+  await expect(page.getByTestId('next-up')).toHaveCount(0);
+});
+
+test('closes the project with the acceptance record and its stamp (D-09)', async ({ page }) => {
+  await resume(page, projectAfter(5));
+  const final = page.locator('[data-screen="project-final"]');
+  await expect(final).toBeVisible();
+  const head = final.locator('.sign-head');
+  expect((await drawn(head)).background).toBe(SIGNAL);
+  await expect(head).toContainText(CONTENT.project.titel);
+  await expect(page.getByTestId('stamp')).toHaveText('Abgenommen');
+  await expect(page.getByTestId('hazard-band')).toHaveCount(0);
+  // «Projekt abgeschlossen» is longer than «Phase 3 von 5»; the bar still holds its steps.
+  const [bar, steps] = await Promise.all([
+    page.getByTestId('phase-bar').boundingBox(),
+    page.locator('.phase-steps').boundingBox(),
+  ]);
+  if (!bar || !steps) throw new Error('Nothing to measure');
+  expect(steps.x + steps.width).toBeLessThanOrEqual(bar.x + bar.width);
+});
+
+test('heads menu and register as dark boards (D-10)', async ({ page }) => {
+  await resume(page, projectAfter(1));
+  await page.getByTestId('menu').click();
+  const menuHead = page.locator('[data-screen="menu"] .sign-head');
+  await expect(menuHead).toHaveAttribute('data-tone', 'board');
+  expect((await drawn(menuHead)).background).toBe(EDGE);
+  await expect(menuHead.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByTestId('menu-back').click();
+  await page.getByTestId('register-open').click();
+  const registerHead = page.locator('[data-screen="register"] .sign-head');
+  expect((await drawn(registerHead)).background).toBe(EDGE);
+  await expect(registerHead).toContainText(CONTENT.project.titel);
 });

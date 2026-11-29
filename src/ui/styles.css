@@ -154,7 +154,10 @@ body {
   bottom: max(8px, env(safe-area-inset-bottom));
   height: 54dvh;
   overflow-y: auto;
-  padding: 14px 16px 20px;
+  /* What lies in the panel may reach its edge; these say how far that is (D-09). */
+  --pad-x: 16px;
+  --pad-top: 14px;
+  padding: var(--pad-top) var(--pad-x) 20px;
   background: var(--card);
   border: var(--edge-width) solid var(--edge);
   border-radius: var(--radius-panel);
@@ -177,7 +180,10 @@ body {
     left: auto;
     width: var(--panel-width);
     height: auto;
-    padding: 18px 22px 24px;
+
+    --pad-x: 22px;
+    --pad-top: 18px;
+    padding: var(--pad-top) var(--pad-x) 24px;
   }
 }
 
@@ -335,7 +341,9 @@ body {
 
 .phase-bar-text {
   margin: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .phase-steps {
@@ -1596,6 +1604,7 @@ h3,
   align-items: stretch;
 }
 
+/* A long line («Projekt abgeschlossen») must not push the steps out of the bar. */
 #app[data-mode='project'] .phase-host {
   flex: 1;
   min-width: 0;
@@ -1603,6 +1612,7 @@ h3,
 
 #app[data-mode='project'] .phase-bar {
   height: 100%;
+  overflow: hidden;
 }
 
 #app[data-mode='project'] .hud-host {
