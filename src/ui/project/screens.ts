@@ -379,12 +379,38 @@ function gaugeList(gauges: Gauges): HTMLElement {
   );
 }
 
+/**
+ * D-09: the head of a sign, as it hangs at a building site: a line that says what it is about
+ * and the verdict. Yellow for what was accepted, dark for a stop and for the boards that only
+ * inform (menu, register), and the warning band only where something fell.
+ */
+function signHead(
+  kicker: string,
+  title: string,
+  tone: 'good' | 'stop' | 'danger' | 'board',
+  extra: HTMLElement | null = null,
+): HTMLElement {
+  return el('div', { class: `sign-head sign-head-${tone}`, attrs: { 'data-tone': tone } }, [
+    tone === 'danger'
+      ? el('div', {
+          class: 'hazard-band',
+          attrs: { 'aria-hidden': 'true', 'data-testid': 'hazard-band' },
+        })
+      : null,
+    el('p', { class: 'sign-kicker', text: kicker }),
+    heading(title),
+    extra,
+  ]);
+}
+
 /** The evaluation of a phase (P-24): accepted, rejected or collapsed, and what comes next. */
 export function phaseResultScreen(
   phase: PhaseContent,
   run: PhaseRun,
   isLast: boolean,
   proceed: () => void,
+  /** The phase that follows; null after the last one. */
+  nextPhase: PhaseContent | null = null,
 ): HTMLElement {
   const score = phaseScore(run);
   const outcome = run.outcome;
@@ -407,8 +433,11 @@ export function phaseResultScreen(
   return screen(
     'phase-result',
     [
-      eyebrow(phase),
-      heading(title),
+      signHead(
+        P.final.phase(phase.nummer, phase.titel),
+        title,
+        outcome === 'completed' ? 'good' : outcome === 'collapsed' ? 'danger' : 'stop',
+      ),
       outcome === 'completed'
         ? el('p', { class: 'result-stars' }, [starsBadge(phaseStars(run))])
         : null,
@@ -417,6 +446,12 @@ export function phaseResultScreen(
         text: P.result.points(score.points, score.max),
         attrs: { 'data-testid': 'points' },
       }),
+      outcome === 'completed' && nextPhase
+        ? el('p', { class: 'next-up', attrs: { 'data-testid': 'next-up' } }, [
+            el('span', { class: 'next-up-label', text: P.result.nextUp }),
+            el('strong', { text: P.final.phase(nextPhase.nummer, nextPhase.titel) }),
+          ])
+        : null,
       el('div', { class: 'actions' }, [button(action, proceed, { primary: true, testId: 'next' })]),
       el('h2', { text: P.result.finalGauges }),
       gaugeList(run.gauges),
@@ -458,7 +493,7 @@ export function registerScreen(
   // The label is what a phone shows in place of the column heading (project.css).
   const cell = (label: string, text: string) => el('td', { text, attrs: { 'data-label': label } });
   return screen('register', [
-    heading(P.register.heading),
+    signHead(project.titel, P.register.heading, 'board'),
     el('p', {
       class: 'muted',
       text: entries.length === 0 ? P.register.empty : P.register.count(entries.length),
@@ -529,8 +564,12 @@ export function finalScreen(
   const { project, phases } = content;
   const maxStars = phases.length * 3;
   return screen('project-final', [
-    el('p', { class: 'eyebrow', text: project.titel }),
-    heading(P.final.heading),
+    signHead(
+      project.titel,
+      P.final.heading,
+      'good',
+      el('p', { class: 'protocol-stamp', text: P.final.stamp, attrs: { 'data-testid': 'stamp' } }),
+    ),
     el('p', { class: 'lead', text: P.final.lead }),
     el('p', {
       class: 'result-stars',
@@ -607,7 +646,7 @@ export function projectMenuScreen(
   handlers: ProjectMenuHandlers,
 ): HTMLElement {
   return screen('menu', [
-    heading(T.menuScreen.heading),
+    signHead(T.appTitle, T.menuScreen.heading, 'board'),
     el('div', { class: 'actions' }, [
       button(T.back, handlers.back, { primary: true, testId: 'menu-back' }),
     ]),
