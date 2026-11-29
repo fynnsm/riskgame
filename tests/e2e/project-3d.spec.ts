@@ -493,11 +493,12 @@ const TO_BUTTONS: readonly ({ type: string } | null)[] = [
 
 /**
  * Projects to try per phase. In phase 2 the seed decides how many crates share a field; with
- * 3, 4, 6 and 7 three of them do, which once put a crate over the button of the field behind.
+ * several of these three or four of them do (four with 2 and 12), which once put a crate over
+ * the button of the field behind.
  */
 const REACH_SEEDS: readonly (readonly number[])[] = [
   [4711],
-  [4711, 3, 4, 6, 7],
+  [4711, 2, 3, 4, 6, 7, 12],
   [4711],
   [4711],
   [4711],
