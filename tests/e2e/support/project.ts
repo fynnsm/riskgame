@@ -59,12 +59,22 @@ export function send(table: Table, input: PhaseInput): Table {
   return { save, run };
 }
 
-/** Plays the phase to its evaluation, choosing options of this rating; games are left at once. */
+/** The next input of a careful player in the game of the phase (P-65). */
+export function carefulInput(table: Table): PhaseInput {
+  const env = phaseEnv(CONTENT, PHASE_GAMES, table.save);
+  // A careful player never rolls the dice; the generator is there for the signature only.
+  return styleInput(table.run, env, 'sorgfaeltig', createRng(0));
+}
+
+/**
+ * Plays the phase to its evaluation, choosing options of this rating. The game of the phase
+ * is played carefully, so that a phase with good decisions is accepted whatever its game is.
+ */
 export function playPhase(table: Table, rating: Rating = 'gut'): Table {
   let current = table;
   const rng = createRng(table.save.seed);
   for (let guard = 0; current.run.stage !== 'result'; guard++) {
-    if (guard > 500) throw new Error('phase does not end');
+    if (guard > 2000) throw new Error('phase does not end');
     const { run, save } = current;
     if (run.stage === 'game') {
       // The games are played as a careful player would; a placeholder just gets its «finish».

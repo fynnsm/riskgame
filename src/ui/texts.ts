@@ -524,6 +524,97 @@ export const T = {
         gameTitle: 'Erkundung',
         gameLead:
           'Du besuchst die Orte des Projekts, sammelst Hinweise und entscheidest, was ins Risikoregister kommt.',
+        rules:
+          'Einen Hinweis untersuchen kostet einen Schritt. Du hast nicht genug Schritte für alles: Wähle, wo du hinschaust.',
+        steps: (left: number) => (left === 1 ? 'Noch 1 Schritt' : `Noch ${left} Schritte`),
+        entries: (n: number) =>
+          n === 1 ? '1 Eintrag im Risikoregister' : `${n} Einträge im Risikoregister`,
+        buyStep: (cost: number) => `Zusatzschritt kaufen (kostet ${cost} Zeit)`,
+        buyStepLeft: (n: number) => `Noch ${n} möglich.`,
+        places: 'Orte',
+        placeProgress: (seen: number, total: number) =>
+          total === 0 ? 'keine Hinweise' : `${seen} von ${total} Hinweisen untersucht`,
+        toOverview: 'Zur Übersicht',
+        toPlace: (name: string) => `Zurück: ${name}`,
+        clues: 'Hinweise an diesem Ort',
+        noClues: 'An diesem Ort liegt in diesem Durchgang kein Hinweis.',
+        kinds: {
+          gespraech: 'Gespräch',
+          dokument: 'Dokument',
+          beobachtung: 'Beobachtung',
+          ai: 'Auswertung der AI',
+        },
+        examine: 'Untersuchen (1 Schritt)',
+        noSteps: 'Keine Schritte mehr',
+        look: 'Ansehen',
+        state: {
+          unseen: 'noch nicht untersucht',
+          open: 'untersucht, noch nicht entschieden',
+          entered: 'im Risikoregister',
+          dismissed: 'kein Risiko',
+          adopted: 'ungeprüft von der AI übernommen',
+          rejected: 'ungeprüft verworfen',
+          fixed: 'stand schon im Risikoregister',
+        },
+        question: 'Gehört das ins Risikoregister? Wenn ja: Mit welcher Formulierung?',
+        enterAs: (wording: string) => `Aufnehmen als: «${wording}»`,
+        dismiss: 'Kein Risiko',
+        yourChoice: 'Dein Entscheid bisher',
+        adoptedNote:
+          'Diesen Punkt hast du ungeprüft von der AI übernommen. Entscheide hier, dann gilt er als geprüft.',
+        fixedNote:
+          'Dieses Risiko stand schon im Register. Hier gibt es nichts mehr zu entscheiden.',
+        ai: {
+          title: 'AI-Brainstorming',
+          open: 'AI-Brainstorming',
+          lead: 'Eine AI liefert dir in Sekunden eine Liste von Risiken für ein Portalprojekt. Sie kennt dein Projekt nur aus dem Auftrag.',
+          start: (steps: number) =>
+            steps === 1
+              ? 'Brainstorming starten (1 Schritt)'
+              : `Brainstorming starten (${steps} Schritte)`,
+          result:
+            'Die AI nennt fünf Risiken. Du kannst jeden Punkt ungeprüft übernehmen, verwerfen oder am Ort prüfen, indem du dort den Hinweis untersuchst.',
+          notRun: 'noch nicht gestartet',
+          done: (open: number) =>
+            open === 0 ? 'alle Vorschläge entschieden' : `${open} Vorschläge offen`,
+          place: (name: string) => `Ort: ${name}`,
+          adopt: 'Ungeprüft übernehmen',
+          reject: 'Verwerfen',
+          adoptAll: 'Alle offenen übernehmen',
+          seen: 'vor Ort untersucht',
+        },
+        finish: 'Erkundung abschliessen',
+        finishHint: (steps: number, unseen: number) =>
+          steps > 0 && unseen > 0
+            ? `Du hast noch ${steps === 1 ? '1 Schritt' : `${steps} Schritte`}. Nach dem Abschluss kannst du nichts mehr ändern.`
+            : 'Nach dem Abschluss kannst du nichts mehr ändern.',
+        review: {
+          title: 'Auswertung der Erkundung',
+          points: (points: number, max: number) => `${points} von ${max} Punkten für die Abnahme`,
+          found: (n: number) => `Echte Risiken im Register: ${n}`,
+          apparent: (n: number) => `Scheinrisiken im Register: ${n}`,
+          clean: (n: number) => `Sauber formuliert: ${n}`,
+          unchecked: (n: number) => `Ungeprüft von der AI übernommen: ${n}`,
+          unexamined: (n: number) =>
+            n === 1
+              ? '1 Hinweis hast du nicht untersucht. Ob dir dort etwas entgangen ist, zeigt sich später.'
+              : `${n} Hinweise hast du nicht untersucht. Ob dir dort etwas entgangen ist, zeigt sich später.`,
+          none: 'Du hast keinen Hinweis untersucht und nichts übernommen.',
+          right: 'Richtig',
+          wrong: 'Falsch',
+          truth: { real: 'Das ist ein Risiko.', apparent: 'Das ist kein Risiko.' },
+          yours: {
+            entered: 'Du hast es ins Register genommen.',
+            left: 'Du hast es nicht aufgenommen.',
+          },
+          risk: (cause: string, event: string, consequence: string) =>
+            `Ursache: ${cause} Ereignis: ${event} Folge: ${consequence}`,
+          cleanWording: 'Sauber formuliert: Ursache, Ereignis und Folge.',
+          flawedWording: (wording: string, flaw: string) =>
+            `Deine Formulierung «${wording}»: ${flaw}`,
+          uncheckedWording:
+            'Ungeprüft von der AI übernommen: ohne Ursache, Ereignis und Folge, und mit einem Vermerk im Register.',
+        },
       },
       matrix: {
         gameTitle: 'Risikomatrix',

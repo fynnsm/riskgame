@@ -169,5 +169,374 @@
       "status": "entwurf"
     }
   ],
-  "spiel": {}
+  "spiel": {
+    "hinweise": [
+      {
+        "id": "H-01",
+        "risiko": "R-01",
+        "art": "gespraech",
+        "titel": "Gespräch mit dem Geschäftsführer des Lieferanten",
+        "text": "Der Geschäftsführer zeigt dir stolz die Architektur. Auf deine Frage, wer sie im Detail kennt, sagt er: «Das hat alles Frau Keller gebaut. Die anderen arbeiten ihr zu.» Eine Dokumentation gebe es noch nicht, dafür sei später Zeit.",
+        "varianten": [
+          {
+            "text": "Die Entwicklung könnte sich verzögern.",
+            "mangel": "Nur die Folge. Ursache und Ereignis fehlen, darum lässt sich nichts dagegen tun."
+          },
+          {
+            "text": "Der Lieferant muss eine Stellvertretung für die Architektur aufbauen.",
+            "mangel": "Das ist eine Massnahme, kein Risiko. Welches Ereignis sie verhindern soll, steht nicht da."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-02",
+        "risiko": "R-02",
+        "art": "dokument",
+        "titel": "Auszug aus dem Altsystem",
+        "text": "Der IT-Betrieb zeigt dir tausend zufällige Kundendatensätze aus dem Altsystem. Adressen stehen teils im Namensfeld, Zählernummern haben drei verschiedene Schreibweisen, manche Kundinnen sind doppelt erfasst. «So sieht das seit zwanzig Jahren aus», sagt der Betriebsleiter.",
+        "varianten": [
+          {
+            "text": "Die Daten im Altsystem sind uneinheitlich erfasst.",
+            "mangel": "Nur die Ursache: ein Zustand von heute. Was deswegen eintreten kann und was das für das Projekt heisst, fehlt."
+          },
+          {
+            "text": "Die Migration ist ein Risiko.",
+            "mangel": "Ein Stichwort ohne Ursache, Ereignis und Folge. So weiss niemand, was genau gemeint ist."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-03",
+        "risiko": "R-03",
+        "art": "dokument",
+        "titel": "Ankündigung des Herstellers",
+        "text": "Im Postfach des IT-Betriebs liegt ein Schreiben des Herstellers der Abrechnungssoftware: Im dritten Quartal erscheint eine neue Hauptversion. Was sich an den Schnittstellen ändert, werde «rechtzeitig» bekannt gegeben.",
+        "varianten": [
+          {
+            "text": "Der Hersteller der Abrechnung bringt ein grosses Update.",
+            "mangel": "Nur die Ursache. Unsicher ist nicht das Update, sondern was es mit der Schnittstelle macht."
+          },
+          {
+            "text": "Das Portal zeigt keine Rechnungen an.",
+            "mangel": "Nur die Folge, als wäre sie schon eingetreten. Ursache und Ereignis fehlen."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-04",
+        "risiko": "R-04",
+        "art": "gespraech",
+        "titel": "Workshop mit dem Kundendienst",
+        "text": "Im Workshop sprudeln die Ideen: Chat, Ratenzahlung, Umzugsmeldung, eine App. Die Teamleiterin sagt: «Das Fachkonzept ist ja nur ein Rahmen. Was wir genau brauchen, merken wir unterwegs.» Niemand widerspricht.",
+        "varianten": [
+          {
+            "text": "Der Kundendienst hat viele Wünsche.",
+            "mangel": "Eine Beobachtung von heute. Es fehlt, was daraus werden kann und was das für Aufwand und Dauer heisst."
+          },
+          {
+            "text": "Wir brauchen ein Verfahren für Änderungsanträge.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-05",
+        "risiko": "R-05",
+        "art": "dokument",
+        "titel": "Handelsregister und Referenzen des Lieferanten",
+        "text": "Du liest nach: Das Softwarehaus hat zwölf Angestellte und drei Kunden. Einer davon, der grösste, hat laut Zeitung eben seinen Vertrag gekündigt. Der Quellcode des Portals liegt nur auf den Servern des Lieferanten.",
+        "varianten": [
+          {
+            "text": "Der Lieferant ist klein und hat wenige Kunden.",
+            "mangel": "Nur die Ursache: eine Tatsache von heute. Ereignis und Folge fehlen."
+          },
+          {
+            "text": "Wenn der Lieferant ausfällt, haben wir ein Problem.",
+            "mangel": "Zu vage: Warum er ausfallen könnte und was genau die Folge wäre, steht nicht da."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-06",
+        "risiko": "R-06",
+        "art": "beobachtung",
+        "titel": "Blick in die Testumgebung",
+        "text": "Ein Tester zeigt dir die Testumgebung. Du erkennst echte Namen, Adressen und Rechnungsbeträge. «Mit erfundenen Daten finden wir die Fehler nicht», sagt er. Das Passwort der Umgebung hängt auf einem Zettel am Bildschirm.",
+        "varianten": [
+          {
+            "text": "In der Testumgebung liegen echte Kundendaten.",
+            "mangel": "Nur die Ursache: Das ist heute schon so. Das unsichere Ereignis und seine Folge fehlen."
+          },
+          {
+            "text": "Datenschutz ist ein Risiko.",
+            "mangel": "Ein Thema, kein Risiko. Ohne Ursache, Ereignis und Folge lässt es sich weder bewerten noch behandeln."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-07",
+        "risiko": "R-07",
+        "art": "gespraech",
+        "titel": "Kaffeepause im Kundendienst",
+        "text": "In der Pause hörst du zu. «Uns hat keiner gefragt, wie wir arbeiten», sagt eine Mitarbeiterin. «Ich habe meine Excel-Liste, die funktioniert.» Zwei Kolleginnen nicken. Bei den Workshops zur Gestaltung war nur die Teamleitung dabei.",
+        "varianten": [
+          {
+            "text": "Die Mitarbeitenden wurden bei der Gestaltung nicht einbezogen.",
+            "mangel": "Nur die Ursache: etwas, das schon geschehen ist. Was daraus nach dem Start werden kann, fehlt."
+          },
+          {
+            "text": "Der Nutzen des Portals bleibt aus.",
+            "mangel": "Nur die Folge. Ohne Ursache und Ereignis ist unklar, wo man ansetzen müsste."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-08",
+        "risiko": "R-08",
+        "art": "dokument",
+        "titel": "Zugriffszahlen vom letzten Herbst",
+        "text": "Der IT-Betrieb zeigt dir die Statistik des alten Portals. An den drei Tagen nach dem Rechnungsversand melden sich zwanzigmal so viele Kundinnen und Kunden an wie sonst. Ein Lasttest für das neue Portal steht nicht im Projektplan.",
+        "varianten": [
+          {
+            "text": "Im Herbst melden sich sehr viele Kundinnen und Kunden gleichzeitig an.",
+            "mangel": "Nur die Ursache, und die ist sicher. Unsicher ist, ob das Portal das aushält; das fehlt."
+          },
+          {
+            "text": "Das Portal muss vor dem Start einen Lasttest bestehen.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-09",
+        "risiko": "R-09",
+        "art": "gespraech",
+        "titel": "Gespräch mit dem Finanzchef",
+        "text": "Der Finanzchef nimmt sich fünf Minuten. «Im Sommer schauen wir alle Projekte an. Ob es Kürzungen gibt, hängt vom Halbjahresergebnis ab. Versprechen kann ich nichts.» Dein Budget ist bis Ende Jahr bewilligt.",
+        "varianten": [
+          {
+            "text": "Das Unternehmen plant im Sommer eine Sparrunde.",
+            "mangel": "Nur die Ursache. Ob und wie sie das Projekt trifft und was dann wegfällt, steht nicht da."
+          },
+          {
+            "text": "Dem Projekt fehlt Geld.",
+            "mangel": "Klingt nach einem Problem von heute und stimmt so nicht: Das Budget ist bewilligt. Ursache und Ereignis fehlen."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-10",
+        "risiko": "R-10",
+        "art": "beobachtung",
+        "titel": "Sitzung des Steuerungsausschusses",
+        "text": "Im Steuerungsausschuss spricht nur die Auftraggeberin für das Projekt. Die anderen Mitglieder schauen aufs Handy. Nach der Sitzung erzählt dir jemand, sie sei bei einem anderen Unternehmen im Gespräch.",
+        "varianten": [
+          {
+            "text": "Die Auftraggeberin ist die Einzige, die das Projekt stützt.",
+            "mangel": "Nur die Ursache: der Zustand von heute. Ereignis und Folge fehlen."
+          },
+          {
+            "text": "Die Geschäftsleitung interessiert sich nicht für das Projekt.",
+            "mangel": "Ein Urteil über heute, kein unsicheres Ereignis in der Zukunft."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-11",
+        "risiko": "R-11",
+        "art": "dokument",
+        "titel": "Entwurf des Sicherheitskonzepts",
+        "text": "Das Sicherheitskonzept hat zwei Seiten. Die Anmeldung wird vom Lieferanten neu entwickelt und ist direkt aus dem Internet erreichbar. Ein Test durch eine unabhängige Stelle ist «bei Bedarf» vorgesehen.",
+        "varianten": [
+          {
+            "text": "Das Portal ist unsicher.",
+            "mangel": "Eine Behauptung über heute, ohne Ursache, Ereignis und Folge. So lässt sie sich weder prüfen noch bewerten."
+          },
+          {
+            "text": "Hackerangriffe.",
+            "mangel": "Ein Schlagwort. Was genau eintreten kann, warum und mit welcher Folge, fehlt."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-12",
+        "risiko": "R-12",
+        "art": "dokument",
+        "titel": "Das Fachkonzept",
+        "text": "Du liest das Fachkonzept zum ersten Mal ganz durch. Der Ablauf bei einem Umzug fehlt. Auf Seite 12 zahlt die Kundin per Rechnung, auf Seite 30 nur per Lastschrift. Laut Änderungsverlauf wurde es in vier Tagen geschrieben und nie gemeinsam besprochen.",
+        "varianten": [
+          {
+            "text": "Das Fachkonzept wurde unter Zeitdruck geschrieben.",
+            "mangel": "Nur die Ursache: etwas Vergangenes. Was sich daraus in der Entwicklung ergeben kann, fehlt."
+          },
+          {
+            "text": "Das Fachkonzept sollte gemeinsam durchgegangen werden.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-13",
+        "risiko": "R-13",
+        "art": "dokument",
+        "titel": "Ressourcenplan der IT",
+        "text": "Im Ressourcenplan der internen IT stehen dieselben vier Namen bei deinem Projekt und bei der Ablösung des Netzleitsystems, je zu 60 Prozent. Welches Vorhaben im Konfliktfall Vorrang hat, ist nicht geregelt.",
+        "varianten": [
+          {
+            "text": "Die IT-Fachleute sind doppelt verplant.",
+            "mangel": "Nur die Ursache: Das steht heute so im Plan. Was daraus werden kann und mit welcher Folge, fehlt."
+          },
+          {
+            "text": "Tests und Anbindungen verzögern sich.",
+            "mangel": "Nur die Folge, als stünde sie schon fest. Ursache und Ereignis fehlen."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-14",
+        "risiko": "R-14",
+        "art": "beobachtung",
+        "titel": "Probelauf mit dem AI-Assistenten",
+        "text": "Du stellst dem Prototyp des AI-Assistenten zehn Fragen aus dem Kundendienst. Acht Antworten stimmen. Beim Nachttarif nennt er einen Preis von vor zwei Jahren, bei der Kündigungsfrist erfindet er eine Zahl. Beide Antworten klingen überzeugend.",
+        "varianten": [
+          {
+            "text": "Der AI-Assistent kennt nicht alle Tarife.",
+            "mangel": "Nur die Ursache. Was er deswegen Kundinnen und Kunden sagen kann und was das auslöst, fehlt."
+          },
+          {
+            "text": "AI ist unzuverlässig.",
+            "mangel": "Ein allgemeines Urteil ohne Bezug zum Projekt. Ursache, Ereignis und Folge fehlen."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-15",
+        "risiko": "SR-01",
+        "art": "gespraech",
+        "titel": "Klagen im Kundendienst",
+        "text": "«Das heutige Portal ist eine Zumutung», sagt ein Mitarbeiter. «Jede Seite lädt eine halbe Minute. Die Kundschaft ruft lieber an.» Alle im Raum bestätigen das.",
+        "formulierung": "Weil das heutige Portal langsam lädt, kann die Kundschaft unzufrieden werden, und die Anrufe im Kundendienst nehmen zu.",
+        "varianten": [
+          {
+            "text": "Das alte Portal ist langsam.",
+            "mangel": "Eine Tatsache von heute, ohne Ereignis und Folge."
+          },
+          {
+            "text": "Das alte Portal sollte schneller gemacht werden.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-16",
+        "risiko": "SR-02",
+        "art": "dokument",
+        "titel": "Der Projektauftrag",
+        "text": "Im Projektauftrag steht: Das neue Portal geht Anfang September in Betrieb, zwei Wochen vor dem grossen Rechnungsversand. Die Geschäftsleitung hat den Termin so beschlossen und unterschrieben.",
+        "formulierung": "Weil der Auftrag es so festlegt, kann der Start kurz vor dem Rechnungsversand liegen, und das Projekt steht unter Termindruck.",
+        "varianten": [
+          {
+            "text": "Der Start fällt in den Herbst.",
+            "mangel": "Eine Tatsache, ohne Ereignis und Folge."
+          },
+          {
+            "text": "Der Starttermin sollte verschoben werden.",
+            "mangel": "Das ist eine Forderung, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-17",
+        "risiko": "SR-03",
+        "art": "ai",
+        "titel": "Auswertung der AI zur Sicherheit",
+        "text": "Eine AI hat das Sicherheitskonzept gelesen und warnt: Quantencomputer könnten die Verschlüsselung des Portals brechen. Sie verweist auf «aktuelle Forschung» und empfiehlt, das Thema ins Register aufzunehmen.",
+        "formulierung": "Weil Quantencomputer Fortschritte machen, kann die Verschlüsselung des Portals gebrochen werden, und Kundendaten liegen offen.",
+        "varianten": [
+          {
+            "text": "Quantencomputer sind eine Gefahr.",
+            "mangel": "Ein Schlagwort ohne Ursache, Ereignis und Folge."
+          },
+          {
+            "text": "Die Verschlüsselung sollte quantensicher sein.",
+            "mangel": "Das ist eine Massnahme, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-18",
+        "risiko": "SR-04",
+        "art": "beobachtung",
+        "titel": "Besuch beim Sprint-Review",
+        "text": "Du sitzt im Sprint-Review des Lieferanten. Das Team zeigt, was in zwei Wochen entstanden ist, und plant die nächsten zwei. Einen Phasenplan über das ganze Projekt, wie ihn Talberg sonst kennt, gibt es nicht.",
+        "formulierung": "Weil der Lieferant in Sprints arbeitet, kann die Planung ungenau werden, und Termine lassen sich schlechter zusagen.",
+        "varianten": [
+          {
+            "text": "Der Lieferant arbeitet agil.",
+            "mangel": "Eine Arbeitsweise, kein Ereignis mit Folge."
+          },
+          {
+            "text": "Der Lieferant sollte einen Phasenplan liefern.",
+            "mangel": "Das ist eine Forderung, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "id": "H-19",
+        "risiko": "SR-05",
+        "art": "gespraech",
+        "titel": "Gespräch mit der Projektassistenz",
+        "text": "Die Projektassistentin seufzt: «Das Budget war von Anfang an knapp. Das wussten alle, als sie unterschrieben haben.» Im Budgetblatt ist jede Position verplant, eine Reserve gibt es nicht.",
+        "formulierung": "Weil das Budget knapp bemessen ist, kann es nicht ausreichen, und das Projekt muss um Geld bitten.",
+        "varianten": [
+          {
+            "text": "Das Budget ist knapp.",
+            "mangel": "Eine bekannte Tatsache von heute, kein unsicheres Ereignis."
+          },
+          {
+            "text": "Das Budget sollte erhöht werden.",
+            "mangel": "Das ist eine Forderung, kein Risiko."
+          }
+        ],
+        "autor": "CC",
+        "status": "entwurf"
+      }
+    ]
+  }
 }

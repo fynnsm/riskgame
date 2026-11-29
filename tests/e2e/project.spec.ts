@@ -5,6 +5,7 @@ import { BALANCE } from '../../src/core/balance.ts';
 import { phaseStartGauges } from '../../src/core/project/project.ts';
 import { emptyRegister, standardRegister } from '../../src/core/project/register.ts';
 import { drawRisks } from '../../src/core/project/register.ts';
+import { exploreCarefully } from './support/erkundung.ts';
 import { playMatrix } from './support/phase-matrix.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import {
@@ -32,7 +33,8 @@ async function begin(page: Page): Promise<void> {
 
 /**
  * From the briefing of a phase to its first situation: theory, then the game or its
- * placeholder. `careful` false plays a built game badly, for the tests that need a failure.
+ * placeholder. Phase 1 is explored carefully; it must be the first phase of a project
+ * started with SEED. `careful` false plays the matrix badly, for the tests that need a failure.
  */
 async function toFirstSituation(page: Page, phaseNr: number, careful = true): Promise<void> {
   await expect(screen(page, 'briefing')).toBeVisible();
@@ -43,8 +45,9 @@ async function toFirstSituation(page: Page, phaseNr: number, careful = true): Pr
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
-  // Phases 2 and 5 have their games; the others still show their placeholder.
-  if (phaseNr === 2) await playMatrix(page, careful ? 'truth' : 'ai');
+  // Phases 1, 2 and 5 have their games; the others still show their placeholder.
+  if (phaseNr === 1) await exploreCarefully(page, projectAfter(0, SEED));
+  else if (phaseNr === 2) await playMatrix(page, careful ? 'truth' : 'ai');
   else if (phaseNr === 5) await investigate(page);
   else {
     await expect(page.getByTestId('placeholder')).toBeVisible();
@@ -88,6 +91,8 @@ async function storedProject(page: Page): Promise<Record<string, unknown> | null
 }
 
 test('leads through all five phases to the end of the project', async ({ page }) => {
+  // The games of the phases are played click by click; the whole project needs more than the default time.
+  test.slow();
   await page.goto(`${PROJECT}&seed=${SEED}`);
   await expect(page.locator('#app')).toHaveAttribute('data-mode', 'project');
   await expect(page.locator('#app')).toHaveAttribute('data-renderer', 'none');
@@ -292,10 +297,17 @@ test('is playable by keyboard alone (N-104)', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(screen(page, 'briefing')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  for (const stage of ['theory', 'theory', 'game', 'situation']) {
+  for (const stage of ['theory', 'theory', 'game']) {
     await page.keyboard.press('Enter');
     await expect(page.locator('#app')).toHaveAttribute('data-stage', stage);
   }
+  // Enter does not end the exploration by accident (P-112); its own keys are tested in
+  // phase-erkundung.spec.ts. Here the keyboard leaves it the direct way.
+  await page.getByTestId('erk-finish').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-view="review"]')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#app')).toHaveAttribute('data-stage', 'situation');
   await page.keyboard.press('2');
   await expect(screen(page, 'feedback')).toBeVisible();
   await page.keyboard.press('Enter');
