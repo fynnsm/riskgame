@@ -119,8 +119,31 @@ export const BALANCE = {
     checks: { runs: 300, seed: 20261129, maxRetries: 3 },
     /** Starting values from the concept. Each block belongs to the thread of its phase. */
     phases: {
-      /** Phase 1: steps to spend on about 18 clues at five places. */
-      erkundung: { steps: 12 },
+      /** Phase 1 (P-101 to P-107): steps to spend on 14 clues at five places and the AI's list. */
+      erkundung: {
+        /** Examining a clue costs one step. */
+        steps: 12,
+        /** More steps can be bought with time, as long as time stays above zero. */
+        extraSteps: { max: 2, costTime: 5 },
+        /** The brainstorming of the AI: its price, and how many real and apparent risks it lists. */
+        brainstorm: { costSteps: 1, echt: 3, schein: 2 },
+        /** Points for the acceptance, highest bar first. */
+        points: {
+          /** Real risks in the register. */
+          found: [
+            { from: 8, points: 3 },
+            { from: 6, points: 2 },
+            { from: 4, points: 1 },
+          ],
+          /** No apparent risk in the register; counts only with this many real ones. */
+          sorted: { minFound: 4, points: 1 },
+          /** Real risks worded cleanly. */
+          clean: [
+            { from: 6, points: 2 },
+            { from: 3, points: 1 },
+          ],
+        },
+      },
       /** Phase 2: how often the team can check a card the AI has sorted. */
       matrix: {
         teamChecks: 4,
