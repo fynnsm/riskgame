@@ -517,6 +517,66 @@ describe('loading the project and hiding drafts (F-906)', () => {
   });
 });
 
+describe('drafts inside the block of a game (P-64, F-906)', () => {
+  interface Hints {
+    hinweise: { id: string; status: 'entwurf' | 'freigegeben' }[];
+  }
+  const module: PhaseContentModule<Hints> = {
+    id: 'erkundung',
+    spielSchema: z.strictObject({
+      hinweise: z.array(
+        z.strictObject({ id: z.string(), status: z.enum(['entwurf', 'freigegeben']) }),
+      ),
+    }),
+    checkRules: () => [],
+    selectReleased: (spiel) => {
+      const hinweise = spiel.hinweise.filter((h) => h.status === 'freigegeben');
+      return { spiel: { hinweise }, available: hinweise.length >= 2 };
+    },
+  };
+  const modules = [module as PhaseContentModule, ...PHASE_CONTENT.slice(1)];
+  const withHints = (drafts: number) => {
+    const content = makeContent();
+    const hinweise = [1, 2, 3].map((n) => ({
+      id: `H-${n}`,
+      status: n <= drafts ? ('entwurf' as const) : ('freigegeben' as const),
+    }));
+    const phases = content.phases.map((p, i) => (i === 0 ? { ...p, spiel: { hinweise } } : p));
+    return { ...content, phases };
+  };
+
+  it('lets the module of the phase remove its drafts from a published build', () => {
+    const selected = selectPlayableProject(withHints(1), false, RULES, modules);
+    expect(selected.available).toBe(true);
+    expect(selected.content.phases[0]?.spiel).toEqual({
+      hinweise: [
+        { id: 'H-2', status: 'freigegeben' },
+        { id: 'H-3', status: 'freigegeben' },
+      ],
+    });
+    // Phases whose module has nothing to hide keep their block as it is.
+    expect(selected.content.phases[1]?.spiel).toEqual({});
+  });
+
+  it('does not offer the project if a game has too little released content', () => {
+    expect(selectPlayableProject(withHints(2), false, RULES, modules).available).toBe(false);
+  });
+
+  it('leaves the block alone while drafts are switched on', () => {
+    const content = withHints(3);
+    expect(selectPlayableProject(content, true, RULES, modules)).toEqual({
+      content,
+      available: true,
+    });
+  });
+
+  it('applies the same when the files are loaded', () => {
+    const files = makeFiles(withHints(2));
+    expect(loadProject(files, RULES, false, modules)).toMatchObject({ available: false });
+    expect(loadProject(files, RULES, true, modules)).toMatchObject({ available: true });
+  });
+});
+
 describe('the report about the project (F-912, P-62)', () => {
   it('counts risks, drafts, authors, estimates and strategies', () => {
     const content = makeContent();
