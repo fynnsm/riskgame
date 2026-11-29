@@ -196,9 +196,6 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
       text: M.sort.checks(state.checksLeft, COST),
       attrs: { 'data-testid': 'matrix-checks', 'data-left': String(state.checksLeft) },
     }),
-    el('h2', { text: M.sort.matrixHeading }),
-    matrixTable(state, ctx, focus, send),
-    el('p', { class: 'small muted', text: M.sort.legend }),
     el(
       'div',
       {
@@ -214,27 +211,30 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
           el('p', { class: 'status', text: ratingText(focus.ai) }),
           el('p', { class: 'ai-answer', text: estimate.begruendung }),
         ]),
-        ownRating(focus),
-        teamBlock(focus, ctx),
-        el('div', { class: 'actions' }, [
-          keyed(
-            button(
-              M.sort.accept,
-              () => send({ type: 'place', riskId: focus.riskId, w: focus.ai.w, a: focus.ai.a }),
-              { testId: 'matrix-accept', disabled: focus.checked },
-            ),
-            1,
-          ),
-          keyed(
-            button(M.sort.check(COST), () => send({ type: 'check', riskId: focus.riskId }), {
-              testId: 'matrix-check',
-              disabled: focus.checked || state.checksLeft === 0,
-            }),
-            2,
-          ),
-        ]),
       ],
     ),
+    el('h2', { text: M.sort.matrixHeading }),
+    matrixTable(state, ctx, focus, send),
+    el('p', { class: 'small muted', text: M.sort.legend }),
+    ownRating(focus),
+    teamBlock(focus, ctx),
+    el('div', { class: 'actions' }, [
+      keyed(
+        button(
+          M.sort.accept,
+          () => send({ type: 'place', riskId: focus.riskId, w: focus.ai.w, a: focus.ai.a }),
+          { testId: 'matrix-accept', disabled: focus.checked },
+        ),
+        1,
+      ),
+      keyed(
+        button(M.sort.check(COST), () => send({ type: 'check', riskId: focus.riskId }), {
+          testId: 'matrix-check',
+          disabled: focus.checked || state.checksLeft === 0,
+        }),
+        2,
+      ),
+    ]),
     el('div', { class: 'actions' }, [
       keyed(
         button(M.sort.previous, show(state.cards[index - 1]), {
@@ -355,8 +355,19 @@ function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
 export const matrixView = definePhaseView<MatrixState, MatrixSpiel>({
   id: 'matrix',
   render(state, ctx, send) {
-    if (state.stage === 'top') return topScreen(state, ctx, send);
-    if (state.stage === 'review') return reviewScreen(state, ctx, send);
-    return sortScreen(state, ctx, send);
+    let root: HTMLElement | null = null;
+    // Every input redraws the screen and the app scrolls it to the top. Within one stage
+    // that would tear the matrix away under the finger, so the place is kept.
+    const sendInPlace: Send = (input) => {
+      const scroller = root?.parentElement ?? null;
+      const top = scroller?.scrollTop ?? 0;
+      send(input);
+      const now = scroller?.querySelector<HTMLElement>('[data-matrix-stage]');
+      if (scroller && now?.dataset.matrixStage === state.stage) scroller.scrollTop = top;
+    };
+    if (state.stage === 'top') root = topScreen(state, ctx, sendInPlace);
+    else if (state.stage === 'review') root = reviewScreen(state, ctx, sendInPlace);
+    else root = sortScreen(state, ctx, sendInPlace);
+    return root;
   },
 });

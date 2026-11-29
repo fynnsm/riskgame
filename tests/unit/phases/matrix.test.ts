@@ -413,6 +413,16 @@ describe('matrix: content of the block «spiel» (P-160)', () => {
     expect(teamStatement(phase, 'R-03')).toBeNull();
   });
 
+  it('hides draft statements in the published build and stays playable (P-64)', () => {
+    const released = { ...statement, risiko: 'R-04', status: 'freigegeben' as const };
+    const spiel = { teamAussagen: [{ ...statement, status: 'entwurf' as const }, released] };
+    expect(matrixContent.selectReleased?.(spiel, { ...phase, spiel })).toEqual({
+      spiel: { teamAussagen: [released] },
+      available: true,
+    });
+    expect(matrixContent.selectReleased?.({}, phase)).toEqual({ spiel: {}, available: true });
+  });
+
   it('rejects unknown fields and texts that break the rules for texts', () => {
     expect(errors({ hinweise: [] })).toEqual([expect.stringContaining('phase-2.json')]);
     expect(errors({ teamAussagen: [{ ...statement, text: 'x'.repeat(241) }] })).toEqual([

@@ -57,4 +57,11 @@ export const matrixContent: PhaseContentModule<MatrixSpiel> = {
     });
     return issues;
   },
+  // P-64: a draft statement is hidden; the check then shows the rating without a reason,
+  // so the phase stays playable whatever is left.
+  selectReleased(spiel) {
+    if (!spiel.teamAussagen) return { spiel, available: true };
+    const teamAussagen = spiel.teamAussagen.filter((s) => s.status === 'freigegeben');
+    return { spiel: { ...spiel, teamAussagen }, available: true };
+  },
 };
