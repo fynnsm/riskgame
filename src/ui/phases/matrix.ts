@@ -1,7 +1,373 @@
-import { placeholderView } from './view.ts';
+import './matrix.css';
+import type { MatrixSpiel } from '../../content/phases/matrix.ts';
+import type { RiskLevel } from '../../content/project-schema.ts';
+import { PROBABILITIES } from '../../content/schema.ts';
+import { BALANCE } from '../../core/balance.ts';
+import type { Cell, MatrixCard, MatrixState } from '../../core/phases/matrix.ts';
+import {
+  matrixScore,
+  openCards,
+  requiredPicks,
+  reviewCards,
+  teamStatement,
+} from '../../core/phases/matrix.ts';
+import type { PhaseInput } from '../../core/project/phase.ts';
+import { findRisk, rankedEntries } from '../../core/project/register.ts';
+import { button, el } from '../dom.ts';
+import { heading } from '../screens.ts';
+import { T } from '../texts.ts';
+import type { PhaseViewContext } from './view.ts';
+import { definePhaseView } from './view.ts';
 
 /**
- * Phase 2: the screen of its game. Placeholder until the game is built; the thread of the
- * phase replaces this with its own `definePhaseView({ ... })` (docs/PHASES.md).
+ * Phase 2, «Sortierpuzzle» (P-150 ff.), as text: the matrix as a table, one card in view at
+ * a time. Everything shown comes from the state in core; every click is an input (P-32).
  */
-export const matrixView = placeholderView('matrix');
+
+const M = T.project.phases.matrix;
+const LEVELS = T.project.levels;
+const COST = BALANCE.project.phases.matrix.checkCostTime;
+
+type Ctx = PhaseViewContext<MatrixSpiel>;
+type Send = (input: PhaseInput) => void;
+
+const ratingText = (cell: Cell): string => M.rating(LEVELS[cell.w], LEVELS[cell.a]);
+
+function keyed(node: HTMLButtonElement, key: number): HTMLButtonElement {
+  node.dataset.key = String(key);
+  return node;
+}
+
+function screen(stage: string, children: (Node | null)[]): HTMLElement {
+  return el(
+    'div',
+    {
+      class: 'screen phase-matrix',
+      attrs: { 'data-screen': 'game', 'data-game': 'matrix', 'data-matrix-stage': stage },
+    },
+    children,
+  );
+}
+
+function chipState(card: MatrixCard): 'open' | 'decided' | 'checked' {
+  if (card.checked) return 'checked';
+  return card.decided ? 'decided' : 'open';
+}
+
+/** What a risk is about, in one paragraph. Real and apparent risks must look alike here. */
+function description(ctx: Ctx, riskId: string): string {
+  const risk = findRisk(ctx.project, riskId);
+  return risk.art === 'echt' ? `${risk.ursache} ${risk.ereignis} ${risk.folge}` : risk.beschreibung;
+}
+
+function matrixTable(state: MatrixState, ctx: Ctx, focus: MatrixCard, send: Send): HTMLElement {
+  const numberOf = (card: MatrixCard) => state.cards.indexOf(card) + 1;
+  // Highest probability on top, as a risk matrix is usually drawn.
+  const rows = [...PROBABILITIES].reverse();
+  const cell = (w: RiskLevel, a: RiskLevel): HTMLElement => {
+    const cards = state.cards.filter((card) => card.cell.w === w && card.cell.a === a);
+    const here = focus.cell.w === w && focus.cell.a === a;
+    const place = button(
+      M.sort.placeHere,
+      () => send({ type: 'place', riskId: focus.riskId, w, a }),
+      {
+        class: 'phase-matrix-place',
+        testId: `matrix-place-${w}-${a}`,
+        disabled: focus.checked,
+      },
+    );
+    place.setAttribute('aria-label', M.sort.placeHereLabel(LEVELS[w], LEVELS[a]));
+    const chips = cards.map((card) => {
+      const state_ = chipState(card);
+      const chip = button(
+        card.checked ? `${numberOf(card)} ✓` : String(numberOf(card)),
+        () => send({ type: 'show', riskId: card.riskId }),
+        {
+          class: `phase-matrix-chip phase-matrix-chip-${state_}`,
+          testId: `matrix-chip-${card.riskId}`,
+        },
+      );
+      chip.setAttribute(
+        'aria-label',
+        M.sort.chipLabel(
+          numberOf(card),
+          findRisk(ctx.project, card.riskId).titel,
+          M.sort.chipState[state_],
+        ),
+      );
+      if (card.riskId === focus.riskId) chip.setAttribute('aria-current', 'true');
+      return chip;
+    });
+    return el(
+      'td',
+      {
+        class: here ? 'phase-matrix-cell phase-matrix-cell-current' : 'phase-matrix-cell',
+        attrs: { 'data-testid': `matrix-cell-${w}-${a}`, 'data-count': String(cards.length) },
+      },
+      [el('div', { class: 'phase-matrix-chips' }, chips), place],
+    );
+  };
+  return el('table', { class: 'phase-matrix-table', attrs: { 'data-testid': 'matrix-table' } }, [
+    el('caption', { class: 'small muted', text: M.sort.caption }),
+    el('thead', {}, [
+      el('tr', {}, [
+        el('th', { class: 'phase-matrix-corner', text: M.sort.corner, attrs: { scope: 'col' } }),
+        ...PROBABILITIES.map((a) => el('th', { text: LEVELS[a], attrs: { scope: 'col' } })),
+      ]),
+    ]),
+    el(
+      'tbody',
+      {},
+      rows.map((w) =>
+        el('tr', {}, [
+          el('th', { text: LEVELS[w], attrs: { scope: 'row' } }),
+          ...PROBABILITIES.map((a) => cell(w, a)),
+        ]),
+      ),
+    ),
+  ]);
+}
+
+function teamBlock(card: MatrixCard, ctx: Ctx): HTMLElement | null {
+  if (!card.checked) return null;
+  const statement = card.noRisk ? null : teamStatement(ctx.phase, card.riskId);
+  const risk = findRisk(ctx.project, card.riskId);
+  return el('div', { class: 'notice', attrs: { 'data-testid': 'matrix-team' } }, [
+    el('h3', { text: M.sort.teamHeading }),
+    ctx.showDraftLabels && statement?.status === 'entwurf'
+      ? el('p', { class: 'draft-badge', text: M.draft })
+      : null,
+    card.noRisk
+      ? el('p', { text: M.sort.teamNoRisk })
+      : el('p', { class: 'status', text: ratingText(card.cell) }),
+    card.noRisk && risk.art === 'schein' ? el('p', { text: risk.erklaerung }) : null,
+    statement ? el('p', { text: statement.text }) : null,
+    el('p', { class: 'small muted', text: M.sort.teamFixed }),
+  ]);
+}
+
+function ownRating(card: MatrixCard): HTMLElement | null {
+  if (card.checked) return null;
+  const fromAi = card.decided && card.cell.w === card.ai.w && card.cell.a === card.ai.a;
+  return el(
+    'div',
+    { attrs: { 'data-testid': 'matrix-own', 'data-decided': String(card.decided) } },
+    [
+      el('h3', { text: M.sort.yoursHeading }),
+      el('p', { text: card.decided ? ratingText(card.cell) : M.sort.yoursOpen }),
+      fromAi ? el('p', { class: 'small muted', text: M.sort.yoursFromAi }) : null,
+    ],
+  );
+}
+
+function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
+  const focus = state.cards.find((card) => card.riskId === state.focus) ?? state.cards[0];
+  if (!focus) throw new Error('The matrix has no card to show');
+  const index = state.cards.indexOf(focus);
+  const total = state.cards.length;
+  const open = openCards(state);
+  const show = (card: MatrixCard | undefined) => () => {
+    if (card) send({ type: 'show', riskId: card.riskId });
+  };
+  // The next open card after the one in view, wrapping around; never the one in view itself.
+  const nextOpen = [...state.cards.slice(index + 1), ...state.cards.slice(0, index)].find(
+    (card) => !card.decided,
+  );
+  const risk = findRisk(ctx.project, focus.riskId);
+  const estimate = risk.aiSchaetzung;
+
+  const primary =
+    open.length === 0
+      ? button(M.sort.finish, () => send({ type: 'rank' }), { primary: true, testId: 'next' })
+      : nextOpen
+        ? button(M.sort.nextOpen, show(nextOpen), { primary: true, testId: 'matrix-next-open' })
+        : null;
+
+  return screen('sort', [
+    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    heading(M.gameTitle),
+    el('p', { text: M.sort.lead }),
+    el('p', {
+      class: 'status',
+      text: M.sort.decided(total - open.length, total),
+      attrs: { 'data-testid': 'matrix-decided', 'data-open': String(open.length) },
+    }),
+    el('p', {
+      text: M.sort.checks(state.checksLeft, COST),
+      attrs: { 'data-testid': 'matrix-checks', 'data-left': String(state.checksLeft) },
+    }),
+    el(
+      'div',
+      {
+        class: 'card phase-matrix-card',
+        attrs: { 'data-testid': 'matrix-card', 'data-risk': focus.riskId },
+      },
+      [
+        el('p', { class: 'eyebrow', text: M.sort.cardOf(index + 1, total) }),
+        el('h2', { text: risk.titel }),
+        el('p', { text: description(ctx, focus.riskId) }),
+        el('div', { class: 'ai-output' }, [
+          el('h3', { text: M.sort.aiHeading }),
+          el('p', { class: 'status', text: ratingText(focus.ai) }),
+          el('p', { class: 'ai-answer', text: estimate.begruendung }),
+        ]),
+      ],
+    ),
+    el('h2', { text: M.sort.matrixHeading }),
+    matrixTable(state, ctx, focus, send),
+    el('p', { class: 'small muted', text: M.sort.legend }),
+    ownRating(focus),
+    teamBlock(focus, ctx),
+    el('div', { class: 'actions' }, [
+      keyed(
+        button(
+          M.sort.accept,
+          () => send({ type: 'place', riskId: focus.riskId, w: focus.ai.w, a: focus.ai.a }),
+          { testId: 'matrix-accept', disabled: focus.checked },
+        ),
+        1,
+      ),
+      keyed(
+        button(M.sort.check(COST), () => send({ type: 'check', riskId: focus.riskId }), {
+          testId: 'matrix-check',
+          disabled: focus.checked || state.checksLeft === 0,
+        }),
+        2,
+      ),
+    ]),
+    el('div', { class: 'actions' }, [
+      keyed(
+        button(M.sort.previous, show(state.cards[index - 1]), {
+          testId: 'matrix-previous',
+          disabled: index === 0,
+        }),
+        3,
+      ),
+      keyed(
+        button(M.sort.next, show(state.cards[index + 1]), {
+          testId: 'matrix-next-card',
+          disabled: index === total - 1,
+        }),
+        4,
+      ),
+    ]),
+    open.length > 0 ? el('p', { class: 'small muted', text: M.sort.openLeft(open.length) }) : null,
+    primary ? el('div', { class: 'actions' }, [primary]) : null,
+  ]);
+}
+
+function topScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
+  const required = requiredPicks(state);
+  const full = state.picks.length >= required;
+  const byId = new Map(state.cards.map((card) => [card.riskId, card]));
+  const items = rankedEntries(ctx.register).flatMap((entry) => {
+    const card = byId.get(entry.riskId);
+    if (!card) return [];
+    const picked = state.picks.includes(card.riskId);
+    const toggle = button(
+      findRisk(ctx.project, card.riskId).titel,
+      () => send({ type: 'pick', riskId: card.riskId }),
+      {
+        class: picked ? 'phase-matrix-pick phase-matrix-pick-on' : 'phase-matrix-pick',
+        testId: `matrix-pick-${card.riskId}`,
+        disabled: card.noRisk || (full && !picked),
+      },
+    );
+    toggle.setAttribute('aria-pressed', String(picked));
+    let note = ratingText(card.cell);
+    if (card.noRisk) note = M.top.noRisk;
+    else if (picked) note = `${note} · ${M.top.picked}`;
+    return [el('li', {}, [toggle, el('span', { class: 'small muted', text: note })])];
+  });
+  return screen('top', [
+    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    heading(M.top.heading),
+    el('p', { text: M.top.lead(required) }),
+    el('p', {
+      class: 'status',
+      text: M.top.count(state.picks.length, required),
+      attrs: { 'data-testid': 'matrix-picked', 'data-count': String(state.picks.length) },
+    }),
+    el(
+      'ul',
+      { class: 'plain-list phase-matrix-picks', attrs: { 'data-testid': 'matrix-picks' } },
+      items,
+    ),
+    el('div', { class: 'actions' }, [
+      keyed(
+        button(M.top.ranked, () => send({ type: 'pickRanked' }), { testId: 'matrix-ranked' }),
+        1,
+      ),
+      button(M.top.finish, () => send({ type: 'finish' }), {
+        primary: true,
+        testId: 'next',
+        disabled: state.picks.length !== required,
+      }),
+    ]),
+  ]);
+}
+
+function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
+  const score = matrixScore(state, ctx.project);
+  const cards = new Map(state.cards.map((card) => [card.riskId, card]));
+  const items = reviewCards(state, ctx.project).map((review) => {
+    const noRisk = cards.get(review.riskId)?.noRisk ?? false;
+    let pick: string | null = null;
+    if (review.picked) pick = review.belongsToTop ? M.review.pickRight : M.review.pickWrong;
+    else if (review.belongsToTop) pick = M.review.pickMissed;
+    return el(
+      'li',
+      {
+        class: 'phase-matrix-review-item',
+        attrs: { 'data-risk': review.riskId, 'data-verdict': review.verdict },
+      },
+      [
+        el('strong', { text: findRisk(ctx.project, review.riskId).titel }),
+        el('span', {
+          class: `phase-matrix-verdict phase-matrix-verdict-${review.verdict}`,
+          text: noRisk ? M.review.noRisk : M.review.verdict[review.verdict],
+        }),
+        el('span', { class: 'small', text: review.aiRight ? M.review.aiRight : M.review.aiWrong }),
+        pick ? el('span', { class: 'small', text: pick }) : null,
+      ],
+    );
+  });
+  return screen('review', [
+    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    heading(M.review.heading),
+    el('p', { text: M.review.lead }),
+    el('p', {
+      class: 'status',
+      text: M.review.points(score.points, score.max),
+      attrs: {
+        'data-testid': 'matrix-points',
+        'data-points': String(score.points),
+        'data-max': String(score.max),
+      },
+    }),
+    el('ul', { class: 'plain-list', attrs: { 'data-testid': 'matrix-review' } }, items),
+    el('div', { class: 'actions' }, [
+      button(T.next, () => send({ type: 'close' }), { primary: true, testId: 'next' }),
+    ]),
+  ]);
+}
+
+export const matrixView = definePhaseView<MatrixState, MatrixSpiel>({
+  id: 'matrix',
+  render(state, ctx, send) {
+    let root: HTMLElement | null = null;
+    // Every input redraws the screen and the app scrolls it to the top. Within one stage
+    // that would tear the matrix away under the finger, so the place is kept.
+    const sendInPlace: Send = (input) => {
+      const scroller = root?.parentElement ?? null;
+      const top = scroller?.scrollTop ?? 0;
+      send(input);
+      const now = scroller?.querySelector<HTMLElement>('[data-matrix-stage]');
+      if (scroller && now?.dataset.matrixStage === state.stage) scroller.scrollTop = top;
+    };
+    if (state.stage === 'top') root = topScreen(state, ctx, sendInPlace);
+    else if (state.stage === 'review') root = reviewScreen(state, ctx, sendInPlace);
+    else root = sortScreen(state, ctx, sendInPlace);
+    return root;
+  },
+});

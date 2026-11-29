@@ -21,6 +21,8 @@ import {
 import type { Progress } from '../../../src/core/progress.ts';
 import { emptyProgress, withProject } from '../../../src/core/progress.ts';
 import type { Register } from '../../../src/core/project/register.ts';
+import { styleInput } from '../../../src/core/project/simulate.ts';
+import { createRng } from '../../../src/core/rng.ts';
 
 /**
  * Test access to any state of the project without clicking through it: the tests build a
@@ -60,11 +62,15 @@ export function send(table: Table, input: PhaseInput): Table {
 /** Plays the phase to its evaluation, choosing options of this rating; games are left at once. */
 export function playPhase(table: Table, rating: Rating = 'gut'): Table {
   let current = table;
+  const rng = createRng(table.save.seed);
   for (let guard = 0; current.run.stage !== 'result'; guard++) {
     if (guard > 500) throw new Error('phase does not end');
     const { run, save } = current;
-    if (run.stage === 'game') current = send(current, { type: 'finish' });
-    else if (run.stage === 'situation') {
+    if (run.stage === 'game') {
+      // The games are played as a careful player would; a placeholder just gets its «finish».
+      const env = phaseEnv(CONTENT, PHASE_GAMES, save);
+      current = send(current, styleInput(run, env, 'sorgfaeltig', rng));
+    } else if (run.stage === 'situation') {
       const { phase } = phaseEnv(CONTENT, PHASE_GAMES, save);
       const option = phaseOptions(run, phase).find((o) => o.einstufung === rating);
       if (!option) throw new Error(`No ${rating} option in phase ${run.phaseNr}`);
