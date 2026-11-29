@@ -3,8 +3,9 @@ import type { OptionId } from '../../src/content/schema.ts';
 import { replay } from '../../src/core/game.ts';
 import type { LogData, LogEntry, LogPersistence } from '../../src/logging/logger.ts';
 import { createLogger, DEFAULT_CAPACITY, errorData } from '../../src/logging/logger.ts';
-import type { ReportInput } from '../../src/logging/report.ts';
+import type { ReportInput, ReportProject } from '../../src/logging/report.ts';
 import {
+  extractProjectReplay,
   buildErrorReport,
   extractReplay,
   formatDuration,
@@ -275,5 +276,71 @@ describe('error report (L-05 to L-07)', () => {
     expect(formatDuration(0)).toBe('0 min 0 s');
     expect(formatDuration(59_600)).toBe('1 min 0 s');
     expect(formatDuration(-500)).toBe('0 min 0 s');
+  });
+});
+
+describe('error report of a project (L-07, P-51)', () => {
+  const base: ReportInput = {
+    version: '0.1.0',
+    commit: 'abc1234',
+    time: '2026-11-29T10:00:00.000Z',
+    userAgent: 'TestBrowser/1.0',
+    viewport: { width: 1366, height: 768 },
+    renderer: 'none',
+    render: { fpsAverage: null, fpsMinimum: null, quality: null },
+    playTimeMs: 0,
+    levels: [],
+    run: null,
+    entries: [],
+  };
+  const project: ReportProject = {
+    projectId: 'projekt-1',
+    seed: 99,
+    phaseNr: 2,
+    attempt: 1,
+    checkpoint: { gauges: { budget: 80, zeit: 70, stabilitaet: 90 }, register: { entries: [] } },
+    inputs: [{ type: 'continue' }, { type: 'choose', optionId: 'B' }],
+    stage: 'situation',
+    outcome: 'running',
+    gauges: { budget: 75, zeit: 70, stabilitaet: 90 },
+    stars: [3],
+  };
+
+  it('names phase, attempt, stage and gauges and carries everything for a replay', () => {
+    const report = buildErrorReport({ ...base, project });
+    expect(report).toContain(
+      'Projekt: projekt-1, Phase 2, Versuch 2, Abschnitt situation, Ergebnis running',
+    );
+    expect(report).toContain('Anzeigen: budget=75, zeit=70, stabilitaet=90');
+    expect(report).toContain('Sterne der Phasen: 3');
+    expect(extractProjectReplay(report)).toEqual({
+      projectId: 'projekt-1',
+      seed: 99,
+      phaseNr: 2,
+      attempt: 1,
+      checkpoint: project.checkpoint,
+      inputs: project.inputs,
+    });
+  });
+
+  it('says so when no phase is finished yet, and stays silent without a project', () => {
+    expect(buildErrorReport({ ...base, project: { ...project, stars: [] } })).toContain(
+      'Sterne der Phasen: noch keine',
+    );
+    for (const report of [buildErrorReport(base), buildErrorReport({ ...base, project: null })]) {
+      expect(report).not.toContain('Projekt:');
+      expect(extractProjectReplay(report)).toBeNull();
+    }
+  });
+
+  it.each([
+    ['cut off', 'PROJEKT-REPLAY: {"projectId":"projekt-1",'],
+    ['not an object', 'PROJEKT-REPLAY: 5'],
+    ['null', 'PROJEKT-REPLAY: null'],
+    ['without a seed', 'PROJEKT-REPLAY: {"projectId":"p","phaseNr":1,"attempt":0,"inputs":[]}'],
+    ['without a phase', 'PROJEKT-REPLAY: {"projectId":"p","seed":1,"attempt":0,"inputs":[]}'],
+    ['without inputs', 'PROJEKT-REPLAY: {"projectId":"p","seed":1,"phaseNr":1,"attempt":0}'],
+  ])('reads nothing out of a replay line that is %s', (_name, line) => {
+    expect(extractProjectReplay(`Kopf\n${line}\nFuss`)).toBeNull();
   });
 });

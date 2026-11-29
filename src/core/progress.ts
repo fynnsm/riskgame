@@ -5,10 +5,11 @@ import { measuresOf } from './events.ts';
 import type { Gauges } from './gauges.ts';
 import { lowestValue } from './gauges.ts';
 import type { FloorRecord } from './lean.ts';
+import type { ProjectSave } from './project/project.ts';
 import type { Stars } from './scoring.ts';
 import { goalResults, starsFor } from './scoring.ts';
 
-export const PROGRESS_VERSION = 3;
+export const PROGRESS_VERSION = 4;
 
 export interface LevelBest {
   stars: Stars;
@@ -34,6 +35,8 @@ export interface Progress {
   version: typeof PROGRESS_VERSION;
   levels: Record<string, LevelProgress>;
   currentRun: LevelRun | null;
+  /** The project in five phases (chapter 14); null until it is started. */
+  project: ProjectSave | null;
   playTimeMs: number;
 }
 
@@ -50,7 +53,7 @@ export function floorRecords(run: Pick<LevelRun, 'history' | 'gauges'>): FloorRe
 }
 
 export function emptyProgress(): Progress {
-  return { version: PROGRESS_VERSION, levels: {}, currentRun: null, playTimeMs: 0 };
+  return { version: PROGRESS_VERSION, levels: {}, currentRun: null, project: null, playTimeMs: 0 };
 }
 
 export function levelProgress(progress: Progress, levelId: string): LevelProgress {
@@ -140,4 +143,9 @@ export function clearRun(progress: Progress): Progress {
 export function addPlayTime(progress: Progress, elapsedMs: number): Progress {
   if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return progress;
   return { ...progress, playTimeMs: progress.playTimeMs + Math.round(elapsedMs) };
+}
+
+/** P-50: called after every step of the project, like `withRun` for a level. */
+export function withProject(progress: Progress, project: ProjectSave | null): Progress {
+  return { ...progress, project };
 }
