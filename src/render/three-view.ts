@@ -1114,10 +1114,10 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
         }
         const here = slab.crates.filter((crate) => crate.col === col && crate.row === row);
         here.forEach((crate, i) => {
-          const perLayer = S.crateColumns.length * S.crateRows.length;
-          const slot = i % perLayer;
-          const cx = fx + (S.crateColumns[slot % S.crateColumns.length] ?? 0);
-          const cz = fz + (S.crateRows[Math.floor(slot / S.crateColumns.length)] ?? 0);
+          const perLayer = S.crateSpots.length;
+          const spot = S.crateSpots[i % perLayer];
+          const cx = fx + (spot?.[0] ?? 0);
+          const cz = fz + (spot?.[1] ?? 0);
           const lift = crate.selected ? 0.16 : 0;
           const cy = top + 0.06 + S.crate / 2 + Math.floor(i / perLayer) * S.crate + lift;
           const size = S.crate;

@@ -5,6 +5,7 @@ import type { LeitstandState } from '../../src/core/phases/leitstand.ts';
 import type { MassnahmenState } from '../../src/core/phases/massnahmen.ts';
 import type { UntersuchungState } from '../../src/core/phases/untersuchung.ts';
 import { TUNING } from '../../src/render/tuning.ts';
+import { decodePng } from './support/png.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import type { Table } from './support/project.ts';
 import {
@@ -490,12 +491,26 @@ const TO_BUTTONS: readonly ({ type: string } | null)[] = [
   { type: 'openCase' },
 ];
 
-for (const [index, first] of TO_BUTTONS.entries()) {
-  test(`keeps the game of phase ${index + 1} in reach of a finger: every button in the picture is free and above the card (P-76)`, async ({
+/**
+ * Projects to try per phase. In phase 2 the seed decides how many crates share a field; with
+ * 3, 4, 6 and 7 three of them do, which once put a crate over the button of the field behind.
+ */
+const REACH_SEEDS: readonly (readonly number[])[] = [
+  [4711],
+  [4711, 3, 4, 6, 7],
+  [4711],
+  [4711],
+  [4711],
+];
+
+for (const [index, first, seed] of TO_BUTTONS.flatMap((input, phase) =>
+  (REACH_SEEDS[phase] ?? [4711]).map((s) => [phase, input, s] as const),
+)) {
+  test(`keeps the game of phase ${index + 1} in reach of a finger: every button in the picture is free and above the card (P-76, seed ${seed})`, async ({
     page,
   }) => {
     test.slow();
-    let table = open(projectAfter(index));
+    let table = open(projectAfter(index, seed));
     while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
     if (first) table = send(table, first);
     await openWith(page, '/?quality=1', progressWith(table.save));
@@ -532,3 +547,35 @@ for (const [index, first] of TO_BUTTONS.entries()) {
     }
   });
 }
+
+test('shows the building site above the card while a long text is read (G-04, D-04)', async ({
+  page,
+}) => {
+  test.slow();
+  // The briefing of phase 1 is longer than the card on a phone: the card scrolls. An opaque
+  // card that scrolls once made the browser drop the picture above it and show bare sky.
+  await openWith(page, '/?quality=1', progressWith(projectAfter(0)));
+  await page.getByTestId('project-begin').click();
+  await expect(screen(page, 'briefing')).toBeVisible();
+  const panel = await page.locator('.panel').boundingBox();
+  const bar = await page.locator('.top-bar').boundingBox();
+  const size = page.viewportSize() ?? { width: 0, height: 0 };
+  const upright = size.width < size.height;
+  // The strip of picture that nothing covers: above the card on a phone, beside it otherwise.
+  const right = upright ? size.width - 20 : (panel?.x ?? size.width) - 20;
+  const top = (bar?.y ?? 0) + (bar?.height ?? 0) + 10;
+  const bottom = upright ? (panel?.y ?? size.height) - 10 : size.height - 20;
+  const y = Math.round((top + bottom) / 2);
+  await expect
+    .poll(
+      async () => {
+        const pixels = decodePng(await page.screenshot());
+        const colours = new Set<string>();
+        for (let x = 30; x < right; x += 12) colours.add(pixels.at(x, y).join(','));
+        // Bare sky is one colour along a row; a street, a lot and houses are many.
+        return colours.size;
+      },
+      { timeout: 20_000 },
+    )
+    .toBeGreaterThan(4);
+});

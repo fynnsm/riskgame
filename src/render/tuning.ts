@@ -139,11 +139,19 @@ export const TUNING = {
     maxTilt: 0.13,
     tremble: 0.007,
     crate: 0.42,
-    /** Where the crates of a field stand: three abreast in two rows at its back. */
-    crateColumns: [-0.46, 0, 0.46],
-    crateRows: [-0.48, -0.02],
-    /** The button of a field lies on the free strip at its front. */
-    fieldButton: 0.48,
+    /**
+     * Where the crates of a field stand (x, z from its middle), four to a layer, and where its
+     * button lies (at the front, between the two front crates). Chosen so that on a phone no
+     * two buttons of the slab come closer than 19 pixels, crates of neighbouring fields and a
+     * lifted crate included: a crate must never cover the button of a field (P-76).
+     */
+    crateSpots: [
+      [-0.5, -0.25],
+      [0.25, -0.25],
+      [-0.5, 0.5],
+      [0.5, 0.5],
+    ],
+    fieldButton: 0.55,
     /** What the camera shows of the scene while the slab is played on. */
     viewSpan: 8.4,
     viewSpanUpright: 7.2,

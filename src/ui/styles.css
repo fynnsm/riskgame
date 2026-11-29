@@ -152,7 +152,12 @@ body {
   height: 54dvh;
   overflow-y: auto;
   padding: 14px 16px 20px;
-  background: var(--card);
+  /*
+   * The colour as an image, not as a plain colour: a scrolling box with a plain opaque
+   * colour is taken by the browser for a solid sheet as tall as its whole text, and the
+   * canvas behind that sheet, also above the card, is no longer painted (G-04).
+   */
+  background: linear-gradient(var(--card), var(--card));
   border: var(--edge-width) solid var(--edge);
   border-radius: var(--radius-panel);
   box-shadow: var(--drop-panel);
