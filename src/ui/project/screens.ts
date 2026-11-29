@@ -32,9 +32,12 @@ import { T } from '../texts.ts';
 
 const P = T.project;
 
-function eyebrow(phase: PhaseContent, extra?: string): HTMLElement {
-  const base = P.eyebrow(phase.nummer, phase.titel);
-  return el('p', { class: 'eyebrow', text: extra ? `${base} · ${extra}` : base });
+/**
+ * The small line above a title: the phase and the step within it. Without a step there is
+ * nothing to add to the title and the phase bar (D-06), so there is no line.
+ */
+function eyebrow(phase: PhaseContent, step?: string): HTMLElement | null {
+  return step ? el('p', { class: 'eyebrow', text: P.eyebrow(phase.titel, step) }) : null;
 }
 
 function screen(name: string, children: (Node | null)[], attrs: Record<string, string> = {}) {
@@ -132,26 +135,53 @@ export function startScreen(
   resumable: boolean,
   begin: () => void,
 ): HTMLElement {
+  // D-08: a signboard as it stands in front of a building site, and a card with the way in.
+  const fact = (name: string, value: string): HTMLElement[] => [
+    el('dt', { text: name }),
+    el('dd', { text: value }),
+  ];
   return screen('project-start', [
-    el('p', { class: 'eyebrow', text: T.appTitle }),
-    heading(content.project.titel),
-    notices(messages),
-    el('p', { class: 'lead', text: content.project.beschreibung }),
-    el('p', { text: P.start.lead }),
-    el('div', { class: 'actions' }, [
-      button(resumable ? P.start.resume : P.start.begin, begin, {
-        primary: true,
-        testId: 'project-begin',
+    el('div', { class: 'signboard', attrs: { 'data-testid': 'signboard' } }, [
+      el('p', { class: 'signboard-name', text: T.appTitle }),
+      el('div', { class: 'signboard-body' }, [
+        heading(content.project.titel),
+        el('dl', { class: 'signboard-facts' }, [
+          ...fact(P.start.facts.lead, P.start.facts.you),
+          ...fact(P.start.facts.course, P.start.facts.phases(content.phases.length)),
+        ]),
+      ]),
+    ]),
+    el('div', { class: 'signboard-posts', attrs: { 'aria-hidden': 'true' } }, [
+      el('span'),
+      el('span'),
+    ]),
+    el('div', { class: 'start-card', attrs: { 'data-testid': 'start-card' } }, [
+      notices(messages),
+      el('p', { class: 'lead', text: P.start.short }),
+      el('div', { class: 'actions actions-main' }, [
+        button(resumable ? P.start.resume : P.start.begin, begin, {
+          primary: true,
+          testId: 'project-begin',
+        }),
+      ]),
+      el('details', { class: 'start-more', attrs: { 'data-testid': 'start-more' } }, [
+        el('summary', { text: P.start.more }),
+        el('p', { text: content.project.beschreibung }),
+        el('p', { text: P.start.lead }),
+        el('p', { class: 'muted small', text: T.city.deviceHint }),
+      ]),
+      el('h2', { text: P.start.phasesHeading }),
+      el(
+        'ol',
+        { class: 'phase-list', attrs: { 'data-testid': 'phase-list' } },
+        content.phases.map((phase) => el('li', { text: phase.titel })),
+      ),
+      el('p', {
+        class: 'muted small',
+        text: P.start.tower,
+        attrs: { 'data-testid': 'tower-hint' },
       }),
     ]),
-    el('h2', { text: P.start.phasesHeading }),
-    el(
-      'ol',
-      { attrs: { 'data-testid': 'phase-list' } },
-      content.phases.map((phase) => el('li', { text: phase.titel })),
-    ),
-    el('p', { class: 'muted small', text: P.start.tower, attrs: { 'data-testid': 'tower-hint' } }),
-    el('p', { class: 'muted small', text: T.city.deviceHint }),
   ]);
 }
 

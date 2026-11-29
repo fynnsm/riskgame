@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
 import { gaugeBand, litSegments } from '../../src/core/gauges.ts';
 import { openWith } from './support/progress.ts';
-import { progressWith, projectAfter, withCheckpoint } from './support/project.ts';
+import { CONTENT, progressWith, projectAfter, withCheckpoint } from './support/project.ts';
 
 /**
  * The kit «Bautafel» as the browser draws it (D-03, D-04, N-302). The colours themselves are
@@ -62,11 +62,15 @@ test('shows the keyboard focus on a button with a frame, and none without it (D-
 });
 
 test('draws the text panel opaque white over the picture (D-04)', async ({ page }) => {
-  // With the picture: the panel lies over the scene, so nothing may shine through.
+  // With the picture: text lies over the scene, so nothing may shine through.
   await page.goto('/?quality=0');
-  const panel = page.locator('.panel');
   await expect(page.getByTestId('project-begin')).toBeVisible();
-  expect((await drawn(panel)).background).toBe('rgb(255, 255, 255)');
+  // D-08: on the start page the sign and the card are the boards; the panel steps back.
+  expect((await drawn(page.getByTestId('signboard'))).background).toBe('rgb(255, 255, 255)');
+  expect((await drawn(page.getByTestId('start-card'))).background).toBe('rgb(255, 255, 255)');
+  await page.getByTestId('project-begin').click();
+  await expect(page.locator('[data-screen="briefing"]')).toBeVisible();
+  expect((await drawn(page.locator('.panel'))).background).toBe('rgb(255, 255, 255)');
 });
 
 test('draws each gauge as ten segments that follow its value and band (D-06)', async ({ page }) => {
@@ -151,4 +155,86 @@ test('shows in which phase the project stands, and nothing before it starts (D-0
   await expect(bar.locator('.phase-step-now')).toHaveCount(1);
   // The steps repeat the line for the eye only.
   await expect(bar.locator('.phase-steps')).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('opens with the signboard: name, project, one way in, the long text folded away (D-08)', async ({
+  page,
+}) => {
+  await page.goto(PROJECT);
+  const sign = page.getByTestId('signboard');
+  await expect(sign).toContainText('Risk Tower');
+  await expect(sign.getByRole('heading', { level: 1 })).toHaveText(CONTENT.project.titel);
+  await expect(sign).toContainText(`${CONTENT.phases.length} Phasen`);
+  await expect(page.getByTestId('phase-list').locator('li')).toHaveCount(CONTENT.phases.length);
+  // The description of the project waits behind «Worum es geht».
+  const more = page.getByTestId('start-more');
+  const description = more.getByText(CONTENT.project.beschreibung);
+  await expect(description).toBeHidden();
+  await more.locator('summary').click();
+  await expect(description).toBeVisible();
+});
+
+test('keeps the way in on the first screen of the start page, in the picture too (D-08)', async ({
+  page,
+}) => {
+  await page.goto('/?quality=0');
+  const begin = page.getByTestId('project-begin');
+  await expect(begin).toBeVisible();
+  const size = page.viewportSize();
+  const box = await begin.boundingBox();
+  const panel = await page.locator('.panel').boundingBox();
+  if (!size || !box || !panel) throw new Error('Nothing to measure');
+  // Without scrolling: inside the window and inside the part of the panel that shows.
+  expect(box.y).toBeGreaterThanOrEqual(panel.y);
+  expect(box.y + box.height).toBeLessThanOrEqual(Math.min(size.height, panel.y + panel.height));
+  expect(await page.locator('.panel').evaluate((node) => node.scrollTop)).toBe(0);
+});
+
+test('keeps the sheet low and the button that leads on in reach (D-07)', async ({ page }) => {
+  await page.goto('/?quality=0');
+  await page.getByTestId('project-begin').click();
+  await expect(page.locator('[data-screen="briefing"]')).toBeVisible();
+  const size = page.viewportSize();
+  if (!size) throw new Error('No viewport');
+  const panel = page.locator('.panel');
+  const next = page.getByTestId('next');
+  const measure = async () => {
+    const outer = await panel.boundingBox();
+    const button = await next.boundingBox();
+    if (!outer || !button) throw new Error('Nothing to measure');
+    return { outer, button };
+  };
+  const { outer, button } = await measure();
+  const upright = size.width < size.height;
+  if (upright) {
+    // The picture keeps at least half of the window.
+    expect(outer.height).toBeLessThanOrEqual(size.height / 2 + 1);
+    // The button to fold the sheet sits on its upper edge.
+    const toggle = await page.getByTestId('sheet-toggle').boundingBox();
+    expect(Math.abs((toggle?.y ?? 0) + (toggle?.height ?? 0) - outer.y)).toBeLessThanOrEqual(20);
+  }
+  // The text of a briefing is longer than the sheet, yet the button shows without scrolling.
+  expect(await panel.evaluate((node) => node.scrollTop)).toBe(0);
+  expect(button.y).toBeGreaterThanOrEqual(outer.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(outer.y + outer.height);
+  // And it stays there when the text is scrolled to its end.
+  await panel.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+  const after = await measure();
+  expect(after.button.y + after.button.height).toBeLessThanOrEqual(
+    after.outer.y + after.outer.height,
+  );
+});
+
+test('names the step above a title and leaves the phase to the phase bar (D-07)', async ({
+  page,
+}) => {
+  await page.goto(PROJECT);
+  await page.getByTestId('project-begin').click();
+  // The briefing carries the title of the phase itself, so there is no line above it.
+  await expect(page.locator('[data-screen="briefing"] .eyebrow')).toHaveCount(0);
+  await page.getByTestId('next').click();
+  const line = page.locator('[data-screen="theory"] .eyebrow');
+  await expect(line).toContainText(CONTENT.phases[0]?.titel ?? '');
+  await expect(line).toContainText('Theorie 1 von');
+  await expect(line).not.toContainText('von 5');
 });
