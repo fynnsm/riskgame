@@ -192,7 +192,17 @@ export async function openWith(page: Page, url: string, progress: Progress): Pro
     },
     [STORAGE_KEY, JSON.stringify(progress)],
   );
+  await visit(page, url);
+}
+
+/**
+ * Opens the page and waits until the game has started. Both games are loaded on demand
+ * (P-01), so the game starts a moment after the page has loaded; a test that writes to the
+ * storage or presses a key at once would otherwise act before the game has read its state.
+ */
+export async function visit(page: Page, url: string): Promise<void> {
   await page.goto(url);
+  await page.locator('#app[data-renderer]').waitFor({ state: 'attached' });
 }
 
 const RATINGS: readonly Rating[] = ['gut', 'vertretbar', 'riskant'];
