@@ -265,6 +265,8 @@ test('gives up only the attempt if its inputs cannot be played again (F-704)', a
 
 test('starts cleanly with a hint if the stored progress is damaged (F-704)', async ({ page }) => {
   await page.goto(PROJECT);
+  // The project loads on demand: wait for it, or it would read and replace the damaged state at once.
+  await expect(screen(page, 'project-start')).toBeVisible();
   await page.evaluate((key) => {
     window.localStorage.setItem(key, '{"version":4,"project":"<img onerror=alert(1)>"');
   }, STORAGE_KEY);
