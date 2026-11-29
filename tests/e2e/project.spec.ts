@@ -6,6 +6,7 @@ import { phaseStartGauges } from '../../src/core/project/project.ts';
 import { emptyRegister, standardRegister } from '../../src/core/project/register.ts';
 import { drawRisks } from '../../src/core/project/register.ts';
 import { exploreCarefully } from './support/erkundung.ts';
+import { playMatrix } from './support/phase-matrix.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import {
   CONTENT,
@@ -30,11 +31,11 @@ async function begin(page: Page): Promise<void> {
 }
 
 /**
- * From the briefing of a phase to its first situation: theory, then the game of the phase.
- * Phase 1 is explored carefully; it must be the first phase of a project started with SEED.
- * The other phases still have a placeholder.
+ * From the briefing of a phase to its first situation: theory, then the game or its
+ * placeholder. Phase 1 is explored carefully; it must be the first phase of a project
+ * started with SEED. `careful` false plays the matrix badly, for the tests that need a failure.
  */
-async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
+async function toFirstSituation(page: Page, phaseNr: number, careful = true): Promise<void> {
   await expect(screen(page, 'briefing')).toBeVisible();
   await next(page);
   const cards = CONTENT.phases[phaseNr - 1]?.theorie.length ?? 0;
@@ -43,9 +44,9 @@ async function toFirstSituation(page: Page, phaseNr: number): Promise<void> {
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
-  if (phaseNr === 1) {
-    await exploreCarefully(page, projectAfter(0, SEED));
-  } else {
+  if (phaseNr === 1) await exploreCarefully(page, projectAfter(0, SEED));
+  else if (phaseNr === 2) await playMatrix(page, careful ? 'truth' : 'ai');
+  else {
     await expect(page.getByTestId('placeholder')).toBeVisible();
     await next(page);
   }
@@ -87,6 +88,8 @@ async function storedProject(page: Page): Promise<Record<string, unknown> | null
 }
 
 test('leads through all five phases to the end of the project', async ({ page }) => {
+  // The games of the phases are played click by click; the whole project needs more than the default time.
+  test.slow();
   await page.goto(`${PROJECT}&seed=${SEED}`);
   await expect(page.locator('#app')).toHaveAttribute('data-mode', 'project');
   await expect(page.locator('#app')).toHaveAttribute('data-renderer', 'none');
@@ -159,7 +162,7 @@ test('starts only the phase again when the acceptance fails (P-22, P-24)', async
   await page.getByTestId('project-begin').click();
   await expect(page.locator('#app')).toHaveAttribute('data-phase', '2');
   const start = await gaugeValues(page);
-  await toFirstSituation(page, 2);
+  await toFirstSituation(page, 2, false);
   await decideAll(page, 2, 'vertretbar');
   await expect(screen(page, 'phase-result')).toHaveAttribute('data-outcome', 'rejected');
   await expect(page.getByTestId('result-lead')).toContainText('Die Phase beginnt neu');
