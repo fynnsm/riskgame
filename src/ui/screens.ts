@@ -1408,6 +1408,13 @@ export function menuScreen(
     el('div', { class: 'actions' }, [
       button(T.menuScreen.reset, handlers.askReset, { testId: 'reset' }),
     ]),
+    // P-01: this is the earlier game; the project in five phases is what the address opens.
+    el('p', {}, [
+      el('a', {
+        text: T.project.menu.projectLink,
+        attrs: { href: '?', 'data-testid': 'project-link' },
+      }),
+    ]),
     el('p', {
       class: 'muted small',
       attrs: { 'data-testid': 'version' },

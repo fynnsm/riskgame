@@ -1,7 +1,4 @@
 import { z } from 'zod';
-import { bundledLevelFiles } from './content/bundle.ts';
-import { loadLevels } from './content/load.ts';
-import { CONTENT_RULES } from './core/balance.ts';
 import type { SceneView } from './core/scene.ts';
 import { consoleSink } from './logging/console-sink.ts';
 import type { LogEntry } from './logging/logger.ts';
@@ -10,12 +7,10 @@ import { createNullView } from './render/null-view.ts';
 import {
   browserLocalStorage,
   browserSessionStorage,
-  createLocalStorageStore,
   createLogPersistence,
 } from './storage/local-storage-store.ts';
 import { createSound } from './audio/sound.ts';
 import { createSettingsStore } from './storage/settings-store.ts';
-import { createApp } from './ui/app.ts';
 import { T } from './ui/texts.ts';
 
 /** URL parameters are outside input and get the same treatment as any other (CLAUDE.md, security). */
@@ -25,7 +20,9 @@ const paramsSchema = z.object({
   debug: z.literal('1').optional(),
   /** Pins the quality step of the 3D view; meant for measurements (docs/PERFORMANCE.md). */
   quality: z.enum(['0', '1', '2']).optional(),
-  /** P-01: opens the project in five phases instead of the five levels, while it is being built. */
+  /** P-01: opens the earlier game of five levels instead of the project in five phases. */
+  klassik: z.literal('1').optional(),
+  /** P-01: the address the project had while it was built; still accepted, so old links work. */
   projekt: z.literal('1').optional(),
 });
 
@@ -66,28 +63,6 @@ async function boot(): Promise<void> {
   const params = readParams();
 
   const showDrafts = import.meta.env.DEV || import.meta.env.VITE_SHOW_DRAFTS === '1';
-  if (params.projekt === '1') {
-    // Loaded on demand, so the game of five levels does not carry the project's code and content.
-    const { bootProject } = await import('./project-main.ts');
-    bootProject({
-      root,
-      logger,
-      showDrafts,
-      showDraftLabels: import.meta.env.DEV || params.debug === '1',
-      seed: params.seed,
-    });
-    return;
-  }
-  const content = loadLevels(bundledLevelFiles(), CONTENT_RULES, showDrafts);
-  logger.info('content.loaded', {
-    levels: content.levels.length,
-    errors: content.errors.length,
-    warnings: content.warnings.length,
-    showDrafts,
-  });
-  content.errors.forEach((message) => logger.error('content.invalid', { message }));
-  content.warnings.forEach((message) => logger.warn('content.warning', { message }));
-
   const startupNotices: string[] = [];
   let rendererName = 'none';
   let createView: (host: HTMLElement) => SceneView = () => createNullView();
@@ -128,69 +103,41 @@ async function boot(): Promise<void> {
     },
   });
 
-  let fixedSeed = params.seed;
-  const app = createApp({
+  if (params.klassik !== '1') {
+    // P-01: the project in five phases is the game. Loaded on demand, so the game of five
+    // levels does not carry its code and content, and the other way round.
+    const { bootProject } = await import('./project-main.ts');
+    bootProject({
+      root,
+      logger,
+      showDrafts,
+      showDraftLabels: import.meta.env.DEV || params.debug === '1',
+      seed: params.seed,
+      rendererName,
+      createView,
+      startupNotices,
+      sound,
+      settings: settingsStore,
+      debug: params.debug === '1',
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    return;
+  }
+  const { bootClassic } = await import('./classic-main.ts');
+  bootClassic({
     root,
-    levels: content.levels,
-    contentErrors: content.errors,
-    store: createLocalStorageStore(browserLocalStorage, logger),
     logger,
-    build: { version: __APP_VERSION__, commit: __APP_COMMIT__ },
+    showDrafts,
+    showDraftLabels: import.meta.env.DEV || params.debug === '1',
+    seed: params.seed,
     rendererName,
     createView,
     startupNotices,
     sound,
     settings: settingsStore,
     debug: params.debug === '1',
-    showDraftLabels: import.meta.env.DEV || params.debug === '1',
-    env: {
-      now: () => performance.now(),
-      timestamp: () => new Date().toISOString(),
-      userAgent: navigator.userAgent,
-      viewport: () => ({ width: window.innerWidth, height: window.innerHeight }),
-      copyText: (text) => navigator.clipboard.writeText(text),
-      downloadPng: (fileName, dataUrl) => {
-        // From data URL to a file in memory: no request leaves the page, nothing is uploaded.
-        const bytes = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
-        const buffer = new Uint8Array(bytes.length);
-        for (let i = 0; i < bytes.length; i++) buffer[i] = bytes.charCodeAt(i);
-        const url = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      },
-      reload: () => window.location.reload(),
-      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      nextSeed: () => {
-        // `?seed=` pins the first run only, so a repeat still draws anew.
-        if (fixedSeed !== undefined) {
-          const seed = fixedSeed;
-          fixedSeed = undefined;
-          return seed;
-        }
-        return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
-      },
-    },
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
-
-  window.addEventListener('error', (event) => {
-    logger.error('window.error', {
-      message: event.message,
-      line: event.lineno,
-      column: event.colno,
-    });
-    app.showFatal(event.error ?? event.message);
-  });
-  window.addEventListener('unhandledrejection', (event) => {
-    logger.error('window.unhandledrejection', errorData(event.reason));
-    app.showFatal(event.reason);
-  });
-
-  app.start();
 }
 
 boot().catch((cause: unknown) => {

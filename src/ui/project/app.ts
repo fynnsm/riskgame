@@ -4,6 +4,12 @@ import type { Option } from '../../content/schema.ts';
 import type { PhaseEnv, PhaseRun } from '../../core/project/flow.ts';
 import { phaseOptions, phaseSituation } from '../../core/project/flow.ts';
 import type { FlowEvent, PhaseGame, PhaseInput } from '../../core/project/phase.ts';
+import { projectSceneModel, towerFloors } from '../../core/project/scene.ts';
+import type { RenderStats, SceneView } from '../../core/scene.ts';
+import { criticalGauges } from '../../core/gauges.ts';
+import type { Sound } from '../../audio/sound.ts';
+import { TUNING } from '../../render/tuning.ts';
+import type { SettingsStore } from '../../storage/settings-store.ts';
 import type { ProjectSave } from '../../core/project/project.ts';
 import {
   isFinished,
@@ -24,7 +30,7 @@ import { errorData } from '../../logging/logger.ts';
 import { buildErrorReport } from '../../logging/report.ts';
 import type { ProgressStore } from '../../storage/progress-store.ts';
 import type { App, AppEnvironment } from '../app.ts';
-import { button, clear, el } from '../dom.ts';
+import { button, clear, el, icon } from '../dom.ts';
 import type { PhaseView } from '../phases/view.ts';
 import { errorScreen } from '../screens.ts';
 import { T } from '../texts.ts';
@@ -35,6 +41,7 @@ import {
   finalScreen,
   lateReportScreen,
   phaseResultScreen,
+  projectDebug,
   projectHud,
   projectMenuScreen,
   registerScreen,
@@ -60,21 +67,38 @@ export interface ProjectAppOptions {
   logger: Logger;
   env: Pick<
     AppEnvironment,
-    'now' | 'timestamp' | 'userAgent' | 'viewport' | 'copyText' | 'reload' | 'nextSeed'
+    | 'now'
+    | 'timestamp'
+    | 'userAgent'
+    | 'viewport'
+    | 'copyText'
+    | 'reload'
+    | 'nextSeed'
+    | 'reducedMotion'
   >;
   build: { version: string; commit: string };
+  /** 'none' in the simple mode (G-06), '3d' where the tower is drawn (P-72). */
+  rendererName: string;
+  /** Called once with the element the 3D canvas goes into. */
+  createView(host: HTMLElement): SceneView;
+  sound: Sound;
+  settings: SettingsStore;
   startupNotices?: string[];
   showDraftLabels?: boolean;
+  /** L-09: `?debug=1` shows what the picture costs. */
+  debug?: boolean;
 }
 
 type Overlay = 'none' | 'register' | 'menu' | 'confirm-reset' | 'error';
 
 /**
- * The project in five phases, as text (P-02, G-06). It holds no rules: every step goes
- * through `play` and `proceed` in core, and the game of a phase is drawn by its own view.
+ * The project in five phases. It holds no rules: every step goes through `play` and
+ * `proceed` in core, and the game of a phase is drawn by its own view. The tower behind the
+ * text is drawn by the same view as the levels, from a model core derives (P-72); without
+ * it everything stays playable as text (G-06).
  */
 export function createProjectApp(options: ProjectAppOptions): App {
-  const { root, content, games, views, store, logger, env } = options;
+  const { root, content, games, views, store, logger, env, sound } = options;
   const playable = content !== null && options.available;
 
   let progress: Progress = emptyProgress();
@@ -85,15 +109,119 @@ export function createProjectApp(options: ProjectAppOptions): App {
   let overlay: Overlay = 'none';
   let notices: string[] = [...(options.startupNotices ?? [])];
   let lastActionAt = env.now();
+  let view: SceneView | null = null;
+  /** G-63: the text can be folded away so the tower is seen. */
+  let sheet: 'open' | 'collapsed' = 'open';
+  let sheetTimer = 0;
 
+  /** True if there is a picture to look at; false in the simple mode. */
+  const hasPicture = (): boolean => view !== null && options.rendererName !== 'none';
+
+  const canvasHost = el('div', { class: 'canvas-host', attrs: { 'aria-hidden': 'true' } });
+  const debugHost = el('div', { class: 'debug-host' });
   const hudHost = el('div', { class: 'hud-host' });
   const panel = el('main', { class: 'panel' });
-  const menuButton = button(T.menu, () => toggle('menu'), { class: 'btn-menu', testId: 'menu' });
-  const registerButton = button(T.project.register.open, () => toggle('register'), {
-    class: 'btn-menu',
+  const menuButton = button('', () => toggle('menu'), { class: 'btn-menu', testId: 'menu' });
+  // On a narrow phone only the symbol is shown; the word stays for screen readers (A5).
+  menuButton.append(
+    el('span', { class: 'menu-symbol', text: T.menuSymbol, attrs: { 'aria-hidden': 'true' } }),
+    el('span', { class: 'menu-word', text: T.menu }),
+  );
+  const registerButton = button('', () => toggle('register'), {
+    class: 'btn-menu btn-mute',
     testId: 'register-open',
   });
-  const topBar = el('div', { class: 'top-bar' }, [menuButton, registerButton, hudHost]);
+  // A list as symbol; on a narrow phone the word is hidden to the eye only, as for the menu.
+  registerButton.append(
+    icon([{ d: 'M5 6h14' }, { d: 'M5 12h14' }, { d: 'M5 18h9' }], 'btn-icon'),
+    el('span', { class: 'menu-word', text: T.project.register.open }),
+  );
+  const muteButton = button('', () => toggleMute(), { class: 'btn-menu btn-mute', testId: 'mute' });
+  const sheetButton = button('', () => setSheet(sheet === 'open' ? 'collapsed' : 'open'), {
+    class: 'btn-sheet',
+    testId: 'sheet-toggle',
+  });
+  const topBar = el('div', { class: 'top-bar' }, [menuButton, muteButton, registerButton, hudHost]);
+
+  /** F-802: always visible, and the choice is remembered. */
+  function paintMute(): void {
+    const muted = sound.isMuted();
+    clear(muteButton);
+    const shapes = [
+      { d: 'M3 9v6h4l5 4V5L7 9H3z', filled: true },
+      muted ? { d: 'M4 3l17 18' } : { d: 'M16 8.5a5 5 0 0 1 0 7' },
+    ];
+    muteButton.append(
+      icon(shapes, 'btn-icon'),
+      el('span', { class: 'menu-word', text: muted ? T.sound.off : T.sound.on }),
+    );
+    muteButton.setAttribute('aria-label', T.sound.label);
+    muteButton.setAttribute('aria-pressed', String(muted));
+    muteButton.dataset.muted = String(muted);
+  }
+
+  function toggleMute(): void {
+    const muted = !sound.isMuted();
+    sound.setMuted(muted);
+    logger.info('sound.muted', { muted });
+    if (!options.settings.save({ muted })) addNotice(T.notices.saveFailed);
+    paintMute();
+  }
+
+  function setSheet(next: 'open' | 'collapsed'): void {
+    window.clearTimeout(sheetTimer);
+    sheet = next;
+    root.dataset.sheet = sheet;
+    sheetButton.textContent = sheet === 'open' ? T.sheet.collapse : T.sheet.expand;
+    sheetButton.setAttribute('aria-expanded', String(sheet === 'open'));
+    logger.info('sheet.toggled', { open: sheet === 'open' });
+    // The camera frames the tower in what is free; wait for the layout to settle.
+    window.setTimeout(updateInsets, 0);
+    window.setTimeout(updateInsets, 260);
+  }
+
+  /** G-63: on a phone the text folds away by itself for a moment when the tower changes. */
+  function glimpseTower(seconds: number): void {
+    const tall = !window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)').matches;
+    if (!tall || !hasPicture() || env.reducedMotion || sheet === 'collapsed') return;
+    setSheet('collapsed');
+    sheetTimer = window.setTimeout(() => setSheet('open'), seconds * 1000);
+  }
+
+  /**
+   * The canvas fills the window and the HTML floats above it. The view is told which part
+   * is covered, so it frames the tower in what remains visible.
+   */
+  function updateInsets(): void {
+    if (!view) return;
+    const host = canvasHost.getBoundingClientRect();
+    const card = panel.getBoundingClientRect();
+    const bar = topBar.getBoundingClientRect();
+    const top = Math.max(0, bar.bottom - host.top);
+    // A panel that leaves most of the width free sits at the side; otherwise it is the bottom sheet.
+    const atSide = card.left - host.left > host.width * 0.35;
+    view.setInsets(
+      atSide
+        ? { top, right: Math.max(0, host.right - card.left), bottom: 0, left: 0 }
+        : { top, right: 0, bottom: Math.max(0, host.bottom - card.top), left: 0 },
+    );
+  }
+
+  const noStats: RenderStats = {
+    fps: null,
+    fpsAverage: null,
+    fpsMinimum: null,
+    drawCalls: null,
+    triangles: null,
+    quality: null,
+  };
+
+  function renderDebug(): void {
+    if (!options.debug) return;
+    const floors = progress.project ? towerFloors(progress.project, entered ? run : null) : [];
+    clear(debugHost);
+    debugHost.append(projectDebug(view?.stats() ?? noStats, floors.length));
+  }
 
   function addNotice(message: string): void {
     if (!notices.includes(message)) notices.push(message);
@@ -126,8 +254,15 @@ export function createProjectApp(options: ProjectAppOptions): App {
       time: env.timestamp(),
       userAgent: env.userAgent,
       viewport: env.viewport(),
-      renderer: 'none',
-      render: { fpsAverage: null, fpsMinimum: null, quality: null },
+      renderer: view ? options.rendererName : 'none',
+      render: (() => {
+        const stats = view?.stats() ?? noStats;
+        return {
+          fpsAverage: stats.fpsAverage,
+          fpsMinimum: stats.fpsMinimum,
+          quality: stats.quality,
+        };
+      })(),
       playTimeMs: progress.playTimeMs,
       levels: Object.entries(progress.levels).map(([id, lp]) => ({
         id,
@@ -228,12 +363,39 @@ export function createProjectApp(options: ProjectAppOptions): App {
     const project = progress.project;
     if (!project || !run || !phase || overlay !== 'none') return;
     trackTime();
+    const before = run;
     const played = play(project, run, input, phase);
     run = played.run;
     setProject(played.save);
     logEvents(played.events);
     save();
+    accompany(before, run);
     render();
+  }
+
+  /**
+   * Sound and a look at the tower for what an input changed. Every sound goes with
+   * something that is also shown (F-803).
+   */
+  function accompany(before: PhaseRun, after: PhaseRun): void {
+    if (after.history.length > before.history.length) sound.play('choice');
+    const floorSet =
+      after.history.length > before.history.length ||
+      (after.gameFloor !== null && before.gameFloor === null);
+    if (floorSet) {
+      sound.play('floor');
+      if (criticalGauges(after.gauges).length > 0) sound.play('warning');
+    }
+    const ended = after.stage === 'result' && before.stage !== 'result';
+    if (ended) {
+      if (after.outcome === 'collapsed') sound.play('collapse');
+      if (after.outcome === 'rejected') sound.play('stamp');
+      if (after.outcome === 'completed') sound.play('success');
+      // The last phase puts the roof on: the view celebrates as after a passed level.
+      view?.setPresenting(after.outcome === 'completed' && after.phaseNr >= PHASE_COUNT);
+    }
+    if (ended) glimpseTower(TUNING.project.resultGlimpseSeconds);
+    else if (floorSet) glimpseTower(TUNING.sequence.floorSetSeconds);
   }
 
   function leaveResult(): void {
@@ -244,6 +406,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
     setProject(next.save);
     logEvents(next.events);
     save();
+    view?.setPresenting(false);
+    if (isFinished(next.save)) sound.play('plane');
     openPhase();
     render();
   }
@@ -367,6 +531,11 @@ export function createProjectApp(options: ProjectAppOptions): App {
       registerButton.setAttribute('aria-pressed', String(overlay === 'register'));
       menuButton.hidden = overlay === 'error';
       root.dataset.mode = 'project';
+      if (view && content) {
+        view.render(projectSceneModel(content, project, run, { entered: inPlay }));
+      }
+      updateInsets();
+      renderDebug();
       root.dataset.stage = overlay === 'none' && inPlay ? (run?.stage ?? 'final') : 'none';
       root.dataset.phase = project && inPlay ? String(project.phaseNr) : 'none';
       screen.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true });
@@ -385,6 +554,9 @@ export function createProjectApp(options: ProjectAppOptions): App {
       panel.append(errorScreen(report(), { copy: copyReport, reload: () => env.reload() }));
       menuButton.hidden = true;
       registerButton.hidden = true;
+      // The report must be readable whatever the sheet was doing.
+      window.clearTimeout(sheetTimer);
+      root.dataset.sheet = 'open';
     } catch (inner) {
       // Last resort: even the error page failed. Leave a plain sentence rather than a white page.
       logger.error('app.fatal.render', errorData(inner));
@@ -445,12 +617,45 @@ export function createProjectApp(options: ProjectAppOptions): App {
   return {
     start(): void {
       clear(root);
-      root.append(topBar, panel);
-      // The project is text for now; the picture follows once the phases exist (P-02).
-      root.dataset.renderer = 'none';
+      root.append(canvasHost, topBar, panel, sheetButton, debugHost);
+      root.dataset.sheet = sheet;
+      sheetButton.textContent = T.sheet.collapse;
+      sheetButton.setAttribute('aria-expanded', 'true');
+      paintMute();
+      // F-804: the first tap or key press is what allows the browser to make a sound at all.
+      const unlock = (): void => {
+        sound.unlock();
+        sound.setAmbience(true);
+        document.removeEventListener('pointerdown', unlock);
+        document.removeEventListener('keydown', unlock);
+      };
+      document.addEventListener('pointerdown', unlock);
+      document.addEventListener('keydown', unlock);
       restore();
+      // Without content there is nothing to draw: the page then explains itself as text.
+      if (content && options.rendererName !== 'none') {
+        try {
+          view = options.createView(canvasHost);
+        } catch (cause) {
+          // The project must stay playable without graphics (G-06, N-207).
+          logger.error('render.init.failed', errorData(cause));
+          addNotice(T.notices.noWebgl);
+          view = null;
+        }
+      }
+      root.dataset.renderer = view ? options.rendererName : 'none';
+      window.addEventListener('resize', updateInsets);
+      if (options.debug) {
+        logger.info('debug.enabled');
+        // The frame rate changes without any action of the player, so the overlay refreshes itself.
+        window.setInterval(renderDebug, 500);
+      }
       document.addEventListener('keydown', onKeyDown);
-      logger.info('project.ready', { playable, errors: options.contentErrors.length });
+      logger.info('project.ready', {
+        playable,
+        errors: options.contentErrors.length,
+        renderer: view ? options.rendererName : 'none',
+      });
       render();
     },
     showFatal,

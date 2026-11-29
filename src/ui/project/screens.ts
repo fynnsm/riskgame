@@ -9,6 +9,7 @@ import { phaseScore, phaseStars } from '../../core/project/flow.ts';
 import type { ProjectSave } from '../../core/project/project.ts';
 import { projectStars } from '../../core/project/project.ts';
 import type { Lifecycle, Register, RegisterEntry } from '../../core/project/register.ts';
+import type { RenderStats } from '../../core/scene.ts';
 import { rankedEntries } from '../../core/project/register.ts';
 import { collapsedGauges } from '../../core/scoring.ts';
 import { formatDuration } from '../../logging/report.ts';
@@ -44,6 +45,41 @@ export function projectHud(gauges: Gauges, delta: Gauges | null): HTMLElement {
   return el('div', { class: 'hud', attrs: { 'data-testid': 'hud' } }, [gaugeMeters(gauges, delta)]);
 }
 
+/** L-09: what the picture of the project costs, for `?debug=1` and for the tests of the 3D view. */
+export function projectDebug(stats: RenderStats, floors: number): HTMLElement {
+  const shown = (value: number | null) => (value === null ? '' : String(Math.round(value)));
+  return el(
+    'aside',
+    {
+      class: 'debug',
+      attrs: {
+        'data-testid': 'debug',
+        'aria-label': T.debug.heading,
+        'data-draw-calls': shown(stats.drawCalls),
+        'data-triangles': shown(stats.triangles),
+        'data-quality': shown(stats.quality),
+        'data-floors': String(floors),
+      },
+    },
+    [
+      el('strong', { text: T.debug.heading }),
+      el('p', {
+        text: `${shown(stats.fps)} fps · ${shown(stats.drawCalls)} calls · ${shown(stats.triangles)} tris · ${floors} floors`,
+      }),
+    ],
+  );
+}
+
+/** P-01: the way to the earlier game of five levels. A plain link: it is another page of the same site. */
+function classicLink(): HTMLElement {
+  return el('p', {}, [
+    el('a', {
+      text: P.menu.classicLink,
+      attrs: { href: '?klassik=1', 'data-testid': 'classic-link' },
+    }),
+  ]);
+}
+
 export function unavailableScreen(errors: readonly string[]): HTMLElement {
   return screen('project-unavailable', [
     heading(P.unavailable.heading),
@@ -55,6 +91,7 @@ export function unavailableScreen(errors: readonly string[]): HTMLElement {
           errors.map((message) => el('li', { text: message })),
         )
       : null,
+    classicLink(),
   ]);
 }
 
@@ -82,7 +119,7 @@ export function startScreen(
       { attrs: { 'data-testid': 'phase-list' } },
       content.phases.map((phase) => el('li', { text: phase.titel })),
     ),
-    el('p', { class: 'muted small', text: P.start.preview }),
+    el('p', { class: 'muted small', text: P.start.tower, attrs: { 'data-testid': 'tower-hint' } }),
     el('p', { class: 'muted small', text: T.city.deviceHint }),
   ]);
 }
@@ -523,6 +560,9 @@ export function projectMenuScreen(
           button(P.menu.reset, handlers.askReset, { testId: 'project-reset' }),
         ])
       : null,
+    el('h2', { text: P.menu.classicHeading }),
+    el('p', { class: 'muted', text: P.menu.classicLead }),
+    classicLink(),
     el('p', {
       class: 'muted small',
       attrs: { 'data-testid': 'version' },

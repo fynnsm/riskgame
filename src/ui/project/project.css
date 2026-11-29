@@ -50,3 +50,11 @@
     color: var(--ink-soft);
   }
 }
+
+/*
+ * L-09: the debug overlay of the project only shows numbers. It lies over the foot of the
+ * text sheet on a phone, so it lets every touch through to what is underneath.
+ */
+#app[data-mode='project'] .debug-host {
+  pointer-events: none;
+}
