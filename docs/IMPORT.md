@@ -554,7 +554,7 @@ Für die Situationen gelten alle Regeln aus «Regeln, die geprüft werden» oben
 
 | Phase | Spielart | Block `spiel` |
 |---|---|---|
-| 1 | Erkundung | noch nicht festgelegt, vorerst `{}` |
+| 1 | Erkundung | `hinweise`: ein Hinweis pro Risiko des Projekts, siehe «Block `spiel` der Phase 1» |
 | 2 | Sortierpuzzle | noch nicht festgelegt, vorerst `{}` |
 | 3 | Planen und Zeitraffer | noch nicht festgelegt, vorerst `{}` |
 | 4 | Leitstand | noch nicht festgelegt, vorerst `{}` |
@@ -580,6 +580,67 @@ Beispiel, gekürzt (die Situation hat das Format aus dem Beispiel oben):
   "situationenProDurchgang": 2,
   "situationen": [],
   "spiel": {}
+}
+```
+
+### Block `spiel` der Phase 1: Erkundung
+
+In Phase 1 besucht man die Orte des Projekts und findet dort Hinweise (Requirements, P-100 bis P-113). Der Block hat ein Feld, `hinweise`. **Zu jedem Risiko der Projekt-Datei gehört genau ein Hinweis**, zu echten Risiken wie zu Scheinrisiken. Der Ort des Hinweises ist der Ort seines Risikos.
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `id` | ja | `H-<zweistellige Nummer>`, eindeutig |
+| `risiko` | ja | `id` eines Risikos der Projekt-Datei (`R-…` oder `SR-…`) |
+| `art` | ja | Woher der Hinweis stammt: `"gespraech"`, `"dokument"`, `"beobachtung"` oder `"ai"` (eine Auswertung der AI) |
+| `titel` | ja | Was man am Ort sieht, bevor man den Hinweis untersucht, max. 60 Zeichen. Verrät nicht, ob es ein Risiko ist |
+| `text` | ja | Was man beim Untersuchen erfährt, max. 320 Zeichen. Beschreibt, was man hört, liest oder sieht, und überlässt das Urteil der Spielerin oder dem Spieler |
+| `varianten` | ja | Genau 2 mangelhafte Formulierungen, je mit `text` (max. 300 Zeichen) und `mangel` (max. 160 Zeichen): warum das keine saubere Formulierung ist, zum Beispiel nur die Ursache, nur die Folge, eine Massnahme oder ein Schlagwort |
+| `formulierung` | nur bei Scheinrisiken | Eine Formulierung, die sauber aussieht (Ursache, Ereignis, Folge), max. 300 Zeichen. Sie ist die dritte Wahl, damit die Auswahl nicht verrät, dass es kein Risiko ist. Bei echten Risiken **nicht** setzen: Dort entsteht die saubere Formulierung aus `ursache`, `ereignis` und `folge` des Risikos |
+| `autor`, `status` | ja | Wie bei den Situationen. `status` zuerst immer `"entwurf"` |
+
+Geprüft wird:
+
+- Jede `id` passt zum Muster und kommt nur einmal vor.
+- `risiko` nennt ein Risiko des Projekts; jedes Risiko hat genau einen Hinweis.
+- `varianten` hat genau 2 Einträge; die drei Formulierungen eines Hinweises sind verschieden.
+- `formulierung` steht bei Scheinrisiken und nur dort.
+- Ist ein Risiko freigegeben, muss auch sein Hinweis freigegeben sein. Der veröffentlichte Build zeigt nur freigegebene Hinweise (F-906).
+
+Die Vorschläge des AI-Brainstormings brauchen keine eigenen Inhalte: Sie zeigen `titel` und die `begruendung` der `aiSchaetzung` des Risikos.
+
+Beispiel mit einem echten Risiko und einem Scheinrisiko:
+
+```json
+"spiel": {
+  "hinweise": [
+    {
+      "id": "H-02",
+      "risiko": "R-02",
+      "art": "dokument",
+      "titel": "Auszug aus dem Altsystem",
+      "text": "Der IT-Betrieb zeigt dir tausend Kundendatensätze aus dem Altsystem. Adressen stehen teils im Namensfeld, manche Kundinnen sind doppelt erfasst.",
+      "varianten": [
+        { "text": "Die Daten im Altsystem sind uneinheitlich erfasst.", "mangel": "Nur die Ursache: ein Zustand von heute. Ereignis und Folge fehlen." },
+        { "text": "Die Migration ist ein Risiko.", "mangel": "Ein Stichwort ohne Ursache, Ereignis und Folge." }
+      ],
+      "autor": "CC",
+      "status": "entwurf"
+    },
+    {
+      "id": "H-15",
+      "risiko": "SR-01",
+      "art": "gespraech",
+      "titel": "Klagen im Kundendienst",
+      "text": "«Das heutige Portal ist eine Zumutung», sagt ein Mitarbeiter. «Jede Seite lädt eine halbe Minute.»",
+      "formulierung": "Weil das heutige Portal langsam lädt, kann die Kundschaft unzufrieden werden, und die Anrufe im Kundendienst nehmen zu.",
+      "varianten": [
+        { "text": "Das alte Portal ist langsam.", "mangel": "Eine Tatsache von heute, ohne Ereignis und Folge." },
+        { "text": "Das alte Portal sollte schneller gemacht werden.", "mangel": "Das ist eine Massnahme, kein Risiko." }
+      ],
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ]
 }
 ```
 
