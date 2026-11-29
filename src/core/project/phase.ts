@@ -2,6 +2,8 @@ import type { PhaseContent, PhaseId, Project } from '../../content/project-schem
 import type { GaugeKey } from '../../content/schema.ts';
 import type { Gauges } from '../gauges.ts';
 import type { Rng } from '../rng.ts';
+import type { ThreatMark } from '../events.ts';
+import type { AnnexModel, PlotSpot, SiteSign, SlabModel, TourMarker } from '../scene.ts';
 import type { Register, RiskDraw } from './register.ts';
 
 /**
@@ -80,6 +82,29 @@ export interface PhaseGame<S = unknown, G = unknown> {
     style: PlayStyle,
     rng: Rng,
   ): PhaseInput;
+  /** P-75: the game on the building site; absent for a game that has no picture of its own. */
+  site?(state: S, ctx: PhaseContext<G>, register: Register): PhaseSite;
+}
+
+/**
+ * P-75: what the game of a phase puts on the building site, in the terms the picture already
+ * knows. The game is then played in the picture; the same state stays playable as text.
+ */
+export interface PhaseSite {
+  /** Places round the building, each with a pin the player can pick. */
+  tour?: TourMarker[];
+  /** See `LotModel.droneRound`. */
+  droneRound?: number;
+  /** P-78: a slab with crates on top of the building. */
+  slab?: SlabModel;
+  /** P-79: building plots on the building. */
+  plots?: PlotSpot[];
+  /** P-79: an event that hangs over the site, as in M-28. */
+  threat?: ThreatMark;
+  /** P-80: signs on the building. */
+  signs?: SiteSign[];
+  /** P-81: an annex in front of the building. */
+  annex?: AnnexModel;
 }
 
 /**

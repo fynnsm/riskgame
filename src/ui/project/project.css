@@ -58,3 +58,68 @@
 #app[data-mode='project'] .debug-host {
   pointer-events: none;
 }
+
+/* P-76: while a game is played in the picture, the sheet on a phone is only as tall as its
+   card needs and never covers more than half of the site. */
+@media not ((min-width: 900px) and (min-aspect-ratio: 5/4)) {
+  #app[data-site='true'][data-sheet='open']:not([data-renderer='none']) .panel {
+    height: auto;
+    max-height: 48dvh;
+  }
+}
+
+/* P-78: on the slab a crate is small and lies on a field; its button stays above the field's. */
+.tour-marker[data-kind='crate'] {
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+}
+
+.tour-marker[data-kind='field'] {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 70%);
+}
+
+/* P-79: a plot is a part on a face of the building; its button frames it. */
+.tour-marker[data-kind='plot'] {
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 80%);
+  border-radius: 8px;
+}
+
+/* P-80: a sign carries the number of its report in the card. */
+.tour-marker[data-kind='sign'] {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  padding: 1px 0 0 6px;
+  border: 2px solid rgb(255 255 255 / 80%);
+  border-radius: 8px;
+  /* The number sits on a dark corner, so the sign itself stays in view. */
+  background: linear-gradient(var(--dark), var(--dark)) top left / 20px 20px no-repeat;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+/* P-81: the part of the annex that is being inspected. */
+.tour-marker[data-kind='part'] {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 80%);
+  border-radius: 8px;
+}

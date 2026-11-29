@@ -61,3 +61,76 @@
 .phase-massnahmen-fresh {
   box-shadow: 0 0 0 2px var(--dark);
 }
+
+/* P-215: the card beside the picture. */
+.phase-massnahmen-fold summary {
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.phase-massnahmen-reserve {
+  margin: 8px 0;
+}
+
+.phase-massnahmen-reserve p {
+  margin: 0 0 4px;
+}
+
+.phase-massnahmen-reserve-row {
+  display: grid;
+  grid-template-columns: 4.5em 1fr 2.5em;
+  gap: 8px;
+  align-items: center;
+}
+
+.phase-massnahmen-reserve-track {
+  height: 10px;
+  border: 1px solid var(--dark);
+  border-radius: 5px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.phase-massnahmen-reserve-fill {
+  display: block;
+  height: 100%;
+  background: var(--dark);
+  transition: width 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phase-massnahmen-reserve-fill {
+    transition: none;
+  }
+}
+
+/* The building part of a strategy, in the colours it has in the picture. The name says the same. */
+.phase-massnahmen-part {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--dark);
+  border-radius: 3px;
+  background: #ffffff;
+}
+
+.phase-massnahmen-part[data-part='vermeiden'] {
+  background: #3f9d5a;
+}
+
+.phase-massnahmen-part[data-part='vermindern'] {
+  border-style: none solid;
+  border-width: 4px;
+  border-color: #7d8a96;
+  background: #f2892b;
+}
+
+.phase-massnahmen-part[data-part='uebertragen'] {
+  border-radius: 3px 3px 11px 11px;
+  background: #3f8fd9;
+}
+
+.phase-massnahmen-part[data-part='akzeptieren'] {
+  border-style: dashed;
+}

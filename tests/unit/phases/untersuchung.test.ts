@@ -618,3 +618,66 @@ describe('points and ways of playing (P-302, P-307, P-65)', () => {
     }
   });
 });
+
+describe('the investigation as an inspection of the annex (P-81, P-311)', () => {
+  const ctx = makeCtx();
+  const partsOf = (table: Table) => {
+    const annex = game.site?.(table.state, ctx, table.register)?.annex;
+    if (!annex) throw new Error('phase 5 has no annex');
+    return annex.parts;
+  };
+
+  it('has one untouched part per piece, and none to pick before the case is opened', () => {
+    const table = begin(ctx);
+    const parts = partsOf(table);
+    expect(parts.map((p) => p.id)).toEqual(table.state.evidenceIds.map((id) => `part:${id}`));
+    expect(parts.every((p) => p.state === 'open' && !p.selected && !p.pickable)).toBe(true);
+    // What a part looks like follows its position, not its piece.
+    expect(parts[0]?.look).toBe(parts[5]?.look);
+  });
+
+  it('offers only the part on the table, and marks it once it is knocked on', () => {
+    let table = send(begin(ctx), { type: 'openCase' }, ctx);
+    let parts = partsOf(table);
+    expect(parts.map((p) => p.selected)).toEqual(parts.map((_, i) => i === 0));
+    expect(parts.map((p) => p.pickable)).toEqual(parts.map((_, i) => i === 0));
+    const evidenceId = table.state.evidenceIds[0] ?? '';
+    table = send(table, { type: 'check', evidenceId }, ctx);
+    parts = partsOf(table);
+    expect(parts[0]).toMatchObject({ state: 'knocked', selected: true, pickable: false });
+  });
+
+  it('offers no knock once the checks are used up', () => {
+    const table = send(begin(ctx), { type: 'openCase' }, ctx);
+    const spent = {
+      ...table,
+      state: { ...table.state, checked: ['a', 'b', 'c'].slice(0, B.checks) },
+    };
+    expect(partsOf(spent).some((p) => p.pickable)).toBe(false);
+  });
+
+  it('shows on each part what the finding brought', () => {
+    const states = new Set<string>();
+    for (const verdict of ['in_ordnung', 'halluzination'] as const) {
+      let table = send(begin(ctx), { type: 'openCase' }, ctx);
+      while (table.state.stage === 'evidence') {
+        const real = truth(table, ctx);
+        const index = table.state.index;
+        table = classify(table, verdict, ctx);
+        const part = partsOf(table)[index];
+        const expected =
+          verdict === 'in_ordnung'
+            ? real === 'in_ordnung'
+              ? 'solid'
+              : 'missed'
+            : real === 'in_ordnung'
+              ? 'damaged'
+              : 'crumbled';
+        expect(part).toMatchObject({ state: expected, selected: false, pickable: false });
+        states.add(expected);
+        table = send(table, { type: 'advance' }, ctx);
+      }
+    }
+    expect([...states].sort()).toEqual(['crumbled', 'damaged', 'missed', 'solid']);
+  });
+});

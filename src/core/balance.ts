@@ -174,6 +174,11 @@ export const BALANCE = {
         checkCostTime: 3,
         /** P-157: a card on its true field, on a field next to it, and a right pick. */
         points: { exact: 2, near: 1, top: 1 },
+        /**
+         * P-164: from how many steps of error over all crates the slab tilts a little, clearly
+         * and badly. Coarse on purpose: the slab says that something is wrong, not what.
+         */
+        strain: [1, 4, 8],
       },
       /** Phase 3 (P-200 ff.): a plan of measures, then the project in fast motion. */
       massnahmen: {
@@ -227,6 +232,11 @@ export const BALANCE = {
         mitigatedDamageShare: 0.6,
         /** P-259: points per deviation, by how it ended. */
         points: { rechtzeitig: 2, verfrueht: 1, spaet: 1, eingetreten: 0, offen: 0 },
+        /**
+         * P-266: places on the building a sign can show at. Enough that a false alarm never
+         * returns to the place of the week before: deviations plus two weeks of reports.
+         */
+        signSlots: 12,
       },
       /** Phase 5: the expert opinion on the failed neighbouring project (P-300 ff.). */
       untersuchung: {

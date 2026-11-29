@@ -168,6 +168,12 @@ test('lets ignored deviations happen and shows it in the summary (P-257, P-261)'
     if (state.occurred.length > 0) {
       await expect(page.getByTestId('occurred').locator('li')).toHaveCount(state.occurred.length);
     }
+    // P-265: what shows at the same place for more than a week says so, also as text.
+    for (const [i, report] of state.reports.entries()) {
+      const again = page.getByTestId(`again-${i + 1}`);
+      if (report.stage > 1) await expect(again).toHaveAttribute('data-weeks', String(report.stage));
+      else await expect(again).toHaveCount(0);
+    }
   }
   expect(await gaugeValues(page)).toEqual(table.run.gauges);
   if (table.run.stage === 'result') {

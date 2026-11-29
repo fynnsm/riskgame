@@ -23,6 +23,7 @@ import {
   LEITSTAND_ACTIONS,
   leitstandGame,
   leitstandPoints,
+  weeksShowing,
 } from '../../../src/core/phases/leitstand.ts';
 import type { PhaseContext, PhaseGame, PhaseInput } from '../../../src/core/project/phase.ts';
 import { PLAY_STYLES } from '../../../src/core/project/phase.ts';
@@ -770,5 +771,97 @@ describe('control room: content (P-262)', () => {
     files['phase-4.json'].spiel.fehlalarme.forEach((a: Loose) => (a.status = 'entwurf'));
     expect(loadProject(files, RULES, false)).toMatchObject({ available: false, errors: [] });
     expect(loadProject(files, RULES, true)).toMatchObject({ available: true });
+  });
+});
+
+describe('control room on the building (P-80, P-265, P-266)', () => {
+  const signsOf = (t: Table) => {
+    const signs = game.site?.(t.state, t.ctx, t.register)?.signs;
+    if (!signs) throw new Error('phase 4 has no signs');
+    return signs;
+  };
+  const signOf = (t: Table, report: LeitstandReport) => {
+    const sign = signsOf(t).find((s) => s.id === `sign:${report.id}`);
+    if (!sign) throw new Error(`no sign for ${report.id}`);
+    return sign;
+  };
+
+  it('shows every report of the week as an open sign with the look of its source', () => {
+    const t = begin();
+    const signs = signsOf(t);
+    expect(signs).toHaveLength(t.state.reports.length);
+    const looks = { team: 'riss', kennzahl: 'lampe', ai: 'sirene' };
+    for (const report of t.state.reports) {
+      expect(signOf(t, report)).toMatchObject({
+        look: looks[report.quelle],
+        state: 'open',
+        size: 1,
+        selected: false,
+        pickable: true,
+      });
+    }
+  });
+
+  it('never puts two signs on one slot, in any week of several runs', () => {
+    for (const seed of [1, 2, 3, 7, 11]) {
+      let t = begin(seed);
+      while (t.state.step === 'woche') {
+        const slots = signsOf(t).map((s) => s.slot);
+        expect(new Set(slots).size).toBe(slots.length);
+        expect(slots.every((slot) => slot >= 0 && slot < B.signSlots)).toBe(true);
+        t = endWeek(t);
+      }
+    }
+  });
+
+  it('keeps a deviation at its place and lets it grow, while a false alarm moves on', () => {
+    const first = toStage(begin(), 1);
+    const slot = signOf(first.t, first.report).slot;
+    const alarms = first.t.state.reports.filter((r) => r.kind === 'fehlalarm');
+    const alarmSlots = alarms.map((r) => signOf(first.t, r).slot);
+    const next = endWeek(first.t);
+    const again = next.state.reports.find((r) => r.sourceId === first.report.sourceId);
+    if (!again) throw new Error('the deviation did not report again');
+    expect(weeksShowing(again)).toBe(2);
+    expect(signOf(next, again)).toMatchObject({ slot, size: 2, state: 'open' });
+    for (const report of next.state.reports.filter((r) => r.kind === 'fehlalarm')) {
+      expect(weeksShowing(report)).toBe(1);
+      expect(alarmSlots).not.toContain(signOf(next, report).slot);
+    }
+  });
+
+  it('shows what a check found and what was decided', () => {
+    const { t, report } = toStage(begin(), 1);
+    const checked = check(t, report);
+    expect(signOf(checked, report)).toMatchObject({ state: 'found', selected: true });
+    expect(signOf(decide(checked, report, 'beobachten'), report)).toMatchObject({
+      state: 'watched',
+      selected: false,
+    });
+    expect(signOf(decide(checked, report, 'eskalieren'), report).state).toBe('fixed');
+    expect(signOf(decide(checked, report, 'nichts'), report).state).toBe('found');
+    const alarm = t.state.reports.find((r) => r.kind === 'fehlalarm');
+    if (alarm) expect(signOf(check(t, alarm), alarm).state).toBe('cleared');
+  });
+
+  it('leaves a hole where a risk happened, and closes with every deviation patched or broken', () => {
+    let t = begin();
+    while (t.state.step === 'woche' && t.state.occurred.length === 0) t = endWeek(t);
+    const [gone] = t.state.occurred;
+    expect(gone).toBeDefined();
+    if (t.state.step === 'woche') {
+      expect(signsOf(t).find((s) => s.id === `case:${gone}`)).toMatchObject({
+        state: 'broken',
+        pickable: false,
+      });
+    }
+    const done = playOut(begin(), 'sorgfaeltig');
+    const end = signsOf({ ...done, state: { ...done.state, step: 'bilanz' } });
+    expect(end).toHaveLength(done.state.cases.length);
+    for (const item of done.state.cases) {
+      expect(end.find((s) => s.id === `case:${item.id}`)?.state).toBe(
+        item.outcome === 'eingetreten' ? 'broken' : 'fixed',
+      );
+    }
   });
 });

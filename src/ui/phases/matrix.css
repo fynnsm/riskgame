@@ -146,3 +146,33 @@ tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
 .phase-matrix-verdict-daneben {
   color: var(--risky);
 }
+
+/* P-164: what the slab says about the whole matrix. */
+.phase-matrix-strain {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 6px solid #3d9a47;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.phase-matrix-strain-1 {
+  border-left-color: #d9a400;
+}
+
+.phase-matrix-strain-2 {
+  border-left-color: #e0731d;
+}
+
+.phase-matrix-strain-3 {
+  border-left-color: #c8372f;
+}
+
+.phase-matrix-fold {
+  margin: 8px 0;
+}
+
+.phase-matrix-fold summary {
+  cursor: pointer;
+  font-weight: 600;
+}

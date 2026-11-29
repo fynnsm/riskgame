@@ -19,12 +19,16 @@ import {
 } from 'three';
 import type { BuildingKind, GaugeKey } from '../content/schema.ts';
 import type {
+  AnnexModel,
   LotModel,
   MarkerSpot,
   RenderStats,
   SceneInsets,
   SceneModel,
   SceneView,
+  PlotSpot,
+  SiteSign,
+  SlabModel,
   TourMarker,
 } from '../core/scene.ts';
 import type { MeasureMark } from '../core/events.ts';
@@ -162,6 +166,8 @@ type ChunkKind =
   | 'pin'
   /** M-15: the AI drone that flies its round over the site. */
   | 'drone'
+  /** P-78: the slab with its crates; it tilts as one and trembles under strain. */
+  | 'slab'
   /** M-28: the thing that announces an event; it leaves when the event has passed. */
   | 'threat'
   /** M-28: the sign over it; it pulses when the event strikes. */
@@ -214,6 +220,8 @@ interface LotVisual {
   dirty: boolean;
   /** Time the drone started its round; -Infinity if the round is over. Null without a tour. */
   tourStart: number | null;
+  /** P-75: rounds the drone had flown when the lot was last built. */
+  droneRound: number;
   /** The pins of the tour in the lot's own coordinates; for the buttons of the interface. */
   pins: { siteId: string; position: Vector3; selected: boolean }[];
   /** Where the drone hovers; it glides after the place that is open. */
@@ -553,22 +561,238 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
    * hoarding, mitigating a scaffold with a net, transferring a blue shield. Each has its own
    * shape, so colour is not the only way to tell them apart.
    */
-  function addMeasure(parts: TowerPart[], chunk: number, measure: MeasureMark, n: number): void {
-    const add = (color: number, w: number, h: number, d: number, x: number, y: number, z: number) =>
-      parts.push({ ...box(color, w, h, d, x, y, z), chunk });
-    // Alternate between the two faces towards the camera, so two measures on one floor both show.
-    const onX = n % 2 === 1;
+  /** Puts boxes on one of the two faces of a module that look at the camera. */
+  function onFace(parts: TowerPart[], chunk: number, onX: boolean) {
     const face = MODULE / 2 + 0.07;
-    const at = (
-      along: number,
-      y: number,
-      out: number,
-      w: number,
-      h: number,
-      d: number,
-      c: number,
-    ) => (onX ? add(c, d, h, w, face + out, y, along) : add(c, w, h, d, along, y, face + out));
-    switch (measure.strategy) {
+    return (along: number, y: number, out: number, w: number, h: number, d: number, c: number) =>
+      parts.push({
+        ...(onX ? box(c, d, h, w, face + out, y, along) : box(c, w, h, d, along, y, face + out)),
+        chunk,
+      });
+  }
+
+  function addMeasure(parts: TowerPart[], chunk: number, measure: MeasureMark, n: number): void {
+    // Alternate between the two faces towards the camera, so two measures on one floor both show.
+    addMeasurePart(parts, chunk, measure.strategy, n % 2 === 1);
+  }
+
+  /**
+   * P-79: a building plot on a face of the building. Undecided it is an empty frame, left
+   * empty on purpose it carries a small flag, otherwise the part of its measure. What an
+   * event did there shows as a plate with its own sign: tick, bar or dot.
+   */
+  function addPlot(parts: TowerPart[], chunk: number, plot: PlotSpot, onX: boolean): void {
+    const at = onFace(parts, chunk, onX);
+    const frame = (color: number, size: number, thick: number, out: number) => {
+      at(0, size / 2, out, size + thick, thick, 0.06, color);
+      at(0, -size / 2, out, size + thick, thick, 0.06, color);
+      at(-size / 2, 0, out, thick, size, 0.06, color);
+      at(size / 2, 0, out, thick, size, 0.06, color);
+    };
+    if (plot.part === 'leer') {
+      at(-0.3, -0.1, 0.1, 0.08, 1, 0.08, C.steel);
+      at(0, 0.22, 0.1, 0.52, 0.32, 0.05, C.white);
+    } else if (plot.part !== null) {
+      addMeasurePart(parts, chunk, plot.part, onX);
+    } else if (plot.outcome === null) {
+      frame(C.white, 1.1, 0.08, 0);
+    }
+    if (plot.selected) frame(C.vividYellow, 1.36, 0.12, 0.04);
+    if (plot.outcome === null) return;
+    if (plot.outcome === 'broken') {
+      // The part is torn: dark gashes across it and rubble on the ledge.
+      at(-0.2, 0.1, 0.2, 0.16, 0.9, 0.08, C.ink);
+      at(0.15, -0.2, 0.2, 0.6, 0.14, 0.08, C.ink);
+      at(0.3, -0.55, 0.22, 0.26, 0.2, 0.26, C.debris);
+      at(-0.4, -0.58, 0.22, 0.18, 0.14, 0.18, C.debris);
+    }
+    const tone = { held: C.green, broken: C.vividRed, spared: C.blue }[plot.outcome];
+    at(0.5, 0.52, 0.26, 0.5, 0.5, 0.08, tone);
+    if (plot.outcome === 'held') {
+      at(0.58, 0.54, 0.31, 0.1, 0.3, 0.06, C.white);
+      at(0.42, 0.44, 0.31, 0.18, 0.1, 0.06, C.white);
+    } else if (plot.outcome === 'broken') {
+      at(0.5, 0.52, 0.31, 0.34, 0.1, 0.06, C.white);
+    } else {
+      at(0.5, 0.52, 0.31, 0.14, 0.14, 0.06, C.white);
+    }
+  }
+
+  /**
+   * P-80: a sign on a face of the building. Unchecked it is a hairline crack, a lamp or a
+   * siren, larger the longer it has been there. Checked it shows what was found, each state
+   * with its own shape: a tick, a red crack, a camera, a patch, a hole.
+   */
+  function addSign(parts: TowerPart[], chunk: number, sign: SiteSign, onX: boolean): void {
+    const at = onFace(parts, chunk, onX);
+    const grow = 0.6 + 0.2 * Math.min(3, Math.max(1, sign.size));
+    const crack = (color: number, thick: number) => {
+      // A zigzag that gains a limb with every step of size.
+      at(-0.1 * grow, 0.25 * grow, 0.02, thick, 0.5 * grow, 0.06, color);
+      at(0.05 * grow, 0, 0.02, 0.4 * grow, thick, 0.06, color);
+      if (sign.size >= 2) at(0.2 * grow, -0.22 * grow, 0.02, thick, 0.5 * grow, 0.06, color);
+      if (sign.size >= 3) {
+        at(-0.3 * grow, 0.45 * grow, 0.02, 0.45 * grow, thick, 0.06, color);
+        at(0.38 * grow, -0.45 * grow, 0.02, 0.4 * grow, thick, 0.06, color);
+      }
+    };
+    const plate = (color: number) => at(0.45, 0.5, 0.2, 0.46, 0.46, 0.08, color);
+    switch (sign.state) {
+      case 'open':
+        if (sign.look === 'riss') {
+          crack(C.ink, 0.07);
+        } else if (sign.look === 'lampe') {
+          at(0, 0.3, 0.1, 0.1, 0.5, 0.1, C.steel);
+          at(0, -0.05 * grow, 0.16, 0.42 * grow, 0.42 * grow, 0.2, C.vividYellow);
+          at(0, -0.05 * grow, 0.28, 0.2 * grow, 0.2 * grow, 0.06, C.white);
+        } else {
+          at(0, -0.3, 0.14, 0.6 * grow, 0.16, 0.3, C.slate);
+          at(0, -0.02, 0.14, 0.42 * grow, 0.44 * grow, 0.26, C.vividOrange);
+          at(0, -0.02, 0.28, 0.44 * grow, 0.1, 0.06, C.white);
+        }
+        break;
+      case 'cleared':
+        plate(C.green);
+        at(0.53, 0.52, 0.25, 0.1, 0.28, 0.06, C.white);
+        at(0.38, 0.43, 0.25, 0.16, 0.1, 0.06, C.white);
+        break;
+      case 'found':
+        crack(C.vividRed, 0.12);
+        break;
+      case 'watched':
+        crack(C.vividRed, 0.12);
+        at(0.5, -0.35, 0.3, 0.1, 0.5, 0.1, C.steel);
+        at(0.5, 0, 0.3, 0.36, 0.26, 0.3, C.slate);
+        at(0.5, 0, 0.46, 0.16, 0.16, 0.06, C.paleBlue);
+        break;
+      case 'fixed':
+        at(0, 0, 0.04, 1, 0.9, 0.08, C.crateLight);
+        at(0, 0.25, 0.1, 1.1, 0.1, 0.06, C.steel);
+        at(0, -0.25, 0.1, 1.1, 0.1, 0.06, C.steel);
+        break;
+      case 'broken':
+        at(0, 0, 0.04, 1.1, 1, 0.1, C.ink);
+        at(-0.3, 0.3, 0.08, 0.4, 0.3, 0.1, C.debris);
+        at(0.35, -0.6, 0.2, 0.3, 0.22, 0.3, C.debris);
+        at(-0.3, -0.62, 0.2, 0.2, 0.16, 0.2, C.debris);
+        plate(C.vividRed);
+        at(0.45, 0.5, 0.25, 0.32, 0.1, 0.06, C.white);
+        break;
+    }
+    if (sign.selected) {
+      for (const side of [-0.7, 0.7]) at(side, 0, 0.06, 0.1, 1.3, 0.06, C.vividYellow);
+      for (const end of [-0.65, 0.65]) at(0, end, 0.06, 1.5, 0.1, 0.06, C.vividYellow);
+    }
+  }
+
+  /**
+   * P-81: the annex in front of the tower: a row of parts on two floors, each a block with
+   * its feature on the face towards the camera. What the inspection brought shows by shape:
+   * a tick, a hole with rubble, a crack with a red bar, a dent with a red bar.
+   */
+  function addAnnex(
+    parts: TowerPart[],
+    chunks: Chunk[],
+    visual: LotVisual,
+    annex: AnnexModel,
+  ): void {
+    const A = TUNING.annex;
+    const columns = Math.ceil(annex.parts.length / 2);
+    annex.parts.forEach((part, i) => {
+      const column = i % columns;
+      const row = Math.floor(i / columns);
+      const chunk = chunks.length;
+      const home = new Vector3(
+        A.x + (column - (columns - 1) / 2) * A.pitch,
+        A.block / 2 + row * A.pitch,
+        A.z,
+      );
+      chunks.push({ kind: 'fixed', floor: 0, seed: i, home, rotation: new Euler() });
+      const add = (c: number, w: number, h: number, d: number, x: number, y: number, z: number) =>
+        parts.push({ ...box(c, w, h, d, x, y, z), chunk });
+      const front = A.block / 2;
+      const gone = part.state === 'crumbled';
+      if (gone) {
+        // The shell is left: floor, back and one post, with the rubble of what was hollow.
+        add(C.slate, A.block, 0.1, A.block, 0, -front + 0.05, 0);
+        add(C.ink, A.block, A.block, 0.1, 0, 0, -front + 0.05);
+        add(C.debris, 0.4, 0.26, 0.36, -0.2, -front + 0.23, 0.2);
+        add(C.debris, 0.28, 0.2, 0.26, 0.28, -front + 0.2, 0.34);
+        add(C.debris, 0.2, 0.14, 0.2, 0.05, -front + 0.17, 0.5);
+      } else {
+        add(i % 2 === 0 ? C.wallCream : C.offWhite, A.block, A.block, A.block, 0, 0, 0);
+        const f = front + 0.03;
+        switch (part.look) {
+          case 'tuer':
+            add(C.crane, 0.5, 0.85, 0.06, 0, -0.12, f);
+            add(C.ink, 0.08, 0.08, 0.08, 0.15, -0.12, f + 0.03);
+            break;
+          case 'fenster':
+            add(GLASS, 0.6, 0.5, 0.06, 0, 0.1, f);
+            add(C.white, 0.66, 0.06, 0.08, 0, -0.18, f);
+            break;
+          case 'rohr':
+            add(C.steel, 0.16, 0.9, 0.16, -0.2, 0, f + 0.05);
+            add(C.steel, 0.5, 0.16, 0.16, 0.05, 0.3, f + 0.05);
+            break;
+          case 'tafel':
+            add(C.white, 0.66, 0.46, 0.06, 0, 0.1, f);
+            add(C.ink, 0.44, 0.06, 0.08, 0, 0.18, f);
+            add(C.ink, 0.3, 0.06, 0.08, -0.07, 0.03, f);
+            break;
+          case 'wand':
+            add(C.slate, 0.9, 0.06, 0.06, 0, 0.2, f);
+            add(C.slate, 0.9, 0.06, 0.06, 0, -0.2, f);
+            break;
+        }
+        if (part.state === 'missed' || part.state === 'damaged') {
+          add(C.ink, 0.08, 0.6, 0.08, -0.32, 0.05, f + 0.04);
+          add(C.ink, 0.3, 0.08, 0.08, -0.2, -0.2, f + 0.04);
+        }
+      }
+      const mark = (color: number) => add(color, 0.34, 0.34, 0.08, 0.36, 0.36, front + 0.1);
+      const sign = front + 0.15;
+      if (part.state === 'knocked') {
+        // The mark of the hammer: a pale ring where it struck.
+        mark(C.vividYellow);
+        add(C.ink, 0.14, 0.14, 0.06, 0.36, 0.36, sign);
+      } else if (part.state === 'solid') {
+        mark(C.green);
+        add(C.white, 0.08, 0.22, 0.06, 0.42, 0.38, sign);
+        add(C.white, 0.14, 0.08, 0.06, 0.31, 0.3, sign);
+      } else if (part.state === 'missed' || part.state === 'damaged') {
+        mark(C.vividRed);
+        add(C.white, 0.24, 0.08, 0.06, 0.36, 0.36, sign);
+      } else if (gone) {
+        add(C.green, 0.34, 0.34, 0.08, 0.36, 0.36, -front + 0.14);
+        add(C.white, 0.08, 0.22, 0.06, 0.42, 0.38, -front + 0.19);
+        add(C.white, 0.14, 0.08, 0.06, 0.31, 0.3, -front + 0.19);
+      }
+      if (part.selected) {
+        const edge = A.block / 2 + 0.04;
+        for (const side of [-edge, edge]) {
+          add(C.vividYellow, 0.1, A.block + 0.18, 0.1, side, 0, front + 0.05);
+          add(C.vividYellow, A.block + 0.18, 0.1, 0.1, 0, side, front + 0.05);
+        }
+      }
+      if (part.pickable) {
+        visual.pins.push({
+          siteId: part.id,
+          position: new Vector3(home.x, home.y - PLOT_TOP + 0.25, home.z + front),
+          selected: part.selected,
+        });
+      }
+    });
+  }
+
+  function addMeasurePart(
+    parts: TowerPart[],
+    chunk: number,
+    strategy: MeasureMark['strategy'],
+    onX: boolean,
+  ): void {
+    const at = onFace(parts, chunk, onX);
+    switch (strategy) {
       case 'vermeiden':
         at(0, -0.1, 0, 1.5, 0.8, 0.08, C.green);
         at(0, -0.1, 0.05, 1.5, 0.14, 0.04, C.white);
@@ -597,11 +821,12 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     chunks: Chunk[],
     threat: NonNullable<LotModel['threat']>,
     top: number,
+    cloudHeight: number = TUNING.event.cloudHeight,
   ): void {
     const E = TUNING.event;
     const prop = chunks.length;
     const high = threat.look === 'sturm';
-    const home = high ? new Vector3(0, top + E.cloudHeight, 0) : new Vector3(E.spot.x, 0, E.spot.z);
+    const home = high ? new Vector3(0, top + cloudHeight, 0) : new Vector3(E.spot.x, 0, E.spot.z);
     // On the ground the prop stands along the free edge of the plot, clear of crates and workers.
     chunks.push({
       kind: 'threat',
@@ -669,7 +894,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       floor: 0,
       seed: 0,
       home: high
-        ? new Vector3(0, top + E.cloudHeight - 1.5, 2.6)
+        ? new Vector3(0, top + cloudHeight - 1.5, 2.6)
         : new Vector3(E.spot.x, 2.5, E.spot.z),
       rotation: new Euler(0, Math.PI / 4, 0),
     });
@@ -695,7 +920,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           seed: k,
           home: new Vector3(
             (hash(k + 930) - 0.5) * 6,
-            top + E.cloudHeight,
+            top + cloudHeight,
             (hash(k + 940) - 0.5) * 4,
           ),
           rotation: new Euler(),
@@ -770,7 +995,12 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
   ): void {
     const T = TUNING.tour;
     markers.forEach((marker, index) => {
-      const spot = T.spots[marker.ort];
+      // P-75: a place of a phase's game lies on a ring round the building; the tour of a
+      // level keeps its fixed spots.
+      const radius = marker.at ? T.ringRadius[marker.at.ring] : 0;
+      const spot = marker.at
+        ? { x: Math.sin(marker.at.angle) * radius, z: Math.cos(marker.at.angle) * radius }
+        : T.spots[marker.ort];
       const prop = chunks.length;
       chunks.push({
         kind: 'fixed',
@@ -826,6 +1056,102 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     ] as const) {
       parts.push({ ...box(C.steel, 0.5, 0.06, 0.1, ax * 0.42, 0.06, az * 0.42), chunk: drone });
       parts.push({ ...box(C.offWhite, 0.44, 0.04, 0.44, ax * 0.6, 0.12, az * 0.6), chunk: drone });
+    }
+  }
+
+  /**
+   * P-78: a slab of three by three fields with crates. Green fields in the low corner, red
+   * in the high one, as a risk matrix is coloured. What a crate looks like follows the model
+   * alone; shape tells the states apart, not colour only.
+   */
+  function addSlab(
+    parts: TowerPart[],
+    chunks: Chunk[],
+    visual: LotVisual,
+    slab: SlabModel,
+    x: number,
+    y: number,
+    z: number,
+  ): void {
+    const S = TUNING.slab;
+    const chunk = chunks.length;
+    const home = new Vector3(x, y + S.lift, z);
+    chunks.push({
+      kind: 'slab',
+      floor: 0,
+      // `seed` carries the strain: the animation only needs to know how much it trembles.
+      seed: slab.strain,
+      home,
+      rotation: new Euler(slab.tilt.z * S.maxTilt, 0, -slab.tilt.x * S.maxTilt),
+    });
+    const add = (
+      color: number,
+      w: number,
+      h: number,
+      d: number,
+      px: number,
+      py: number,
+      pz: number,
+    ) => parts.push({ ...box(color, w, h, d, px, py, pz), chunk });
+    const pitch = S.field + S.joint;
+    const edge = pitch * 3 + S.joint;
+    add(C.ink, edge, S.thickness, edge, 0, 0, 0);
+    const top = S.thickness / 2;
+    const FIELD = [C.green, C.green, C.amber, C.amber, C.vividOrange, C.vividOrange, C.vividRed];
+    for (let col = 0; col < 3; col++) {
+      for (let row = 0; row < 3; row++) {
+        const fx = (col - 1) * pitch;
+        // Row 0, the lowest probability, lies at the front.
+        const fz = (1 - row) * pitch;
+        const weight = (col + 1) * (row + 1);
+        add(FIELD[Math.min(6, weight - 1)] ?? C.amber, S.field, 0.06, S.field, fx, top + 0.03, fz);
+        if (slab.movable) {
+          visual.pins.push({
+            siteId: `field:${col}:${row}`,
+            position: new Vector3(home.x + fx, home.y + top, home.z + fz + S.fieldButton),
+            selected: false,
+          });
+        }
+        const here = slab.crates.filter((crate) => crate.col === col && crate.row === row);
+        here.forEach((crate, i) => {
+          const perLayer = S.crateColumns.length * S.crateRows.length;
+          const slot = i % perLayer;
+          const cx = fx + (S.crateColumns[slot % S.crateColumns.length] ?? 0);
+          const cz = fz + (S.crateRows[Math.floor(slot / S.crateColumns.length)] ?? 0);
+          const lift = crate.selected ? 0.16 : 0;
+          const cy = top + 0.06 + S.crate / 2 + Math.floor(i / perLayer) * S.crate + lift;
+          const size = S.crate;
+          add(crate.look === 'open' ? C.crateLight : C.crate, size, size, size, cx, cy, cz);
+          const lid = cy + size / 2;
+          if (crate.verdict !== null) {
+            const tone = { right: C.green, near: C.amber, wrong: C.vividRed }[crate.verdict];
+            add(tone, size + 0.04, 0.06, size + 0.04, cx, lid + 0.03, cz);
+            // A bar across a wrong crate, so the verdict does not rest on colour.
+            if (crate.verdict === 'wrong') add(C.white, size + 0.06, 0.07, 0.1, cx, lid + 0.04, cz);
+          } else if (crate.look === 'open') {
+            // The sticker of the AI: an orange label with a mark.
+            add(C.vividOrange, size * 0.6, 0.04, size * 0.6, cx, lid + 0.02, cz);
+            add(C.white, 0.07, 0.05, size * 0.4, cx, lid + 0.03, cz);
+          } else if (crate.look === 'checked') {
+            add(C.green, size + 0.04, 0.1, size + 0.04, cx, cy, cz);
+            add(C.white, size * 0.5, 0.04, size * 0.5, cx, lid + 0.02, cz);
+          }
+          if (crate.strapped) {
+            add(C.ink, 0.08, size + 0.05, size + 0.05, cx, cy, cz);
+            add(C.ink, size + 0.05, size + 0.05, 0.08, cx, cy, cz);
+          }
+          if (crate.selected) {
+            // The crate in hand floats and carries a marker above it.
+            add(C.white, 0.16, 0.16, 0.16, cx, lid + 0.42, cz);
+            add(C.ink, 0.08, 0.2, 0.08, cx, lid + 0.24, cz);
+          }
+          visual.pins.push({
+            siteId: `crate:${crate.id}`,
+            position: new Vector3(home.x + cx, home.y + cy, home.z + cz),
+            selected: crate.selected,
+          });
+        });
+      }
     }
   }
 
@@ -959,6 +1285,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       animated: false,
       dirty: true,
       tourStart: null,
+      droneRound: 0,
       pins: [],
       drone:
         previous?.drone ??
@@ -1045,6 +1372,59 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       const chunk = corner[measure.floor];
       if (chunk !== undefined) addMeasure(parts, chunk, measure, n);
     });
+    /** Where the button of a part on a face lies, in the lot's coordinates. */
+    const faceSpot = (home: Vector3, onX: boolean) => {
+      const face = MODULE / 2 + 0.2;
+      // The button is laid over the middle of the part, not over its ledge.
+      return new Vector3(
+        home.x + (onX ? face : 0),
+        home.y - PLOT_TOP + 0.3,
+        home.z + (onX ? 0 : face),
+      );
+    };
+    // P-80: signs on their slots: four per floor, one on every module face that looks at
+    // the camera, from the top down. So few floors are needed and a phone shows them all.
+    if (lot.signs && !lot.collapsed) {
+      const count = building.floors.length;
+      for (const sign of lot.signs) {
+        const f = count - 1 - (Math.floor(sign.slot / 4) % Math.max(1, count));
+        const place = sign.slot % 4;
+        const onX = place % 2 === 1;
+        const cornerChunk = corner[f];
+        // Places 0 and 1 are the two faces of the corner module, 2 and 3 those of its neighbours.
+        const chunk =
+          cornerChunk === undefined ? undefined : cornerChunk - (place < 2 ? 0 : onX ? 2 : 1);
+        const home = chunk === undefined ? undefined : chunks[chunk]?.home;
+        if (chunk === undefined || !home) continue;
+        addSign(parts, chunk, sign, onX);
+        if (sign.pickable) {
+          visual.pins.push({
+            siteId: sign.id,
+            position: faceSpot(home, onX),
+            selected: sign.selected,
+          });
+        }
+      }
+    }
+    // P-79: the plots of the game in play, spread over the floors from the top down.
+    if (lot.plots && !lot.collapsed) {
+      const count = building.floors.length;
+      const paired = count * 2 >= lot.plots.length;
+      lot.plots.forEach((plot, i) => {
+        const f = count - 1 - (paired ? Math.floor(i / 2) : i % count);
+        const onX = (paired ? i : Math.floor(i / Math.max(1, count))) % 2 === 1;
+        const chunk = corner[f];
+        const home = chunk === undefined ? undefined : chunks[chunk]?.home;
+        if (chunk === undefined || !home) return;
+        addPlot(parts, chunk, plot, onX);
+        if (!plot.pickable) return;
+        visual.pins.push({
+          siteId: plot.id,
+          position: faceSpot(home, onX),
+          selected: plot.selected,
+        });
+      });
+    }
 
     const top = building.floors[building.floors.length - 1];
     const topX = (top?.offsetX ?? 0) * footprint;
@@ -1060,12 +1440,16 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     });
     if (roofed) {
       addRoof(parts, topChunk, building.kind);
-    } else if (lot.construction) {
+    } else if (lot.construction && !lot.slab && !lot.plots) {
       addCrane(parts, topChunk, -1, -1, 1);
       addCrane(parts, topChunk, 1, -1, -1);
     }
 
-    if (lot.construction) {
+    if (lot.annex) addAnnex(parts, chunks, visual, lot.annex);
+    // P-78: the slab takes the place of the module that would hang there.
+    if (lot.slab && !lot.collapsed) addSlab(parts, chunks, visual, lot.slab, topX, topY, topZ);
+
+    if (lot.construction && !lot.slab && !lot.plots) {
       // The next module hangs from a cable that runs out of the picture, as on a real site.
       const hang = chunks.length;
       chunks.push({
@@ -1243,12 +1627,19 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     }
 
     if (lot.threat) {
-      const key = `${lot.threat.look}:${lot.threat.state}`;
+      const key = `${lot.threat.look}:${lot.threat.state}:${lot.threat.round ?? 0}`;
       const same = previous?.threat?.key === key;
       // What has only just happened is played; what a reload finds is simply there.
       const since = same ? (previous?.threat?.since ?? clock) : previous ? clock : -Infinity;
       visual.threat = { key, state: lot.threat.state, since: reducedMotion ? -Infinity : since };
-      addThreat(parts, chunks, lot.threat, building.floors.length * FLOOR_HEIGHT);
+      addThreat(
+        parts,
+        chunks,
+        lot.threat,
+        building.floors.length * FLOOR_HEIGHT,
+        // P-79: with plots the camera is close, so the clouds hang low enough to stay in view.
+        lot.plots ? TUNING.plot.cloudHeight : undefined,
+      );
     }
 
     if (lot.tour) {
@@ -1259,6 +1650,10 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       const untouched = lot.tour.every((marker) => !marker.judged && marker.verdict === null);
       visual.tourStart = previous?.tourStart ?? -Infinity;
       if (fresh && untouched && previous !== undefined && !reducedMotion) visual.tourStart = clock;
+      // P-75: in a phase's game the drone flies again whenever the game sends it round.
+      visual.droneRound = lot.droneRound ?? 0;
+      const sentRound = previous !== undefined && visual.droneRound > previous.droneRound;
+      if (sentRound && !fresh && !reducedMotion) visual.tourStart = clock;
     }
 
     const tower = buildMesh(parts);
@@ -1375,6 +1770,13 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           chunkPosition.y += drop + roofDrop - bounce * FLOOR_HEIGHT;
           // G-41: the cranes swing round while the floor comes down.
           if (!visual.roofed) chunkEuler.y += Math.sin(dropProgress * Math.PI) * 0.45;
+        }
+      } else if (chunk.kind === 'slab') {
+        if (collapsing) chunkScale.set(0, 0, 0);
+        else if (!reducedMotion && chunk.seed > 0) {
+          const tremble = TUNING.slab.tremble * chunk.seed;
+          chunkEuler.x += Math.sin(time * 9) * tremble;
+          chunkEuler.z += Math.cos(time * 7.3) * tremble;
         }
       } else if (chunk.kind === 'hang') {
         if (collapsing) chunkScale.set(0, 0, 0);
@@ -1590,6 +1992,37 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       spanX = 13.5;
       spanY = tall * elevationCos + 10 * elevationSin + 1.5;
       targetGoal.set(position.x, tall * 0.45, position.z);
+      if (lot?.slab) {
+        // P-78: the game is on the slab, so the camera comes close to the top of the building.
+        // Upright, as on a phone, the width decides: the slab alone fills it, so a finger finds a crate.
+        spanX = width < height ? TUNING.slab.viewSpanUpright : TUNING.slab.viewSpan;
+        spanY = TUNING.slab.viewSpan * 0.8;
+        targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.slab.lift, position.z);
+      } else if (lot?.tour?.some((marker) => marker.at) && width < height) {
+        // P-75: upright, the rings of places fill the picture, so the pins stand further apart.
+        spanX = TUNING.tour.viewSpanUpright;
+        spanY = TUNING.tour.viewSpanUpright * 0.8;
+        targetGoal.set(position.x, TUNING.tour.liftUpright, position.z);
+      } else if (lot?.annex) {
+        // P-81: the game is at the annex in front of the tower.
+        spanX = TUNING.annex.viewSpan;
+        spanY = TUNING.annex.viewSpan * 0.7;
+        targetGoal.set(
+          position.x + TUNING.annex.x,
+          TUNING.annex.pitch,
+          position.z + TUNING.annex.z,
+        );
+      } else if (lot?.signs) {
+        // P-80: the signs are on the upper floors; the camera shows all of their slots.
+        spanX = TUNING.sign.viewSpan;
+        spanY = TUNING.sign.viewSpan;
+        targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.sign.lift, position.z);
+      } else if (lot?.plots) {
+        // P-79: the plots are on the building, so the camera comes close to its upper floors.
+        spanX = TUNING.plot.viewSpan;
+        spanY = TUNING.plot.viewSpan;
+        targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.plot.lift, position.z);
+      }
     }
     viewGoal.unit = Math.max(spanX / freeWidth, spanY / freeHeight);
   }

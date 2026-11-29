@@ -63,6 +63,11 @@ export interface ThreatMark {
   look: RiskEvent['darstellung'];
   /** Looming since it was announced, or just resolved: it struck, or it passed by. */
   state: 'announced' | 'struck' | 'passed';
+  /**
+   * P-79: counts the times the event has come. The view plays its scene again whenever the
+   * number changes. Absent in the game of five levels, where an event comes once.
+   */
+  round?: number;
 }
 
 /** The measures of a run, in the order they were taken. Accepting a risk builds nothing. */

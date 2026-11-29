@@ -9,12 +9,13 @@ import type { Project } from '../../content/project-schema.ts';
 import type { Rating } from '../../content/schema.ts';
 import { BALANCE } from '../balance.ts';
 import { GameError } from '../game.ts';
-import type { GameScore, GameStep, PhaseContext, PhaseInput } from '../project/phase.ts';
+import type { GameScore, GameStep, PhaseContext, PhaseInput, PhaseSite } from '../project/phase.ts';
 import { definePhaseGame } from '../project/phase.ts';
 import type { Register } from '../project/register.ts';
 import { apparentRisk } from '../project/register.ts';
 import type { Rng } from '../rng.ts';
 import { createRng, shuffle } from '../rng.ts';
+import type { AnnexPart } from '../scene.ts';
 
 const B = BALANCE.project.phases.untersuchung;
 
@@ -322,12 +323,47 @@ const WANTED: Record<'sorgfaeltig' | 'vertretbar' | 'riskant', Rating> = {
   riskant: 'riskant',
 };
 
+// By position alone, so that what a part looks like says nothing about its piece (P-311).
+const PART_LOOKS: readonly AnnexPart['look'][] = ['tuer', 'fenster', 'rohr', 'wand', 'tafel'];
+
+function partState(record: VerdictRecord | undefined, knocked: boolean): AnnexPart['state'] {
+  if (!record) return knocked ? 'knocked' : 'open';
+  if (record.result === 'wrong') return record.verdict === 'in_ordnung' ? 'missed' : 'damaged';
+  return record.verdict === 'in_ordnung' ? 'solid' : 'crumbled';
+}
+
+/**
+ * P-311: the investigation as an inspection. Every piece of evidence is a part of the
+ * building the AI put up; the one on the table can be knocked on, a finding shows on it.
+ */
+function site(state: UntersuchungState): PhaseSite {
+  const onTable = state.stage === 'evidence' ? state.evidenceIds[state.index] : undefined;
+  return {
+    annex: {
+      parts: state.evidenceIds.map((id, i): AnnexPart => {
+        const knocked = state.checked.includes(id);
+        return {
+          id: `part:${id}`,
+          look: PART_LOOKS[i % PART_LOOKS.length] ?? 'wand',
+          state: partState(
+            state.records.find((record) => record.evidenceId === id),
+            knocked,
+          ),
+          selected: id === onTable,
+          pickable: id === onTable && !knocked && checksLeft(state) > 0,
+        };
+      }),
+    },
+  };
+}
+
 /** Phase 5: the rules of its game (P-300 ff.). It reads the register and leaves it as it is. */
 export const untersuchungGame = definePhaseGame<UntersuchungState, UntersuchungSpiel>({
   id: 'untersuchung',
   start: (ctx, register) => start(ctx, register),
   apply: (state, input, ctx, register) => apply(state, input, ctx, register),
   isDone: (state) => state.stage === 'done',
+  site,
   score: (state, ctx) => investigationScore(state, ctx.phase.spiel),
   autoplay(state, ctx, _register, style, rng): PhaseInput {
     const { spiel } = ctx.phase;

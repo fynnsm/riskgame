@@ -66,6 +66,11 @@ function riskTitle(ctx: Ctx, riskId: string): string {
   return findRisk(ctx.project, riskId).titel;
 }
 
+/** P-213: on the site a strategy is a building part; its name from M-21 stays beside it. */
+function strategyName(ctx: Ctx, id: StrategyId): string {
+  return ctx.picture ? M.site.part(M.site.parts[id], P.strategies[id]) : P.strategies[id];
+}
+
 function draftBadge(ctx: Ctx, riskId: string): HTMLElement | null {
   if (!ctx.showDraftLabels || planOf(rules(ctx), riskId).status !== 'entwurf') return null;
   return el('span', {
@@ -87,7 +92,7 @@ function ownRating(ctx: Ctx, riskId: string): HTMLElement {
 }
 
 /** What the AI proposes for one risk: strategy, what it says that costs, and why (P-208). */
-function aiProposal(ctx: Ctx, riskId: string): HTMLElement {
+function aiProposal(ctx: Ctx, riskId: string, short = false): HTMLElement {
   const plan = planOf(rules(ctx), riskId);
   const ai = plan.aiVorschlag;
   return el(
@@ -96,7 +101,7 @@ function aiProposal(ctx: Ctx, riskId: string): HTMLElement {
     [
       el('p', {}, [
         el('strong', {
-          text: M.proposal.strategy(P.strategies[ai.strategie]),
+          text: M.proposal.strategy(strategyName(ctx, ai.strategie)),
           attrs: { 'data-testid': 'ai-strategy', 'data-strategy': ai.strategie },
         }),
       ]),
@@ -106,16 +111,16 @@ function aiProposal(ctx: Ctx, riskId: string): HTMLElement {
         attrs: { 'data-testid': 'ai-estimate' },
         text: M.proposal.estimate(costText(aiEstimate(rules(ctx), riskId))),
       }),
-      el('p', { class: 'small muted', text: ai.begruendung }),
+      short ? null : el('p', { class: 'small muted', text: ai.begruendung }),
     ],
   );
 }
 
 function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   return screen('vorschlag', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    el('p', { class: 'eyebrow', text: ctx.picture ? M.site.title : M.gameTitle }),
     heading(M.proposal.heading),
-    el('p', { text: M.proposal.lead }),
+    el('p', { text: ctx.picture ? M.site.proposalLead : M.proposal.lead }),
     el(
       'ol',
       { class: 'phase-massnahmen-list', attrs: { 'data-testid': 'ai-plan' } },
@@ -123,7 +128,7 @@ function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
         el('li', { class: 'card' }, [
           el('h2', { text: riskTitle(ctx, riskId) }),
           draftBadge(ctx, riskId),
-          aiProposal(ctx, riskId),
+          aiProposal(ctx, riskId, ctx.picture),
         ]),
       ),
     ),
@@ -163,10 +168,16 @@ function strategyButton(
     },
     [
       el('span', { class: 'option-key', text: String(key), attrs: { 'aria-hidden': 'true' } }),
+      ctx.picture
+        ? el('span', {
+            class: 'phase-massnahmen-part',
+            attrs: { 'data-part': id, 'aria-hidden': 'true' },
+          })
+        : null,
       el('span', { class: 'strategy-body' }, [
         el('strong', {
           class: 'strategy-name',
-          text: chosen ? `${P.strategies[id]} (${M.risk.chosen})` : P.strategies[id],
+          text: chosen ? `${strategyName(ctx, id)} (${M.risk.chosen})` : strategyName(ctx, id),
         }),
         el('span', { class: 'option-text', text: plan.massnahmen[id].text }),
         // M-21: cost and effect are on the table before the choice.
@@ -195,7 +206,65 @@ function wording(ctx: Ctx, riskId: string): HTMLElement {
   ]);
 }
 
+/** P-215: what is left of budget and time once the plan so far is paid, as two bars. */
+function reserveBars(state: MassnahmenState, ctx: Ctx): HTMLElement {
+  const cost = planCost(state, rules(ctx));
+  const bar = (key: 'budget' | 'zeit') => {
+    const left = Math.max(BALANCE.gauge.min, state.available[key] - cost[key]);
+    const fill = el('span', { class: 'phase-massnahmen-reserve-fill' });
+    // Set as a property: the content security policy allows no style attribute.
+    fill.style.width = `${(left / BALANCE.gauge.max) * 100}%`;
+    return el('div', { class: 'phase-massnahmen-reserve-row' }, [
+      el('span', { text: T.gauges[key] }),
+      el('span', { class: 'phase-massnahmen-reserve-track', attrs: { 'aria-hidden': 'true' } }, [
+        fill,
+      ]),
+      el('strong', {
+        text: String(left),
+        attrs: { 'data-testid': `reserve-${key}`, 'data-value': String(left) },
+      }),
+    ]);
+  };
+  return el('div', { class: 'phase-massnahmen-reserve', attrs: { 'data-testid': 'reserve' } }, [
+    el('p', { class: 'small', text: M.site.reserve }),
+    bar('budget'),
+    bar('zeit'),
+  ]);
+}
+
+/** P-215: beside the picture the risk is one sentence, four parts and the reserve. */
+function plotCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
+  const riskId = state.top[state.cursor] ?? '';
+  const risk = findRisk(ctx.project, riskId);
+  return screen('risiko', [
+    el('p', {
+      class: 'eyebrow',
+      text: M.risk.progress(state.cursor + 1, state.top.length),
+      attrs: { 'data-testid': 'risk-progress' },
+    }),
+    heading(risk.titel),
+    draftBadge(ctx, riskId),
+    el('p', { text: risk.art === 'schein' ? risk.beschreibung : risk.ereignis }),
+    reserveBars(state, ctx),
+    el('h2', { text: M.site.question, attrs: { 'data-options-heading': 'true' } }),
+    el(
+      'div',
+      { class: 'options', attrs: { 'data-testid': 'strategies' } },
+      STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+    ),
+    el('details', { class: 'phase-massnahmen-fold', attrs: { 'data-testid': 'massnahmen-fold' } }, [
+      el('summary', { text: M.site.more }),
+      el('div', { attrs: { 'data-testid': 'risk', 'data-risk': riskId } }, [
+        wording(ctx, riskId),
+        ownRating(ctx, riskId),
+      ]),
+      aiProposal(ctx, riskId),
+    ]),
+  ]);
+}
+
 function riskScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
+  if (ctx.picture) return plotCard(state, ctx, send);
   const riskId = state.top[state.cursor] ?? '';
   return screen('risiko', [
     el('p', {
@@ -233,9 +302,16 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
   const cost = planCost(state, rules(ctx));
   const problem = launchProblem(state, rules(ctx));
   return screen('uebersicht', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    el('p', { class: 'eyebrow', text: ctx.picture ? M.site.title : M.gameTitle }),
     heading(M.overview.heading),
-    el('p', { text: state.top.length > 0 ? M.overview.lead : M.overview.empty }),
+    el('p', {
+      text:
+        state.top.length === 0
+          ? M.overview.empty
+          : ctx.picture
+            ? M.site.overviewLead
+            : M.overview.lead,
+    }),
     state.top.length > 0
       ? el(
           'ol',
@@ -260,7 +336,7 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
               [
                 el('h2', { text: riskTitle(ctx, riskId) }),
                 el('p', {}, [
-                  el('strong', { text: `${P.strategies[choice.strategie]}: ` }),
+                  el('strong', { text: `${strategyName(ctx, choice.strategie)}: ` }),
                   el('span', {
                     text: planOf(rules(ctx), riskId).massnahmen[choice.strategie].text,
                   }),
@@ -305,7 +381,7 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
         })
       : null,
     el('div', { class: 'actions' }, [
-      button(M.overview.launch, () => send({ type: 'launch' }), {
+      button(ctx.picture ? M.site.launch : M.overview.launch, () => send({ type: 'launch' }), {
         primary: true,
         testId: 'launch',
         disabled: problem !== null,
@@ -357,7 +433,37 @@ function timeline(ctx: Ctx, log: readonly SectionResult[], fresh: boolean): HTML
   );
 }
 
+/** P-215: beside the picture a wave is one sentence; the waves before it are folded away. */
+function stormCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
+  const last = state.log[state.log.length - 1];
+  return screen('zeitraffer', [
+    el('p', { class: 'eyebrow', text: M.site.title }),
+    heading(last ? M.site.heading(state.section, SECTIONS) : M.site.ready),
+    el('p', {
+      attrs: {
+        'aria-live': 'polite',
+        'data-testid': 'wave',
+        'data-section': String(state.section),
+        'data-risk': last?.riskId ?? '',
+      },
+      text: last
+        ? sectionText(ctx, last)
+        : M.site.readyLead(costText(state.paid ?? { budget: 0, zeit: 0 }), SECTIONS),
+    }),
+    last
+      ? el('details', { class: 'phase-massnahmen-fold' }, [
+          el('summary', { text: M.site.earlier }),
+          timeline(ctx, state.log, false),
+        ])
+      : null,
+    el('div', { class: 'actions' }, [
+      button(M.site.next, () => send({ type: 'advance' }), { primary: true, testId: 'next' }),
+    ]),
+  ]);
+}
+
 function lapseScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
+  if (ctx.picture) return stormCard(state, ctx, send);
   const started = state.section > 0;
   return screen('zeitraffer', [
     el('p', { class: 'eyebrow', text: M.gameTitle }),
@@ -485,5 +591,16 @@ export const massnahmenView = definePhaseView<MassnahmenState, MassnahmenSpiel>(
       default:
         return reviewScreen(state, ctx, send);
     }
+  },
+  // P-215: in the overview a plot in the picture reopens the choice for its risk.
+  pick(spotId, state, _ctx, send) {
+    const riskId = spotId.startsWith('plot:') ? spotId.slice('plot:'.length) : '';
+    if (state.stage === 'uebersicht' && state.top.includes(riskId)) {
+      send({ type: 'revise', riskId });
+    }
+  },
+  spotName(spotId, _state, ctx) {
+    const risk = ctx.project.risiken.find((r) => `plot:${r.id}` === spotId);
+    return risk ? M.overview.changeLabel(risk.titel) : '';
   },
 });

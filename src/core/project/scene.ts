@@ -6,6 +6,7 @@ import type { LotModel, SceneModel } from '../scene.ts';
 import type { Stars } from '../scoring.ts';
 import type { PhaseRun } from './flow.ts';
 import { phaseFloors, phaseStars } from './flow.ts';
+import type { PhaseSite } from './phase.ts';
 import type { ProjectSave } from './project.ts';
 import { isFinished, projectStars } from './project.ts';
 
@@ -66,6 +67,7 @@ export function projectSceneModel(
   save: ProjectSave | null,
   run: PhaseRun | null,
   options: ProjectSceneOptions,
+  site: PhaseSite | null = null,
 ): SceneModel {
   const lot: LotModel = {
     levelId: content.project.id,
@@ -122,6 +124,18 @@ export function projectSceneModel(
     construction: !ended || (run.outcome === 'completed' && !last),
     // The roof is celebrated with the stars of all five phases, the last one included.
     stars: roofed ? averageStars([...save.results.map((r) => r.stars), phaseStars(run)]) : 0,
+    // P-75: the game in play is on the site; it leaves with the game.
+    ...(playing && run.stage === 'game' && site
+      ? {
+          tour: site.tour ?? null,
+          droneRound: site.droneRound ?? 0,
+          slab: site.slab ?? null,
+          plots: site.plots ?? null,
+          threat: site.threat ?? null,
+          signs: site.signs ?? null,
+          annex: site.annex ?? null,
+        }
+      : {}),
   };
   return {
     mode: playing ? 'level' : 'city',

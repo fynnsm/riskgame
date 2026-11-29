@@ -291,3 +291,15 @@ test('stays where the player scrolled to when a card is placed', async ({ page }
   await sortMatrix(page, 'ai');
   expect(await panel.evaluate((node) => node.scrollTop)).toBe(0);
 });
+
+test('says in words how the matrix stands as a whole, without a picture too (P-164)', async ({
+  page,
+}) => {
+  registerOf();
+  await toGame(page);
+  // The AI is wrong about at least one drawn risk, so the matrix starts out of balance.
+  await expect(page.getByTestId('matrix-strain')).not.toHaveAttribute('data-level', '0');
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await sortMatrix(page, 'truth');
+  await expect(page.getByTestId('matrix-strain')).toHaveAttribute('data-level', '0');
+});

@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { BALANCE } from '../../src/core/balance.ts';
+import type { LeitstandState } from '../../src/core/phases/leitstand.ts';
+import type { MassnahmenState } from '../../src/core/phases/massnahmen.ts';
+import type { UntersuchungState } from '../../src/core/phases/untersuchung.ts';
 import { TUNING } from '../../src/render/tuning.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import type { Table } from './support/project.ts';
@@ -216,3 +220,315 @@ test('runs the 3D view of the project with reduced motion and without WebGL as t
   await expect(screen(page, 'feedback')).toBeVisible();
   await expect(page.locator('.canvas-host canvas')).toHaveCount(0);
 });
+
+/** A button over a pin that nothing else covers, so a real click reaches it. */
+async function clickFreeMarker(page: Page, selector = '.tour-marker'): Promise<string> {
+  const markers = page.locator(selector);
+  await expect.poll(() => markers.count()).toBeGreaterThan(0);
+  const id = await page.evaluate((query) => {
+    for (const node of document.querySelectorAll<HTMLElement>(query)) {
+      const box = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      if (hit === node) return node.dataset.marker ?? null;
+    }
+    return null;
+  }, selector);
+  if (!id) throw new Error('every marker is covered');
+  await page.locator(`.tour-marker[data-marker="${id}"]`).click();
+  return id;
+}
+
+test('plays the exploration on the building site: a place is picked in the picture (P-76, P-116)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(0));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-view', 'site');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // One pin per risk drawn, each with its button.
+  const drawn = BALANCE.project.draw.echt + BALANCE.project.draw.schein;
+  await expect(page.locator('.tour-marker')).toHaveCount(drawn);
+  const steps = Number(await page.getByTestId('erk-steps').getAttribute('data-value'));
+
+  const picked = await clickFreeMarker(page);
+  await expect(game).toHaveAttribute('data-view', 'clue');
+  await page.getByTestId('erk-enter-0').click();
+  await expect(game).toHaveAttribute('data-view', 'site');
+  await expect(page.getByTestId('erk-steps')).toHaveAttribute('data-value', String(steps - 1));
+  await expect(page.getByTestId('erk-entries')).toHaveAttribute('data-value', '1');
+
+  // The same flight by keyboard: the list names every place (M-04).
+  await page.getByTestId('erk-all').locator('summary').click();
+  const other = page.locator(`[data-testid^="erk-fly-"]:not([data-testid="erk-fly-${picked}"])`);
+  await other.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(game).toHaveAttribute('data-view', 'clue');
+  await expect(page.getByTestId('erk-steps')).toHaveCount(0);
+
+  // A reload leads back to the open place; the pins are there again.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(game).toHaveAttribute('data-view', 'clue');
+  await expect(page.locator('.tour-marker')).toHaveCount(drawn);
+  await page.getByTestId('erk-back').click();
+  await expect(page.getByTestId('erk-steps')).toHaveAttribute('data-value', String(steps - 2));
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('takes the pins away when the game is over or the register is opened (P-76)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(0));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  await expect.poll(() => page.locator('.tour-marker').count()).toBeGreaterThan(0);
+  await page.getByTestId('register-open').click();
+  await expect(app(page)).toHaveAttribute('data-site', 'false');
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await page.getByTestId('register-open').click();
+  await expect.poll(() => page.locator('.tour-marker').count()).toBeGreaterThan(0);
+  await page.getByTestId('erk-finish').click();
+  await expect(screen(page, 'game')).toHaveAttribute('data-view', 'review');
+  await page.getByTestId('next').click();
+  await expect(screen(page, 'situation')).toBeVisible();
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('plays the matrix on the slab: crates are picked up and pushed to a field (P-78, P-166)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(1));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const cards = table.run.register.entries.length;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-matrix-stage', 'sort');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  await expect(page.locator('.tour-marker[data-kind="crate"]')).toHaveCount(cards);
+  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
+  await expect(page.getByTestId('matrix-strain')).toBeVisible();
+
+  // A field takes the crate in hand: the card is decided.
+  await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'false');
+  await clickFreeMarker(page, '.tour-marker[data-kind="field"]');
+  await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'true');
+  await expect(page.getByTestId('matrix-decided')).toHaveAttribute('data-open', String(cards - 1));
+
+  // Another crate is picked up in the picture.
+  const first = await page.getByTestId('matrix-card').getAttribute('data-risk');
+  const other = page.locator(`.tour-marker[data-kind="crate"]:not([data-marker="crate:${first}"])`);
+  await other.first().dispatchEvent('click');
+  await expect(page.getByTestId('matrix-card')).not.toHaveAttribute('data-risk', first ?? '');
+
+  // The same by keyboard: the table lies folded in the card (M-04).
+  await page.getByTestId('matrix-fold').locator('summary').click();
+  await page.getByTestId('matrix-place-hoch-hoch').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('matrix-decided')).toHaveAttribute('data-open', String(cards - 2));
+
+  // After a reload the slab is there again, and once the fields are closed only crates remain.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('builds before the storm: parts are set, changed in the picture and tested by the waves (P-79, P-215)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(2));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const top = (table.run.game as MassnahmenState).top;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-stage', 'vorschlag');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // Nothing can be picked in the picture before the plan stands.
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+
+  await page.getByTestId('own-plan').click();
+  const budget = Number(await page.getByTestId('reserve-budget').getAttribute('data-value'));
+  // The first part by keyboard (M-04).
+  await page.getByTestId('strategy-vermindern').focus();
+  await page.keyboard.press('Enter');
+  if (top.length > 1) {
+    await expect(page.getByTestId('risk-progress')).toHaveText(`Risiko 2 von ${top.length}`);
+    // The reserve has shrunk with the part.
+    const left = Number(await page.getByTestId('reserve-budget').getAttribute('data-value'));
+    expect(left).toBeLessThanOrEqual(budget);
+  }
+  for (let i = 1; i < top.length; i++) {
+    await expect(page.getByTestId('risk-progress')).toHaveText(`Risiko ${i + 1} von ${top.length}`);
+    await page.getByTestId('strategy-akzeptieren').click();
+  }
+  await expect(game).toHaveAttribute('data-stage', 'uebersicht');
+
+  // In the overview every plot has its button; one of them reopens the choice for its risk.
+  await expect(page.locator('.tour-marker[data-kind="plot"]')).toHaveCount(top.length);
+  const picked = await clickFreeMarker(page, '.tour-marker[data-kind="plot"]');
+  await expect(game).toHaveAttribute('data-stage', 'risiko');
+  await page.getByTestId('massnahmen-fold').locator('summary').click();
+  await expect(page.getByTestId('risk')).toHaveAttribute('data-risk', picked.replace('plot:', ''));
+  await page.getByTestId('strategy-akzeptieren').click();
+  await expect(game).toHaveAttribute('data-stage', 'uebersicht');
+
+  // After a reload the plan is still there; then the storm comes wave by wave.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(page.locator('.tour-marker[data-kind="plot"]')).toHaveCount(top.length);
+  await page.getByTestId('launch').click();
+  await expect(game).toHaveAttribute('data-stage', 'zeitraffer');
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await page.getByTestId('next').click();
+  await expect(page.getByTestId('wave')).toHaveAttribute('data-section', '1');
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('keeps the crack watch: a sign is tapped, decided, and grows over the weeks (P-80, P-267)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(3));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const start = table.run.game as LeitstandState;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-week', '1');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // One sign per report, each with the number it has in the card.
+  const signs = page.locator('.tour-marker[data-kind="sign"]');
+  await expect(signs).toHaveCount(start.reports.length);
+  await expect(signs.first()).toHaveText(/^[1-4]$/);
+  // Every sign lies above the card, also on a phone, so a finger reaches it.
+  const panel = await page.locator('.panel').boundingBox();
+  const narrow = (page.viewportSize()?.width ?? 0) < 900;
+  for (const box of await signs.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().toJSON() as { top: number; bottom: number }),
+  )) {
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    if (narrow && panel) expect(box.bottom).toBeLessThanOrEqual(panel.y + 8);
+  }
+
+  // A tap sends an inspector: the finding is in the card, the decision is made there.
+  const picked = await clickFreeMarker(page, '.tour-marker[data-kind="sign"]');
+  const n = Number(await page.locator(`.tour-marker[data-marker="${picked}"]`).textContent());
+  await expect(page.getByTestId('checks-left')).toHaveAttribute('data-count', '1');
+  await expect(page.getByTestId(`finding-${n}`)).toBeVisible();
+  await page.getByTestId(`decide-${n}-nichts`).click();
+  await expect(page.getByTestId(`feedback-${n}`)).toBeVisible();
+
+  // After a reload the week is as it was; the next week brings new signs.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(page.getByTestId('checks-left')).toHaveAttribute('data-count', '1');
+  await expect(signs).toHaveCount(start.reports.length);
+  await page.getByTestId('next').click();
+  await expect(game).toHaveAttribute('data-week', '2');
+  await expect.poll(() => signs.count()).toBeGreaterThan(0);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('inspects the annex with the hammer: a part is knocked on in the picture and judged (P-81, P-312)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(4));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const start = table.run.game as UntersuchungState;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // Nothing to knock on before the case is opened.
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await page.getByTestId('next').click();
+  await expect(game).toHaveAttribute('data-evidence', start.evidenceIds[0] ?? '');
+
+  // Only the part on the table has a button; a tap knocks on it.
+  const parts = page.locator('.tour-marker[data-kind="part"]');
+  await expect(parts).toHaveCount(1);
+  await expect(parts).toHaveAttribute('data-marker', `part:${start.evidenceIds[0]}`);
+  const left = Number(await page.getByTestId('check').getAttribute('data-left'));
+  await clickFreeMarker(page, '.tour-marker[data-kind="part"]');
+  await expect(page.getByTestId('check-result')).toBeVisible();
+  await expect(page.getByTestId('check')).toHaveAttribute('data-left', String(left - 1));
+  // A part that is knocked on offers no second knock.
+  await expect(parts).toHaveCount(0);
+
+  // The finding by keyboard (keys 1 to 4), then the next part is on the table.
+  await page.keyboard.press('4');
+  await expect(page.getByTestId('verdict-points')).toBeVisible();
+  await page.getByTestId('next').click();
+  await expect(game).toHaveAttribute('data-evidence', start.evidenceIds[1] ?? '');
+  await expect(parts).toHaveAttribute('data-marker', `part:${start.evidenceIds[1]}`);
+
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(game).toHaveAttribute('data-evidence', start.evidenceIds[1] ?? '');
+  await expect(parts).toHaveCount(1);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+/** The first input of a game whose buttons in the picture only come after it; null where they are there at once. */
+const TO_BUTTONS: readonly ({ type: string } | null)[] = [
+  null,
+  null,
+  { type: 'adoptAi' },
+  null,
+  { type: 'openCase' },
+];
+
+for (const [index, first] of TO_BUTTONS.entries()) {
+  test(`keeps the game of phase ${index + 1} in reach of a finger: every button in the picture is free and above the card (P-76)`, async ({
+    page,
+  }) => {
+    test.slow();
+    let table = open(projectAfter(index));
+    while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+    if (first) table = send(table, first);
+    await openWith(page, '/?quality=1', progressWith(table.save));
+    await page.getByTestId('project-begin').click();
+    await expect(app(page)).toHaveAttribute('data-site', 'true');
+    const markers = page.locator('.tour-marker');
+    await expect.poll(() => markers.count()).toBeGreaterThan(0);
+    const upright = (page.viewportSize()?.width ?? 0) < (page.viewportSize()?.height ?? 0);
+    // The camera may still be moving; the buttons follow it.
+    await expect
+      .poll(
+        () =>
+          page.evaluate((narrow) => {
+            const panel = document.querySelector('.panel')?.getBoundingClientRect();
+            const problems: string[] = [];
+            for (const node of document.querySelectorAll<HTMLElement>('.tour-marker')) {
+              const box = node.getBoundingClientRect();
+              const x = box.left + box.width / 2;
+              const y = box.top + box.height / 2;
+              const id = node.dataset.marker ?? '';
+              if (document.elementFromPoint(x, y) !== node) problems.push(`${id} is covered`);
+              if (x < 0 || x > innerWidth || y < 0) problems.push(`${id} is outside`);
+              if (narrow && panel && y > panel.top) problems.push(`${id} is under the card`);
+            }
+            return problems;
+          }, upright),
+        { timeout: 15_000 },
+      )
+      .toEqual([]);
+    // On a phone the card leaves at least half of the window to the picture.
+    if (upright) {
+      const panel = await page.locator('.panel').boundingBox();
+      expect(panel?.y ?? 0).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 0) * 0.5);
+    }
+  });
+}

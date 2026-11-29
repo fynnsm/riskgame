@@ -127,8 +127,44 @@ export const TUNING = {
     bannerRange: 70,
   },
 
+  /** P-78: the slab with crates on top of the building. */
+  slab: {
+    /** Edge of one of its nine fields, the gap between two, and how thick the slab is. */
+    field: 1.5,
+    joint: 0.1,
+    thickness: 0.22,
+    /** How far it floats above the top floor, so that its tilt is seen. */
+    lift: 0.5,
+    /** The tilt at full strain, in radians, and how much it trembles per step of strain. */
+    maxTilt: 0.13,
+    tremble: 0.007,
+    crate: 0.42,
+    /** Where the crates of a field stand: three abreast in two rows at its back. */
+    crateColumns: [-0.46, 0, 0.46],
+    crateRows: [-0.48, -0.02],
+    /** The button of a field lies on the free strip at its front. */
+    fieldButton: 0.48,
+    /** What the camera shows of the scene while the slab is played on. */
+    viewSpan: 8.4,
+    viewSpanUpright: 7.2,
+  },
+  /** P-79: building plots on the building. */
+  plot: {
+    /** What the camera shows while they are played on, and how far below the top it looks. */
+    viewSpan: 9.5,
+    lift: -1,
+    /** Storm clouds hang lower than in a level, so the close camera still shows them. */
+    cloudHeight: 3.4,
+  },
+  /** P-81: the annex in front of the tower. Size of a part, the step from part to part, where it stands (left of the street lamp). */
+  annex: { block: 1.2, pitch: 1.28, x: -0.9, z: 4.3, viewSpan: 8.6 },
+  /** P-80: signs on the building. The camera shows three floors from the top. */
+  sign: { viewSpan: 8.5, lift: -2 },
   /** M-15: the site tour. Where each place lies on the plot, and how the drone flies. */
   tour: {
+    /** What an upright window shows of the plot while places on the rings are picked (P-75). */
+    viewSpanUpright: 11,
+    liftUpright: 1.2,
     spots: {
       lager: { x: -3.2, z: 2.3 },
       kran: { x: -3.3, z: -3.2 },
@@ -141,6 +177,8 @@ export const TUNING = {
       nachbarn: { x: -1.9, z: 3.9 },
       technik: { x: 1.9, z: 3.8 },
     } satisfies Record<TourPlace, { x: number; z: number }>,
+    /** P-75: radius of the inner and the outer ring the places of a phase's game stand on. */
+    ringRadius: [3.3, 4.4],
     /** The pin floats this high above its place. */
     pinHeight: 2.3,
     /** One round of the drone over the site, and where it flies. */
