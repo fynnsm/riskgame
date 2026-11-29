@@ -592,6 +592,30 @@ export const T = {
           adoptAll: 'Alle offenen übernehmen',
           seen: 'vor Ort untersucht',
         },
+        site: {
+          title: 'Drohnenflug über die Baustelle',
+          lead: 'Tippe im Bild auf eine Stelle, und die Drohne fliegt hin. Der Akku reicht nicht für alle: Wähle, wo du hinschaust.',
+          empty:
+            'Der Akku ist leer. Stellen, die du schon angeflogen hast, kannst du weiter ansehen und entscheiden.',
+          battery: (left: number) => (left === 1 ? 'Akku: 1 Anflug' : `Akku: ${left} Anflüge`),
+          entries: (n: number) => `Im Register: ${n}`,
+          legend: 'Helle Markierung: offen. Dunkle Markierung mit Strich: entschieden.',
+          legendAi:
+            'Orange mit Ausrufezeichen: von der AI markiert. Hell: offen. Dunkel mit Strich: entschieden.',
+          aiSend: (steps: number) =>
+            steps === 1
+              ? 'AI-Drohne vorausschicken (1 Anflug)'
+              : `AI-Drohne vorausschicken (${steps} Anflüge)`,
+          aiList: (open: number) =>
+            open === 0 ? 'Liste der AI ansehen' : `Liste der AI ansehen (${open} offen)`,
+          buy: (cost: number) => `Ersatzakku holen (kostet ${cost} Zeit)`,
+          finish: 'Flug beenden',
+          finishHint: 'Nach dem Flug kannst du nichts mehr ändern.',
+          list: 'Alle Stellen als Liste',
+          back: 'Zurück zur Baustelle',
+          crane: 'Satzkran: Welche Tafel kommt ins Register?',
+          spot: (place: string, title: string) => `${place}: ${title}`,
+        },
         finish: 'Erkundung abschliessen',
         finishHint: (steps: number, unseen: number) =>
           steps > 0 && unseen > 0

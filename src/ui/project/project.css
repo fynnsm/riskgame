@@ -58,3 +58,12 @@
 #app[data-mode='project'] .debug-host {
   pointer-events: none;
 }
+
+/* P-76: while a game is played in the picture, the sheet on a phone is only as tall as its
+   card needs and never covers more than half of the site. */
+@media not ((min-width: 900px) and (min-aspect-ratio: 5/4)) {
+  #app[data-site='true'][data-sheet='open']:not([data-renderer='none']) .panel {
+    height: auto;
+    max-height: 48dvh;
+  }
+}

@@ -10,7 +10,14 @@ import type { FloorRecord } from '../lean.ts';
 import { applyEffects, isCollapsed, lowestValue } from '../gauges.ts';
 import { createRng, shuffle } from '../rng.ts';
 import type { Stars } from '../scoring.ts';
-import type { FlowEvent, GameScore, PhaseContext, PhaseGame, PhaseInput } from './phase.ts';
+import type {
+  FlowEvent,
+  GameScore,
+  PhaseContext,
+  PhaseGame,
+  PhaseInput,
+  PhaseSite,
+} from './phase.ts';
 import type { Register, RiskDraw } from './register.ts';
 import { addEntry, missedRisks } from './register.ts';
 
@@ -77,6 +84,12 @@ const UINT32 = 0x1_0000_0000;
 
 function contextOf(env: PhaseEnv, run: Pick<PhaseRun, 'gameSeed'>): PhaseContext {
   return { project: env.project, phase: env.phase, draw: env.draw, seed: run.gameSeed };
+}
+
+/** P-75: what the game in play puts on the building site; null outside a game or without one. */
+export function phaseSite(run: PhaseRun, env: PhaseEnv): PhaseSite | null {
+  if (run.stage !== 'game' || !env.game.site) return null;
+  return env.game.site(run.game, contextOf(env, run), run.register);
 }
 
 export function startPhase(env: PhaseEnv, start: PhaseStart): PhaseRun {

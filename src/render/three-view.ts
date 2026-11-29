@@ -214,6 +214,8 @@ interface LotVisual {
   dirty: boolean;
   /** Time the drone started its round; -Infinity if the round is over. Null without a tour. */
   tourStart: number | null;
+  /** P-75: rounds the drone had flown when the lot was last built. */
+  droneRound: number;
   /** The pins of the tour in the lot's own coordinates; for the buttons of the interface. */
   pins: { siteId: string; position: Vector3; selected: boolean }[];
   /** Where the drone hovers; it glides after the place that is open. */
@@ -770,7 +772,12 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
   ): void {
     const T = TUNING.tour;
     markers.forEach((marker, index) => {
-      const spot = T.spots[marker.ort];
+      // P-75: a place of a phase's game lies on a ring round the building; the tour of a
+      // level keeps its fixed spots.
+      const radius = marker.at ? T.ringRadius[marker.at.ring] : 0;
+      const spot = marker.at
+        ? { x: Math.sin(marker.at.angle) * radius, z: Math.cos(marker.at.angle) * radius }
+        : T.spots[marker.ort];
       const prop = chunks.length;
       chunks.push({
         kind: 'fixed',
@@ -959,6 +966,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       animated: false,
       dirty: true,
       tourStart: null,
+      droneRound: 0,
       pins: [],
       drone:
         previous?.drone ??
@@ -1259,6 +1267,10 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       const untouched = lot.tour.every((marker) => !marker.judged && marker.verdict === null);
       visual.tourStart = previous?.tourStart ?? -Infinity;
       if (fresh && untouched && previous !== undefined && !reducedMotion) visual.tourStart = clock;
+      // P-75: in a phase's game the drone flies again whenever the game sends it round.
+      visual.droneRound = lot.droneRound ?? 0;
+      const sentRound = previous !== undefined && visual.droneRound > previous.droneRound;
+      if (sentRound && !fresh && !reducedMotion) visual.tourStart = clock;
     }
 
     const tower = buildMesh(parts);

@@ -2,10 +2,10 @@ import type { ProjectContent } from '../../content/project-schema.ts';
 import { PHASE_COUNT } from '../../content/project-schema.ts';
 import type { Option } from '../../content/schema.ts';
 import type { PhaseEnv, PhaseRun } from '../../core/project/flow.ts';
-import { phaseOptions, phaseSituation } from '../../core/project/flow.ts';
+import { phaseOptions, phaseSite, phaseSituation } from '../../core/project/flow.ts';
 import type { FlowEvent, PhaseGame, PhaseInput } from '../../core/project/phase.ts';
 import { projectSceneModel, towerFloors } from '../../core/project/scene.ts';
-import type { RenderStats, SceneView } from '../../core/scene.ts';
+import type { MarkerSpot, RenderStats, SceneView } from '../../core/scene.ts';
 import { criticalGauges } from '../../core/gauges.ts';
 import type { Sound } from '../../audio/sound.ts';
 import { TUNING } from '../../render/tuning.ts';
@@ -31,7 +31,7 @@ import { buildErrorReport } from '../../logging/report.ts';
 import type { ProgressStore } from '../../storage/progress-store.ts';
 import type { App, AppEnvironment } from '../app.ts';
 import { button, clear, el, icon } from '../dom.ts';
-import type { PhaseView } from '../phases/view.ts';
+import type { PhaseView, PhaseViewContext } from '../phases/view.ts';
 import { errorScreen } from '../screens.ts';
 import { T } from '../texts.ts';
 import {
@@ -119,6 +119,11 @@ export function createProjectApp(options: ProjectAppOptions): App {
 
   const canvasHost = el('div', { class: 'canvas-host', attrs: { 'aria-hidden': 'true' } });
   const debugHost = el('div', { class: 'debug-host' });
+  /**
+   * P-76: one button per place of the game, laid over its pin in the picture. Pointer only:
+   * the card of the game offers the same by keyboard, so these stay out of its way.
+   */
+  const markerHost = el('div', { class: 'tour-markers', attrs: { 'aria-hidden': 'true' } });
   const hudHost = el('div', { class: 'hud-host' });
   const panel = el('main', { class: 'panel' });
   const menuButton = button('', () => toggle('menu'), { class: 'btn-menu', testId: 'menu' });
@@ -423,23 +428,72 @@ export function createProjectApp(options: ProjectAppOptions): App {
     render();
   }
 
-  function gameScreen(): HTMLElement {
+  /** P-76: the game is drawn on the site and its places can be picked there. */
+  function onSite(): boolean {
+    return hasPicture() && run !== null && phase !== null && phaseSite(run, phase) !== null;
+  }
+
+  function gameView(): PhaseView {
+    const found = views[(run as PhaseRun).phaseNr - 1];
+    if (!found) throw new Error(`No view for phase ${(run as PhaseRun).phaseNr}`);
+    return found;
+  }
+
+  function gameContext(): PhaseViewContext {
     const current = run as PhaseRun;
     const env_ = phase as PhaseEnv;
-    const view = views[current.phaseNr - 1];
-    if (!view) throw new Error(`No view for phase ${current.phaseNr}`);
-    return view.render(
-      current.game,
-      {
-        project: env_.project,
-        phase: env_.phase,
-        draw: env_.draw,
-        register: current.register,
-        gauges: current.gauges,
-        showDraftLabels: options.showDraftLabels ?? false,
-      },
-      send,
-    );
+    return {
+      project: env_.project,
+      phase: env_.phase,
+      draw: env_.draw,
+      register: current.register,
+      gauges: current.gauges,
+      showDraftLabels: options.showDraftLabels ?? false,
+      picture: onSite(),
+    };
+  }
+
+  function gameScreen(): HTMLElement {
+    return gameView().render((run as PhaseRun).game, gameContext(), send);
+  }
+
+  /** Where the view last said the pins are. It only reports again when they move. */
+  let pinSpots: readonly MarkerSpot[] = [];
+
+  /** P-76: puts the buttons over the pins, and takes them away while no game is on the site. */
+  function placeMarkers(): void {
+    const active = run !== null && run.stage === 'game' && overlay === 'none' && onSite();
+    const shown = active ? pinSpots : [];
+    const wanted = new Set(shown.map((spot) => spot.siteId));
+    for (const marker of [...markerHost.children]) {
+      if (!wanted.has((marker as HTMLElement).dataset.marker ?? '')) marker.remove();
+    }
+    for (const spot of shown) {
+      let marker = [...markerHost.children].find(
+        (node): node is HTMLButtonElement =>
+          node instanceof HTMLButtonElement && node.dataset.marker === spot.siteId,
+      );
+      if (!marker) {
+        marker = el('button', {
+          class: 'tour-marker',
+          attrs: { type: 'button', tabindex: '-1', 'data-marker': spot.siteId },
+        });
+        marker.addEventListener('click', () => pickSpot(spot.siteId));
+        markerHost.append(marker);
+      }
+      marker.title =
+        gameView().spotName?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
+      marker.style.left = `${spot.x}px`;
+      marker.style.top = `${spot.y}px`;
+    }
+  }
+
+  function pickSpot(spotId: string): void {
+    if (!run || run.stage !== 'game' || overlay !== 'none') return;
+    logger.info('project.site.picked', { phaseNr: run.phaseNr, spotId });
+    // On a phone the sheet may be folded away; the card must be seen.
+    if (sheet === 'collapsed') setSheet('open');
+    gameView().pick?.(spotId, run.game, gameContext(), send);
   }
 
   function buildScreen(): HTMLElement {
@@ -532,8 +586,12 @@ export function createProjectApp(options: ProjectAppOptions): App {
       menuButton.hidden = overlay === 'error';
       root.dataset.mode = 'project';
       if (view && content) {
-        view.render(projectSceneModel(content, project, run, { entered: inPlay }));
+        const site = inPlay && run && phase ? phaseSite(run, phase) : null;
+        view.render(projectSceneModel(content, project, run, { entered: inPlay }, site));
       }
+      // P-76: with the game in the picture the card stays short, so the site is seen.
+      root.dataset.site = String(overlay === 'none' && inPlay && run?.stage === 'game' && onSite());
+      placeMarkers();
       updateInsets();
       renderDebug();
       root.dataset.stage = overlay === 'none' && inPlay ? (run?.stage ?? 'final') : 'none';
@@ -617,7 +675,7 @@ export function createProjectApp(options: ProjectAppOptions): App {
   return {
     start(): void {
       clear(root);
-      root.append(canvasHost, topBar, panel, sheetButton, debugHost);
+      root.append(canvasHost, markerHost, topBar, panel, sheetButton, debugHost);
       root.dataset.sheet = sheet;
       sheetButton.textContent = T.sheet.collapse;
       sheetButton.setAttribute('aria-expanded', 'true');
@@ -636,6 +694,10 @@ export function createProjectApp(options: ProjectAppOptions): App {
       if (content && options.rendererName !== 'none') {
         try {
           view = options.createView(canvasHost);
+          view.onMarkers((spots) => {
+            pinSpots = spots;
+            placeMarkers();
+          });
         } catch (cause) {
           // The project must stay playable without graphics (G-06, N-207).
           logger.error('render.init.failed', errorData(cause));

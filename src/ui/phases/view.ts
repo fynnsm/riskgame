@@ -15,6 +15,12 @@ export interface PhaseViewContext<G = unknown> {
   readonly gauges: Gauges;
   /** True for authors: marks draft content (F-906). */
   readonly showDraftLabels: boolean;
+  /**
+   * P-76: true where the game is drawn on the building site and its places can be picked in
+   * the picture. The screen is then the short card beside the picture; without a picture it
+   * is the whole game as text.
+   */
+  readonly picture: boolean;
 }
 
 /**
@@ -24,13 +30,28 @@ export interface PhaseViewContext<G = unknown> {
  * Rules for every implementation:
  * - Return one element with class `screen` and `data-screen="game"`.
  * - Exactly one heading carries `data-focus` (use `heading()`), so focus lands there (G-57).
- * - Plain HTML, usable by keyboard, complete without 3D (M-04, G-06). Buttons with
+ * - Plain HTML, usable by keyboard, complete without 3D (M-04, G-06). A game that is drawn on
+ *   the building site (P-75) also offers `pick`, and keeps its card short while
+ *   `ctx.picture` is true. Buttons with
  *   `data-key="1"` to `"4"` answer to those keys, the one with `primary: true` to Enter.
  * - Text only via `textContent` (S-04); every string from `T.project.phases.<id>`.
  */
 export interface PhaseView<S = unknown, G = unknown> {
   readonly id: PhaseId;
   render(state: S, ctx: PhaseViewContext<G>, send: (input: PhaseInput) => void): HTMLElement;
+  /**
+   * P-76: a place of the game was picked in the picture (`PhaseSite`). Sends the input that
+   * stands for it, or none if nothing can be done there. Pointer only: every such input must
+   * also be reachable from `render` by keyboard.
+   */
+  pick?(
+    spotId: string,
+    state: S,
+    ctx: PhaseViewContext<G>,
+    send: (input: PhaseInput) => void,
+  ): void;
+  /** P-76: what a place in the picture is called, for the tooltip of its button. */
+  spotName?(spotId: string, state: S, ctx: PhaseViewContext<G>): string;
 }
 
 /** Same idea as `definePhaseGame`: written with its own types, used without them. */

@@ -97,6 +97,16 @@ Definiert in `src/ui/phases/view.ts`. Schreibe das Modul mit `definePhaseView<De
 - Keine Regeln in der Darstellung. Sie liest den Zustand und sendet Eingaben mit `send({ type: ... })`.
 - Elemente, die Tests brauchen, bekommen `data-testid`.
 - Das Bild (der Turm, P-72) gehört dem Ablauf, nicht der Spielart: Endet deine Spielart, setzt der Ablauf ihr Stockwerk nach deinen Punkten (P-70).
+- Gespielt wird im Bild (P-75, P-76), siehe den nächsten Abschnitt. Ohne Bild (`ctx.picture` ist falsch) ist die Darstellung das ganze Spiel als Text.
+
+## Das Spielfeld im Bild: `site`
+
+Eine Spielart kann ihr Spielfeld auf die Baustelle legen (Requirements 14.12). Das Vorbild ist Phase 1.
+
+- **Regeln:** `site(state, ctx, register)` im `PhaseGame` gibt ein `PhaseSite` zurück (`src/core/project/phase.ts`): Stellen mit Markierung (`tour`, Typ `TourMarker` aus `src/core/scene.ts`) und die Zahl der Runden der Drohne. `ringSlots()` aus `src/core/project/site.ts` verteilt Gruppen von Stellen rund um das Gebäude. Die Funktion ist rein und verrät nichts, was die Auswertung erst zeigen soll.
+- **Bild:** `src/render/three-view.ts` zeichnet, was `LotModel` beschreibt. Braucht eine Spielart ein neues Bauteil (Kisten, Risse, Gerüste), kommt es als neues, allgemeines Feld in `PhaseSite` und `LotModel` dazu und wird dort gezeichnet. Das Bild enthält keine Regeln.
+- **Darstellung:** `pick(spotId, state, ctx, send)` sendet die Eingabe für eine Stelle, die im Bild angeklickt wurde; `spotName` benennt sie. Solange `ctx.picture` wahr ist, zeigt `render` nur eine kurze Karte: was gerade offen ist und die wenigen Knöpfe dazu. Jede Eingabe, die `pick` sendet, muss auch in der Karte mit der Tastatur erreichbar sein (M-04).
+- **Tests:** `site` als Unit-Test; ein End-to-End-Test in 3D in `tests/e2e/project-3d.spec.ts` (Stelle anklicken, Tastaturweg, Neuladen). Die Tests als Text bleiben, wie sie sind.
 
 ## Tests
 

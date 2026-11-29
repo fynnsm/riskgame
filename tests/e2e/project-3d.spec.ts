@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { BALANCE } from '../../src/core/balance.ts';
 import { TUNING } from '../../src/render/tuning.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import type { Table } from './support/project.ts';
@@ -215,4 +216,84 @@ test('runs the 3D view of the project with reduced motion and without WebGL as t
   await page.getByTestId('project-begin').click();
   await expect(screen(page, 'feedback')).toBeVisible();
   await expect(page.locator('.canvas-host canvas')).toHaveCount(0);
+});
+
+/** A button over a pin that nothing else covers, so a real click reaches it. */
+async function clickFreeMarker(page: Page): Promise<string> {
+  const markers = page.locator('.tour-marker');
+  await expect.poll(() => markers.count()).toBeGreaterThan(0);
+  const id = await page.evaluate(() => {
+    for (const node of document.querySelectorAll<HTMLElement>('.tour-marker')) {
+      const box = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      if (hit === node) return node.dataset.marker ?? null;
+    }
+    return null;
+  });
+  if (!id) throw new Error('every marker is covered');
+  await page.locator(`.tour-marker[data-marker="${id}"]`).click();
+  return id;
+}
+
+test('plays the exploration on the building site: a place is picked in the picture (P-76, P-116)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(0));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-view', 'site');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // One pin per risk drawn, each with its button.
+  const drawn = BALANCE.project.draw.echt + BALANCE.project.draw.schein;
+  await expect(page.locator('.tour-marker')).toHaveCount(drawn);
+  const steps = Number(await page.getByTestId('erk-steps').getAttribute('data-value'));
+
+  const picked = await clickFreeMarker(page);
+  await expect(game).toHaveAttribute('data-view', 'clue');
+  await page.getByTestId('erk-enter-0').click();
+  await expect(game).toHaveAttribute('data-view', 'site');
+  await expect(page.getByTestId('erk-steps')).toHaveAttribute('data-value', String(steps - 1));
+  await expect(page.getByTestId('erk-entries')).toHaveAttribute('data-value', '1');
+
+  // The same flight by keyboard: the list names every place (M-04).
+  await page.getByTestId('erk-all').locator('summary').click();
+  const other = page.locator(`[data-testid^="erk-fly-"]:not([data-testid="erk-fly-${picked}"])`);
+  await other.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(game).toHaveAttribute('data-view', 'clue');
+  await expect(page.getByTestId('erk-steps')).toHaveCount(0);
+
+  // A reload leads back to the open place; the pins are there again.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(game).toHaveAttribute('data-view', 'clue');
+  await expect(page.locator('.tour-marker')).toHaveCount(drawn);
+  await page.getByTestId('erk-back').click();
+  await expect(page.getByTestId('erk-steps')).toHaveAttribute('data-value', String(steps - 2));
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('takes the pins away when the game is over or the register is opened (P-76)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(0));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  await expect.poll(() => page.locator('.tour-marker').count()).toBeGreaterThan(0);
+  await page.getByTestId('register-open').click();
+  await expect(app(page)).toHaveAttribute('data-site', 'false');
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await page.getByTestId('register-open').click();
+  await expect.poll(() => page.locator('.tour-marker').count()).toBeGreaterThan(0);
+  await page.getByTestId('erk-finish').click();
+  await expect(screen(page, 'game')).toHaveAttribute('data-view', 'review');
+  await page.getByTestId('next').click();
+  await expect(screen(page, 'situation')).toBeVisible();
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await expect(screen(page, 'error')).toHaveCount(0);
 });

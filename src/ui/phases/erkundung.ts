@@ -51,8 +51,14 @@ function stateText(clue: ClueState): string {
 }
 
 /** A wide button with a name and a line below it. */
-function row(name: string, detail: string, onClick: () => void, testId: string): HTMLElement {
-  const node = button('', onClick, { class: 'phase-erkundung-row', testId });
+function row(
+  name: string,
+  detail: string,
+  onClick: () => void,
+  testId: string,
+  disabled = false,
+): HTMLElement {
+  const node = button('', onClick, { class: 'phase-erkundung-row', testId, disabled });
   node.append(
     el('span', { class: 'phase-erkundung-row-name', text: name }),
     el('span', { class: 'phase-erkundung-row-state', text: detail }),
@@ -178,6 +184,74 @@ function place(state: ErkundungState, ctx: Ctx, send: Send, ort: string): HTMLEl
   ]);
 }
 
+/**
+ * P-116: the card beside the picture while the drone is over the site. The places are picked
+ * in the picture; the list below offers the same flights by keyboard.
+ */
+function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
+  const S = X.site;
+  const cost = B.brainstorm.costSteps;
+  const openSuggestions = state.clues.filter(
+    (c) => isSuggested(state, c) && !c.seen && c.decision === 'offen',
+  ).length;
+  const unseen = erkundungCounts(state).unexamined;
+  const empty = state.stepsLeft === 0;
+  return frame('site', [
+    heading(S.title),
+    el('p', { text: empty ? S.empty : S.lead }),
+    el('p', { class: 'phase-erkundung-status', attrs: { 'aria-live': 'polite' } }, [
+      el('span', {
+        class: 'phase-erkundung-chip',
+        text: S.battery(state.stepsLeft),
+        attrs: { 'data-testid': 'erk-steps', 'data-value': String(state.stepsLeft) },
+      }),
+      el('span', {
+        class: 'phase-erkundung-chip',
+        text: S.entries(ctx.register.entries.length),
+        attrs: { 'data-testid': 'erk-entries', 'data-value': String(ctx.register.entries.length) },
+      }),
+    ]),
+    el('p', { class: 'muted small', text: state.brainstormed ? S.legendAi : S.legend }),
+    el('div', { class: 'actions' }, [
+      state.brainstormed
+        ? button(S.aiList(openSuggestions), () => send({ type: 'ai' }), { testId: 'erk-ai' })
+        : button(S.aiSend(cost), () => send({ type: 'brainstorm' }), {
+            testId: 'erk-brainstorm',
+            disabled: state.stepsLeft < cost,
+          }),
+      canBuyStep(state)
+        ? button(S.buy(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
+            testId: 'erk-buy-step',
+          })
+        : null,
+      button(S.finish, () => send({ type: 'finish' }), {
+        primary: empty || unseen === 0,
+        testId: 'erk-finish',
+      }),
+    ]),
+    el('details', { class: 'phase-erkundung-all', attrs: { 'data-testid': 'erk-all' } }, [
+      el('summary', { text: S.list }),
+      ...ctx.project.orte.map((place) => {
+        const here = state.clues.filter((c) => c.ort === place.id && !c.fixed);
+        if (here.length === 0) return null;
+        return el('div', { class: 'phase-erkundung-list' }, [
+          el('h3', { text: place.name }),
+          ...here.map((clue) =>
+            row(
+              clueContent(ctx, clue)?.titel ?? clue.clueId,
+              stateText(clue),
+              () => send({ type: 'fly', clueId: clue.clueId }),
+              `erk-fly-${clue.clueId}`,
+              !clue.seen && empty,
+            ),
+          ),
+        ]);
+      }),
+    ]),
+    el('p', { class: 'muted small', text: S.finishHint }),
+  ]);
+}
+
 function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
   const content = clueContent(ctx, clue);
   const chosen = clue.decision === 'aufgenommen' ? clue.wording : null;
@@ -203,18 +277,21 @@ function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
     heading(content?.titel ?? clue.clueId),
     el('p', { text: content?.text ?? '', attrs: { 'data-testid': 'erk-clue-text' } }),
     clue.unchecked && !clue.fixed ? el('p', { class: 'notice', text: X.adoptedNote }) : null,
-    el('h2', { text: X.question }),
+    el('h2', { text: ctx.picture ? X.site.crane : X.question }),
     el('p', {
       class: 'muted small',
       text: `${X.yourChoice}: ${stateText(clue)}`,
       attrs: { 'data-testid': 'erk-decision', 'data-decision': clue.decision },
     }),
-    el('div', { class: 'options' }, [
+    // P-116: beside the picture the wordings hang from the jib of a crane.
+    el('div', { class: ctx.picture ? 'options phase-erkundung-crane' : 'options' }, [
       // P-104: numbered by position and all alike; nothing shows which wording is the clean one.
       ...clue.options.map((_, index) =>
         option(
           index + 1,
-          X.enterAs(wordingOf(ctx, clue, index).text),
+          ctx.picture
+            ? wordingOf(ctx, clue, index).text
+            : X.enterAs(wordingOf(ctx, clue, index).text),
           () => send({ type: 'enter', clueId: clue.clueId, wording: index }),
           `erk-enter-${index}`,
           chosen === index,
@@ -229,9 +306,13 @@ function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
       ),
     ]),
     el('div', { class: 'actions' }, [
-      button(X.toPlace(placeName(ctx, clue.ort)), () => send({ type: 'visit', ort: clue.ort }), {
-        testId: 'erk-back',
-      }),
+      ctx.picture
+        ? button(X.site.back, () => send({ type: 'overview' }), { testId: 'erk-back' })
+        : button(
+            X.toPlace(placeName(ctx, clue.ort)),
+            () => send({ type: 'visit', ort: clue.ort }),
+            { testId: 'erk-back' },
+          ),
     ]),
   ]);
 }
@@ -292,7 +373,7 @@ function aiView(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
       state.brainstormed && anyOpen
         ? button(X.ai.adoptAll, () => send({ type: 'adoptAll' }), { testId: 'erk-adopt-all' })
         : null,
-      button(X.toOverview, () => send({ type: 'overview' }), {
+      button(ctx.picture ? X.site.back : X.toOverview, () => send({ type: 'overview' }), {
         primary: true,
         testId: 'erk-overview',
       }),
@@ -375,12 +456,25 @@ export const erkundungView = definePhaseView<ErkundungState, ErkundungSpiel>({
   render(state, ctx, send) {
     if (state.stage !== 'erkunden') return review(state, ctx, send);
     const { where } = state;
-    if (where.kind === 'place') return place(state, ctx, send, where.ort);
     if (where.kind === 'ai') return aiView(state, ctx, send);
     if (where.kind === 'clue') {
       const clue = state.clues.find((c) => c.clueId === where.clueId);
       if (clue) return clueView(ctx, send, clue);
     }
+    // P-116: in the picture all places are in view at once, so there is no page per place.
+    if (ctx.picture) return siteCard(state, ctx, send);
+    if (where.kind === 'place') return place(state, ctx, send, where.ort);
     return overview(state, ctx, send);
+  },
+  pick(spotId, state, _ctx, send) {
+    const clue = state.clues.find((c) => c.clueId === spotId);
+    if (state.stage !== 'erkunden' || !clue || clue.fixed) return;
+    if (!clue.seen && state.stepsLeft === 0) return;
+    send({ type: 'fly', clueId: clue.clueId });
+  },
+  spotName(spotId, state, ctx) {
+    const clue = state.clues.find((c) => c.clueId === spotId);
+    if (!clue) return '';
+    return X.site.spot(placeName(ctx, clue.ort), clueContent(ctx, clue)?.titel ?? '');
   },
 });

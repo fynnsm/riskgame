@@ -141,6 +141,8 @@ export const TUNING = {
       nachbarn: { x: -1.9, z: 3.9 },
       technik: { x: 1.9, z: 3.8 },
     } satisfies Record<TourPlace, { x: number; z: number }>,
+    /** P-75: radius of the inner and the outer ring the places of a phase's game stand on. */
+    ringRadius: [3.3, 4.4],
     /** The pin floats this high above its place. */
     pinHeight: 2.3,
     /** One round of the drone over the site, and where it flies. */

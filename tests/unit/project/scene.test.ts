@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PhaseRun } from '../../../src/core/project/flow.ts';
+import { phaseSite } from '../../../src/core/project/flow.ts';
 import type { PlayStyle } from '../../../src/core/project/phase.ts';
 import type { ProjectSave } from '../../../src/core/project/project.ts';
 import {
@@ -198,5 +199,68 @@ describe('the picture of the project (P-72)', () => {
     expect(towerStars(withStars([3, 3, 2, 2, 2]))).toBe(2);
     expect(towerStars(withStars([1, 1, 1, 2, 2]))).toBe(1);
     expect(towerStars(startProject(content, 1))).toBe(0);
+  });
+});
+
+describe('the game of a phase on the building site (P-75)', () => {
+  const marker = {
+    siteId: 'S-1',
+    ort: 'lager' as const,
+    marked: false,
+    judged: false,
+    verdict: null,
+    selected: false,
+    at: { angle: 1, ring: 0 as const },
+  };
+  const withSite = PLACEHOLDERS.map((game, i) =>
+    i === 0 ? { ...game, site: () => ({ tour: [marker], droneRound: 2 }) } : game,
+  );
+
+  it('asks the game for its site while it is played, and no longer once it is over', () => {
+    const save = startProject(content, 11);
+    const env = phaseEnv(content, withSite, save);
+    const start = { save, run: beginPhase(env, save) };
+    expect(phaseSite(start.run, env)).toBeNull();
+    let { run } = start;
+    let current = save;
+    while (run.stage !== 'game') {
+      ({ save: current, run } = play(current, run, { type: 'continue' }, env));
+    }
+    expect(phaseSite(run, env)).toEqual({ tour: [marker], droneRound: 2 });
+    const model = projectSceneModel(content, current, run, ENTERED, phaseSite(run, env));
+    expect(model.lots[0]?.tour).toEqual([marker]);
+    expect(model.lots[0]?.droneRound).toBe(2);
+
+    ({ save: current, run } = play(current, run, { type: 'finish' }, env));
+    expect(run.stage).not.toBe('game');
+    expect(phaseSite(run, env)).toBeNull();
+    // A site handed over too late is not drawn either.
+    const late = projectSceneModel(content, current, run, ENTERED, {
+      tour: [marker],
+      droneRound: 2,
+    });
+    expect(late.lots[0]?.tour).toBeNull();
+  });
+
+  it('has no site for a game without one, and none on the start page', () => {
+    const save = startProject(content, 11);
+    const env = phaseEnv(content, games, save);
+    let run = beginPhase(env, save);
+    let current = save;
+    while (run.stage !== 'game') {
+      ({ save: current, run } = play(current, run, { type: 'continue' }, env));
+    }
+    expect(phaseSite(run, env)).toBeNull();
+    const idle = projectSceneModel(
+      content,
+      current,
+      run,
+      { entered: false },
+      {
+        tour: [marker],
+        droneRound: 0,
+      },
+    );
+    expect(idle.lots[0]?.tour).toBeNull();
   });
 });

@@ -52,3 +52,61 @@
 .phase-erkundung-review h3 {
   margin: 0 0 4px;
 }
+
+/* P-116: the card beside the picture. */
+.phase-erkundung-chip {
+  padding: 2px 10px;
+  border: 2px solid var(--dark);
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.phase-erkundung-all {
+  margin: 12px 0 4px;
+}
+
+.phase-erkundung-all summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.phase-erkundung-all h3 {
+  margin: 10px 0 0;
+  font-size: 1rem;
+}
+
+/* The jib of the crane: a striped beam, and a cable down to every sign. */
+.phase-erkundung-crane {
+  position: relative;
+  padding-top: 26px;
+  gap: 18px;
+}
+
+.phase-erkundung-crane::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(-45deg, #f2b705 0 12px, var(--dark) 12px 24px);
+}
+
+.phase-erkundung-crane .option {
+  position: relative;
+}
+
+.phase-erkundung-crane .option::before {
+  content: '';
+  position: absolute;
+  left: 28px;
+  bottom: 100%;
+  width: 3px;
+  height: 18px;
+  background: var(--dark);
+}
+
+.phase-erkundung-crane .option:first-child::before {
+  height: 16px;
+}

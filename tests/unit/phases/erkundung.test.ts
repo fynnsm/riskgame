@@ -674,3 +674,100 @@ describe('replay and the whole project', () => {
     expect(typeof report.finished).toBe('boolean');
   });
 });
+
+describe('the drone flight in the picture (P-114, P-115)', () => {
+  const site = (table: Table) => {
+    if (!game.site) throw new Error('the exploration has no site');
+    return game.site(table.state, table.ctx, table.register);
+  };
+
+  it('flies to a place: examines its clue for one step and opens it, wherever the player was', () => {
+    const start = begin();
+    const clue = clueOf(start, (c) => !c.fixed);
+    const after = send(start, { type: 'fly', clueId: clue.clueId });
+    expect(after.state.stepsLeft).toBe(B.steps - 1);
+    expect(after.state.where).toEqual({ kind: 'clue', clueId: clue.clueId });
+    expect(clueOf(after, (c) => c.clueId === clue.clueId).seen).toBe(true);
+    expect(after.events).toEqual(['phase.erkundung.examine']);
+  });
+
+  it('flies back to an examined place for nothing, even with an empty battery', () => {
+    let table = begin();
+    const first = clueOf(table, (c) => !c.fixed);
+    table = send(table, { type: 'fly', clueId: first.clueId }, { type: 'overview' });
+    table = { ...table, state: { ...table.state, stepsLeft: 0 } };
+    const again = send(table, { type: 'fly', clueId: first.clueId });
+    expect(again.state.stepsLeft).toBe(0);
+    expect(again.state.where).toEqual({ kind: 'clue', clueId: first.clueId });
+  });
+
+  it('refuses a flight without battery, to an unknown place and to a risk already entered', () => {
+    const empty = begin();
+    const clue = clueOf(empty, (c) => !c.fixed);
+    const drained = { ...empty, state: { ...empty.state, stepsLeft: 0 } };
+    expect(() => send(drained, { type: 'fly', clueId: clue.clueId })).toThrow(GameError);
+    expect(() => send(empty, { type: 'fly', clueId: 'H-99' })).toThrow(GameError);
+    expect(() => send(empty, { type: 'fly' })).toThrow(GameError);
+    const draw = drawRisks(project, 99);
+    const known = begin(
+      addEntry(emptyRegister(), { riskId: draw.echt[0] as string, origin: 'erkundung', phase: 1 }),
+    );
+    const fixed = clueOf(known, (c) => c.fixed);
+    expect(() => send(known, { type: 'fly', clueId: fixed.clueId })).toThrow(GameError);
+  });
+
+  it('puts every clue on the site, grouped by its place, and gives nothing away', () => {
+    const table = begin();
+    const { tour, droneRound } = site(table);
+    expect(tour.map((m) => m.siteId).sort()).toEqual(table.state.clues.map((c) => c.clueId).sort());
+    expect(droneRound).toBe(0);
+    expect(tour.every((m) => !m.marked && !m.judged && m.verdict === null && !m.selected)).toBe(
+      true,
+    );
+    // Clues of one place share a prop; the slots are all different.
+    for (const marker of tour) {
+      const clue = clueOf(table, (c) => c.clueId === marker.siteId);
+      const mate = tour.find((m) => clueOf(table, (c) => c.clueId === m.siteId).ort === clue.ort);
+      expect(marker.ort).toBe(mate?.ort);
+    }
+    expect(new Set(tour.map((m) => m.at?.angle)).size).toBe(tour.length);
+  });
+
+  it('marks what the AI suggests once its drone has flown, and the place that is open', () => {
+    let table = send(begin(), { type: 'brainstorm' });
+    const marked = site(table).tour.filter((m) => m.marked);
+    expect(marked).toHaveLength(B.brainstorm.echt + B.brainstorm.schein);
+    expect(site(table).droneRound).toBe(1);
+    const clue = clueOf(table, (c) => !c.fixed);
+    table = send(table, { type: 'fly', clueId: clue.clueId });
+    expect(
+      site(table)
+        .tour.filter((m) => m.selected)
+        .map((m) => m.siteId),
+    ).toEqual([clue.clueId]);
+    table = send(table, { type: 'dismiss', clueId: clue.clueId });
+    const pin = site(table).tour.find((m) => m.siteId === clue.clueId);
+    expect(pin?.judged).toBe(true);
+    expect(pin?.selected).toBe(false);
+    expect(pin?.verdict).toBeNull();
+  });
+
+  it('shows right and wrong only in the review, and only for what the player touched', () => {
+    let table = begin();
+    const real = clueOf(table, (c) => c.real);
+    const apparent = clueOf(table, (c) => !c.real);
+    table = send(
+      table,
+      { type: 'fly', clueId: real.clueId },
+      { type: 'dismiss', clueId: real.clueId },
+      { type: 'fly', clueId: apparent.clueId },
+      { type: 'dismiss', clueId: apparent.clueId },
+      { type: 'finish' },
+    );
+    const { tour } = site(table);
+    expect(tour.find((m) => m.siteId === real.clueId)?.verdict).toBe('wrong');
+    expect(tour.find((m) => m.siteId === apparent.clueId)?.verdict).toBe('right');
+    expect(tour.filter((m) => m.verdict === null)).toHaveLength(tour.length - 2);
+    expect(tour.some((m) => m.selected)).toBe(false);
+  });
+});

@@ -24,6 +24,18 @@ export interface TourMarker {
   verdict: 'right' | 'wrong' | null;
   /** True for the place whose card is open. */
   selected: boolean;
+  /**
+   * P-75: where the place lies if it is not one of the fixed spots of the tour: an angle
+   * round the building in radians and the inner (0) or outer (1) ring. `ort` then only
+   * picks the prop.
+   */
+  at?: SiteSlot;
+}
+
+/** A position round the building, free of any unit of the picture (P-75). */
+export interface SiteSlot {
+  angle: number;
+  ring: 0 | 1;
 }
 
 /** Where a place of the tour lies on the canvas, in CSS pixels from its top left corner. */
@@ -51,6 +63,11 @@ export interface LotModel {
   stars: Stars;
   /** The places of the site tour while it is walked or resolved; null at any other time. */
   tour: TourMarker[] | null;
+  /**
+   * P-75: how many rounds the drone has flown. The view flies one whenever the number
+   * rises. Absent in the game of five levels, where the drone flies once as the tour begins.
+   */
+  droneRound?: number;
   /** M-28: the event that hangs over the site or has just been resolved; null otherwise. */
   threat: ThreatMark | null;
   /** M-28: the measures taken against events; they stay on the finished building. */
