@@ -291,7 +291,13 @@ test('stays where the player scrolled to when a card is placed', async ({ page }
   expect(before).toBeGreaterThan(0);
   await field.click();
   await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'true');
-  expect(await panel.evaluate((node) => node.scrollTop)).toBe(before);
+  // The page may get shorter when the card leaves a field it shared with others; then the
+  // browser moves up by just what is missing, and no further.
+  const after = await panel.evaluate((node) => ({
+    top: node.scrollTop,
+    most: node.scrollHeight - node.clientHeight,
+  }));
+  expect(after.top).toBe(Math.min(before, after.most));
   // A new stage starts at the top again.
   await sortMatrix(page, 'ai');
   expect(await panel.evaluate((node) => node.scrollTop)).toBe(0);
