@@ -365,7 +365,7 @@ Was bis zur Abgabe noch zu tun ist, in der Reihenfolge, in der es sinnvoll ist. 
 - [ ] Regeln für Sterne, Lernziele und Neigung in der Gruppe bestätigen oder ändern (F-205, F-602, F-603)
 - [ ] Erlaubte Video-Hosts bestätigen, falls Videos dazukommen (F-504)
 - [ ] Grafik auf echten Handys prüfen: Bildrate mit der dichten Stadt, Lesbarkeit der Tafel (N-202)
-- [ ] Entscheiden, ob eine Pixel-Schrift wie in der Skizze eingebunden wird; braucht eine Schriftdatei mit passender Lizenz (S-10)
+- [ ] Entscheiden, ob eine Schrift eingebunden wird (15.1; die Pixel-Schrift der Skizze ist mit D-02 vom Tisch); braucht eine Schriftdatei mit passender Lizenz (S-10)
 - [ ] Rückmeldungen und Fehlerberichte der Gruppe abarbeiten, je mit einem Test zuerst (Q-08)
 
 ### GitHub
@@ -830,3 +830,26 @@ Entscheid Fynn, 29.11.2026: Die fünf Phasen fühlten sich «wie ein Formular au
 - **Früheres Spiel.** Ob das Spiel mit fünf Leveln unter `?klassik=1` bleibt oder entfernt wird (P-01).
 - **Die 60 Situationen der Level** bleiben in den Level-Dateien. Welche als Übergänge in die Phasen wandern, entscheidet die Gruppe; die Phasen haben vorerst je drei eigene Entwürfe.
 - **Name.** Ob «Risk Tower» noch passt (O-5).
+
+## 15. Design «Bautafel» (Update 5)
+
+Aus dem Entscheid vom 29.11.2026 (Fynn): Richtung A «Bautafel» aus dem Designvorschlag. Die Oberfläche sieht aus, als gehöre sie auf die Baustelle: weisse Tafeln, Signalgelb, dunkle Kanten, schmale kräftige Titel. Das Handy ist gleich wichtig wie der Laptop. Das Update betrifft alles rund um die Spielarten; die Bilder der Spielarten selbst (14.12) bleiben bei ihren Modulen und übernehmen den Bausatz später.
+
+Herkunft: **E** = entschieden (Fynn, 29.11.2026, Richtung A), **V** = Vorschlag von Claude, von Fynn noch nicht bestätigt. Stand: **U** = umgesetzt, **O** = offen.
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| D-01 | Ein Bausatz für die ganze Oberfläche: Alle Farben, Schriften, Radien und Kanten stehen als benannte Werte am Anfang von `src/ui/styles.css` (`:root`). Die Grundfarben sind Nachtblau (Schrift und Kanten), Tafelweiss (Karten), Signalgelb (Hauptknopf, Bautafel), Warnorange, Grün und Rot (Zustände). Neue Regeln verwenden die benannten Werte und keine eigenen Farbwerte | M | E | U |
+| D-02 | Titel, Knöpfe und kurze Beschriftungen stehen in einer schmalen, kräftigen Schrift, Lauftext in der Schrift des Geräts. Die frühere Schreibmaschinenschrift entfällt. Bis über eine eingebaute Schriftdatei entschieden ist (siehe 15.1), kommen die schmalen Schriften des Geräts zum Zug; fehlt eine, die normale | M | E | U |
+| D-03 | Knöpfe: weisse Fläche, dunkle Kante, harter Schatten nach unten, beim Drücken sinkt der Knopf ein. Der Hauptknopf einer Seite ist signalgelb, und es gibt pro Seite höchstens einen. Der Fokus der Tastatur ist an jedem Knopf mit einem Rahmen sichtbar, der sich von Weiss, Gelb und Himmel abhebt | M | E | U |
+| D-04 | Die Texttafel und alle Karten sind deckend weiss mit dunkler Kante statt halb durchsichtig | M | E | U |
+| D-05 | Der Kontrast des Bausatzes wird gemessen statt geschätzt (N-302): Ein Unit-Test liest die benannten Farben und verlangt für jedes Paar aus Schrift und Fläche, das die Oberfläche verwendet, mindestens 4.5 zu 1, für den Fokusrahmen mindestens 3 zu 1. Verletzt, bricht `npm run check` ab | M | V | U |
+| D-06 | Anzeigen mit zehn Segmenten, gross genug für das Handy: grün, orange, rot; unter der kritischen Marke zusätzlich ein Rahmen und das Wort «kritisch» (N-303). Eine Leiste zeigt, in welcher der fünf Phasen man steht | M | E | O |
+| D-07 | Handy: Die Texttafel ist niedriger als heute und lässt sich an einem Griff ziehen; der Knopf, der weiterführt, bleibt ohne Scrollen sichtbar. Das Bild behält mindestens die Hälfte der Höhe | M | E | O |
+| D-08 | Startseite als Bautafel: Schriftzug, Projekt, Bauherrin, Projektleitung, Bauzeit; ein Hauptknopf in Daumenhöhe; der Einleitungstext steht hinter «Worum es geht» | M | E | O |
+| D-09 | Phasenwechsel, Einsturz und Schluss als Schilder vor dem abgedunkelten Bild: Sterne, was die Phase gekostet hat, was als Nächstes kommt; der Schluss als Abnahmeprotokoll. Das gelb-dunkle Warnband steht nur bei Einsturz und Gefahr | S | E | O |
+| D-10 | Menü, Risikoregister, die Seite «Rechtliches» und das frühere Spiel (`?klassik=1`) im selben Bausatz | S | E | O |
+
+### 15.1 Offen
+
+- **Schriftdatei.** Vorgeschlagen ist Barlow Condensed für Titel und Barlow für Lauftext, eingebaut ins Spiel (etwa 60 bis 90 KB, nichts von fremden Servern, S-03). Die Lizenz ist die SIL Open Font License, nicht CC0; S-10 müsste dafür um «oder OFL» erweitert werden. Zu entscheiden von Fynn. Bis dahin gilt D-02 mit den Schriften des Geräts.
