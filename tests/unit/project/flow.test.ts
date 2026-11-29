@@ -4,6 +4,8 @@ import { GameError } from '../../../src/core/game.ts';
 import { startGauges } from '../../../src/core/gauges.ts';
 import type { PhaseEnv, PhaseRun } from '../../../src/core/project/flow.ts';
 import {
+  gameRating,
+  phaseFloors,
   phaseOptions,
   phaseScore,
   phaseSituation,
@@ -355,5 +357,65 @@ describe('the evaluation of a phase (P-24)', () => {
     expect(run).toMatchObject({ stage: 'result', outcome: 'completed' });
     expect(phaseScore(run)).toEqual({ points: 0, max: 0, required: 0 });
     expect(phaseStars(run)).toBe(1);
+  });
+});
+
+describe('the floors a phase adds to the tower (P-70)', () => {
+  const { goodFrom, fairFrom } = BALANCE.project.gameFloor;
+
+  it('rates the floor of the game by the share of its points', () => {
+    expect(gameRating({ points: 10, max: 10 })).toBe('gut');
+    expect(gameRating({ points: goodFrom * 100, max: 100 })).toBe('gut');
+    expect(gameRating({ points: goodFrom * 100 - 1, max: 100 })).toBe('vertretbar');
+    expect(gameRating({ points: fairFrom * 100, max: 100 })).toBe('vertretbar');
+    expect(gameRating({ points: fairFrom * 100 - 1, max: 100 })).toBe('riskant');
+    // A game with nothing to score leaves a clean floor.
+    expect(gameRating({ points: 0, max: 0 })).toBe('gut');
+  });
+
+  it('sets no floor before the game is over, then one with the gauges of that moment', () => {
+    const env = envFor(1, counterGame(2));
+    let { run } = drive(env, begin(env), [CONTINUE, CONTINUE, CONTINUE]);
+    expect(run.gameFloor).toBeNull();
+    expect(phaseFloors(run)).toEqual([]);
+    ({ run } = drive(env, run, [{ type: 'work', points: 1, zeit: -10 }]));
+    expect(phaseFloors(run)).toEqual([]);
+    ({ run } = drive(env, run, [{ type: 'work', points: 0, zeit: -6 }]));
+    const afterGame = { budget: 76, zeit: 60, stabilitaet: 76 };
+    // One of two points: below the bar for a clean floor.
+    expect(run.gameFloor).toEqual({ gauges: afterGame, rating: 'riskant' });
+    expect(phaseFloors(run)).toEqual([{ gauges: afterGame, rating: 'riskant' }]);
+  });
+
+  it('adds one floor per decision; the top floor shows the gauges of now', () => {
+    const env = envFor(1, counterGame(1));
+    let { run } = drive(env, begin(env), [
+      CONTINUE,
+      CONTINUE,
+      CONTINUE,
+      { type: 'work', points: 1 },
+    ]);
+    const afterGame = run.gauges;
+    ({ run } = drive(env, run, [pick(run, env, 'gut')]));
+    expect(phaseFloors(run)).toEqual([
+      { gauges: afterGame, rating: 'gut' },
+      { gauges: run.gauges, rating: 'gut' },
+    ]);
+    const first = run.gauges;
+    ({ run } = drive(env, run, [CONTINUE]));
+    ({ run } = drive(env, run, [pick(run, env, 'riskant')]));
+    expect(phaseFloors(run)).toEqual([
+      { gauges: afterGame, rating: 'gut' },
+      { gauges: first, rating: 'gut' },
+      { gauges: run.gauges, rating: 'riskant' },
+    ]);
+  });
+
+  it('leaves no floor of a game that brought the tower down', () => {
+    const env = envFor(1, counterGame(1));
+    const start = drive(env, begin(env), [CONTINUE, CONTINUE, CONTINUE]).run;
+    const { run } = drive(env, start, [{ type: 'work', zeit: -200 }]);
+    expect(run.outcome).toBe('collapsed');
+    expect(phaseFloors(run)).toEqual([]);
   });
 });

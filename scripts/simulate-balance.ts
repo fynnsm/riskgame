@@ -19,8 +19,11 @@ import {
 import { validateProjectJson } from '../src/content/project-validate.ts';
 import { PHASE_GAMES } from '../src/core/phases/index.ts';
 import type { ProjectBalanceProblem } from '../src/core/project/simulate.ts';
-import { projectBalanceProblems, simulateProjects } from '../src/core/project/simulate.ts';
-import { PLAY_STYLES } from '../src/core/project/phase.ts';
+import {
+  projectBalanceProblems,
+  SIM_STYLES,
+  simulateProjects,
+} from '../src/core/project/simulate.ts';
 import { readLevelFiles } from './read-levels.ts';
 import { readProjectFiles } from './read-project.ts';
 
@@ -130,6 +133,9 @@ for (const [name, json] of Object.entries(readLevelFiles())) {
 const EXPLAIN_PROJECT: Record<ProjectBalanceProblem, string> = {
   'careful-repeats': 'sorgfältig: mindestens ein Projekt muss eine Phase wiederholen',
   'risky-clean': 'riskant: mindestens ein Projekt kommt ohne Wiederholung durch',
+  'careful-low-phase': `sorgfältig: eine Phase endet mit einer Anzeige unter ${BALANCE.project.checks.carefulMinPhaseGauge}`,
+  'careful-low-end': `sorgfältig: ein Projekt endet mit einer Anzeige unter ${BALANCE.project.checks.carefulMinEndGauge}`,
+  'mixed-stuck': `gemischt: weniger als ${Math.round(BALANCE.project.checks.mixedFinishMin * 100)} % der Projekte erreichen den Schluss`,
 };
 const project = validateProjectJson(readProjectFiles(), CONTENT_RULES);
 if (!project.ok) {
@@ -144,14 +150,14 @@ if (!project.ok) {
   console.log(
     `${problems.length > 0 ? 'FEHLER' : 'OK    '}  Projekt «${project.content.project.titel}» (${BALANCE.project.checks.runs} Projekte pro Spielweise, alle fünf Phasen)`,
   );
-  for (const style of PLAY_STYLES) {
+  for (const style of SIM_STYLES) {
     const r = report[style];
     const end =
       r.lowest === null
         ? ''
-        : `, tiefste Anzeige am Schluss ${r.lowest}, mindestens ${r.minStars} Sterne`;
+        : `, tiefste Anzeige am Schluss ${r.lowest} (am Ende einer Phase ${r.lowestPhaseEnd}), mindestens ${r.minStars} Sterne`;
     console.log(
-      `          ${`${style}:`.padEnd(13)} ${percent(r.finishRate)} schliessen ab, ${percent(r.cleanRate)} ohne Wiederholung, ${percent(r.collapseRate)} mit Einsturz${end}`,
+      `          ${`${style}:`.padEnd(13)} ${percent(r.finishRate)} schliessen ab, ${percent(r.cleanRate)} ohne Wiederholung, ${percent(r.collapseRate)} mit Einsturz, ${r.retriesPerRun.toFixed(2)} Wiederholungen pro Projekt${end}`,
     );
   }
   for (const problem of problems) console.error(`          FEHLER: ${EXPLAIN_PROJECT[problem]}`);

@@ -8,7 +8,7 @@ import type { FloorRecord } from '../lean.ts';
 import { createRng } from '../rng.ts';
 import type { Stars } from '../scoring.ts';
 import type { PhaseEnv, PhaseRun, StepResult } from './flow.ts';
-import { phaseScore, phaseStars, startPhase, stepPhase } from './flow.ts';
+import { phaseFloors, phaseScore, phaseStars, startPhase, stepPhase } from './flow.ts';
 import type { FlowEvent, PhaseGame, PhaseInput } from './phase.ts';
 import type { Register, RiskDraw } from './register.ts';
 import { drawRisks, emptyRegister, isRegisterConsistent } from './register.ts';
@@ -26,7 +26,7 @@ export interface PhaseResult {
   points: number;
   max: number;
   gauges: Gauges;
-  /** One record per decision; the section of the building this phase added (P-41). */
+  /** The section of the tower this phase added: one floor for its game, one per decision (P-70). */
   floors: FloorRecord[];
   /** How many attempts the phase took. */
   attempts: number;
@@ -175,15 +175,6 @@ export function play(save: ProjectSave, run: PhaseRun, input: PhaseInput, env: P
   return { ...result, save: { ...save, inputs: [...save.inputs, input] } };
 }
 
-function floorsOf(run: PhaseRun): FloorRecord[] {
-  const top = run.history.length - 1;
-  // As in a level: the top floor shows the gauges of now (see floorRecords in progress.ts).
-  return run.history.map((c, i) => ({
-    gauges: i === top ? run.gauges : c.gaugesAfter,
-    rating: c.rating,
-  }));
-}
-
 /**
  * Leaves the evaluation of a phase. An accepted phase becomes a result and the next one
  * begins with a new checkpoint. A collapsed or rejected phase starts again from its
@@ -210,7 +201,7 @@ export function proceed(
     points: score.points,
     max: score.max,
     gauges: run.gauges,
-    floors: floorsOf(run),
+    floors: phaseFloors(run),
     attempts: save.attempt + 1,
   };
   const next: ProjectSave = {
