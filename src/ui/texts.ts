@@ -802,6 +802,95 @@ export const T = {
         gameTitle: 'Untersuchung',
         gameLead:
           'Du prüfst die Beweisstücke eines gescheiterten Nachbarprojekts und benennst die Hauptursache.',
+        draft: 'Entwurf',
+        brief: {
+          caseLabel: 'Der Fall',
+          task: (pieces: number) =>
+            `Im Dossier liegen ${pieces} Beweisstücke: Prompts, Antworten der AI, Protokolle und Nachrichten. Ordne jedes einem Befund zu. Am Schluss benennst du die Hauptursache.`,
+          verdictsHeading: 'Die vier Befunde',
+          checks: (checks: number, cost: number) =>
+            `Bist du unsicher, kannst du ein Beweisstück nachprüfen lassen. Das geht ${checks}-mal und kostet jedes Mal ${cost} Punkte Zeit.`,
+          open: 'Dossier öffnen',
+        },
+        verdicts: {
+          halluzination: 'Halluzination',
+          datenschutz: 'Datenschutzverstoss',
+          verantwortung: 'Fehlende Verantwortung',
+          in_ordnung: 'In Ordnung',
+        },
+        verdictHints: {
+          halluzination: 'Die AI behauptet etwas, das nicht stimmt oder das es nicht gibt.',
+          datenschutz: 'Vertrauliche Daten oder Personendaten gelangen an ein fremdes Werkzeug.',
+          verantwortung: 'Niemand prüft, entscheidet oder steht für das Ergebnis ein.',
+          in_ordnung: 'Hier wurde sauber gearbeitet, mit oder ohne AI.',
+        },
+        kinds: {
+          prompt: 'Prompt',
+          antwort: 'Antwort der AI',
+          protokoll: 'Protokoll',
+          nachricht: 'Nachricht',
+          dokument: 'Dokument',
+        },
+        evidence: {
+          progress: (n: number, total: number) => `Beweisstück ${n} von ${total}`,
+          check: (cost: number, left: number) =>
+            `Nachprüfen (kostet ${cost} Zeit, noch ${left}-mal möglich)`,
+          checkUsedUp: 'Nachprüfen (aufgebraucht)',
+          checkDone: 'Nachgeprüft',
+          checkResult: 'Ergebnis der Prüfung',
+          verdictHeading: 'Dein Befund',
+          keyboardHint: 'Tipp: Mit den Tasten 1 bis 4 wählst du den Befund.',
+        },
+        verdict: {
+          right: 'Richtig eingeordnet',
+          wrongKind: 'Problem erkannt, aber falsch benannt',
+          wrong: 'Falsch eingeordnet',
+          yours: 'Dein Befund',
+          truth: 'Zutreffend',
+          points: (points: number, max: number) =>
+            points === 1 ? `1 von ${max} Punkten` : `${points} von ${max} Punkten`,
+          cost: (points: number) =>
+            `Ein falscher Befund im Gutachten kostet Vertrauen: Stabilität ${points}.`,
+          checked: 'Du hast dieses Beweisstück nachgeprüft.',
+          next: 'Nächstes Beweisstück',
+          toCause: 'Zur Hauptursache',
+        },
+        cause: {
+          heading: 'Was war die Hauptursache?',
+          lead: 'Du hast alle Beweisstücke eingeordnet. Was hat das Nachbarprojekt im Kern scheitern lassen?',
+          summaryHeading: 'Das Dossier im Überblick',
+          summaryMark: { right: 'richtig', wrongKind: 'teilweise', wrong: 'falsch' },
+          optionsHeading: 'Deine Antwort',
+          keyboardHint: 'Tipp: Mit den Zifferntasten wählst du eine Antwort.',
+        },
+        causeResult: {
+          gut: 'Die Hauptursache getroffen',
+          vertretbar: 'Ein Teil der Wahrheit',
+          riskant: 'Am Kern vorbei',
+          yours: 'Deine Antwort',
+          truth: 'Die Hauptursache',
+          cost: (points: number) =>
+            `Ein Gutachten, das die Ursache verfehlt, kostet Vertrauen: Stabilität ${points}.`,
+          next: 'Zum eigenen Register',
+        },
+        report: {
+          heading: 'Der Blick auf dein eigenes Register',
+          lead: 'Dieselben Muster können auch in deinem Projekt stecken. Das Gutachten prüft darum zum Schluss dein Risikoregister.',
+          score: (points: number, max: number) => `Dein Gutachten: ${points} von ${max} Punkten.`,
+          empty:
+            'Dein Register ist leer. Es gibt nichts zu prüfen, aber auch nichts, worauf dein Projekt sich stützen könnte.',
+          aiUnchecked: 'Einträge, die auf einer ungeprüften Angabe der AI beruhen',
+          uncheckedRatings: 'Bewertungen, die ungeprüft von der AI übernommen wurden',
+          apparent: 'Einträge, die gar kein Risiko sind',
+          none: 'Keine gefunden.',
+          clean:
+            'In deinem Register findet das Gutachten keines dieser Muster. Du hast geprüft, bevor du übernommen hast.',
+          found: (n: number) =>
+            n === 1
+              ? 'Das Gutachten findet in deinem Register 1 Stelle, die zu diesen Mustern passt. Am Register ändert sich nichts; im Lebenslauf der Risiken am Schluss siehst du, was daraus wurde.'
+              : `Das Gutachten findet in deinem Register ${n} Stellen, die zu diesen Mustern passen. Am Register ändert sich nichts; im Lebenslauf der Risiken am Schluss siehst du, was daraus wurde.`,
+          close: 'Gutachten abschliessen',
+        },
       },
     },
   },

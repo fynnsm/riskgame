@@ -17,6 +17,7 @@ import {
   projectAfter,
   withCheckpoint,
 } from './support/project.ts';
+import { investigate } from './support/untersuchung.ts';
 
 /** The project in five phases is text for now and sits behind its own address (P-01, P-02). */
 const PROJECT = '/?projekt=1';
@@ -45,9 +46,11 @@ async function toFirstSituation(page: Page, phaseNr: number, careful = true): Pr
     await next(page);
   }
   await expect(screen(page, 'game')).toBeVisible();
+  // Phases 1, 2, 3 and 5 have their games; the others still show their placeholder.
   if (phaseNr === 1) await exploreCarefully(page, projectAfter(0, SEED));
   else if (phaseNr === 2) await playMatrix(page, careful ? 'truth' : 'ai');
   else if (phaseNr === 3) await playMassnahmen(page);
+  else if (phaseNr === 5) await investigate(page);
   else {
     await expect(page.getByTestId('placeholder')).toBeVisible();
     await next(page);
