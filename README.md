@@ -51,5 +51,6 @@ Der Workflow `.github/workflows/ci.yml` prüft jeden Push und Pull Request. Die 
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): Anforderungen und Stand der Umsetzung
 - [docs/IMPORT.md](docs/IMPORT.md): Format der Inhaltsdateien
 - [docs/CHECKLIST.md](docs/CHECKLIST.md): Manuelle Prüfung vor einer Veröffentlichung
+- [docs/TESTANLEITUNG.md](docs/TESTANLEITUNG.md): Anleitung für die Testrunde der Gruppe
 - [CLAUDE.md](CLAUDE.md): Arbeitsregeln für den Coding-Agenten
 - [CREDITS.md](CREDITS.md): Herkunft von Assets und Bibliotheken

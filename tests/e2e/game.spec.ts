@@ -733,6 +733,38 @@ test('shows «Baustopp» after a collapse and tapes off a building that was not 
   await expect(screen(page, 'error')).toHaveCount(0);
 });
 
+// Without stars the lead fell into the stretching middle row of the grid and grew into a
+// large white oval over the building, which on a phone looked like something failed to load.
+for (const outcome of ['collapsed', 'rejected'] as const) {
+  test(`keeps the lead a small line over the picture when the level ends ${outcome} (N2)`, async ({
+    page,
+  }) => {
+    test.slow();
+    await playLastDecision(
+      page,
+      '/?quality=0',
+      oneBefore((run) => run.outcome === outcome),
+    );
+    await expect(screen(page, 'sequence')).toHaveAttribute('data-outcome', outcome);
+    // Measured in one step inside the page: with software 3D the sequence can end between two
+    // separate questions from outside.
+    const measured = await page.waitForFunction(() => {
+      const node = document.querySelector('.sequence-lead');
+      if (!node) return null;
+      return {
+        height: node.getBoundingClientRect().height,
+        fontSize: Number.parseFloat(getComputedStyle(node).fontSize),
+      };
+    });
+    const { height, fontSize } = (await measured.jsonValue()) as {
+      height: number;
+      fontSize: number;
+    };
+    expect(height).toBeGreaterThan(0);
+    expect(height).toBeLessThanOrEqual(fontSize * 1.6 * 2 + 16);
+  });
+}
+
 /** What the page itself saw of a celebration, with its own clock. */
 interface CelebrationRecord {
   clickAt: number;

@@ -1698,7 +1698,12 @@ h1 {
     0 0 26px rgb(255 210 63 / 75%);
 }
 
+/*
+ * Without stars (collapse, rejection) the lead lands in the stretching middle row. It stays
+ * a pill under the banner instead of growing into a white oval over the building.
+ */
 #app[data-presenting='true']:not([data-renderer='none']) .sequence-lead {
+  align-self: start;
   margin: 0 0 8px;
   padding: 4px 14px;
   border-radius: 999px;
