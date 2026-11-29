@@ -31,6 +31,7 @@ import {
 import type { ChoiceRecord, LevelRun } from '../core/game.ts';
 import { findOption, findSituation } from '../core/game.ts';
 import type { Gauges } from '../core/gauges.ts';
+import { gaugeBand, litSegments } from '../core/gauges.ts';
 import type { Progress } from '../core/progress.ts';
 import { isUnlocked, levelProgress } from '../core/progress.ts';
 import type { RenderStats } from '../core/scene.ts';
@@ -96,11 +97,8 @@ export function signed(value: number): string {
   return value > 0 ? `+${value}` : `−${Math.abs(value)}`;
 }
 
-/** Colour band of a gauge. The number and the word «kritisch» carry the same information (N-303). */
-function gaugeBand(value: number): string {
-  if (value < CRITICAL_BELOW) return 'low';
-  return value < 50 ? 'mid' : 'high';
-}
+/** D-06: a gauge is a bar of this many segments; how many are lit is decided in `core`. */
+const GAUGE_SEGMENTS = 10;
 
 /** One chip per decision, like a site plan: done, current, still to come. */
 function stepper(run: LevelRun): HTMLElement {
@@ -145,13 +143,15 @@ export function gaugeMeters(gauges: Gauges, delta: Gauges | null): HTMLElement {
     GAUGE_KEYS.map((key) => {
       const value = gauges[key];
       const critical = value < CRITICAL_BELOW;
-      const fill = el('div', { class: `gauge-fill gauge-${gaugeBand(value)}` });
-      fill.style.width = `${value}%`;
+      const lit = litSegments(value, GAUGE_SEGMENTS);
+      const segments = Array.from({ length: GAUGE_SEGMENTS }, (_, index) =>
+        el('span', { class: index < lit ? 'gauge-seg gauge-seg-on' : 'gauge-seg' }),
+      );
       const change = delta ? delta[key] : 0;
       return el(
         'div',
         {
-          class: `gauge${critical ? ' gauge-critical' : ''}`,
+          class: `gauge gauge-${gaugeBand(value)}${critical ? ' gauge-critical' : ''}`,
           attrs: {
             role: 'meter',
             'aria-label': T.gauges[key],
@@ -173,13 +173,12 @@ export function gaugeMeters(gauges: Gauges, delta: Gauges | null): HTMLElement {
             // N4: hidden to the eye on narrow phones; the meter keeps its name as aria-label.
             el('span', { class: 'gauge-name', text: T.gauges[key] }),
           ]),
-          el('div', { class: 'gauge-bar', attrs: { 'aria-hidden': 'true' } }, [fill]),
           el('span', { class: 'gauge-value' }, [
             el('span', { class: 'gauge-number', text: String(value) }),
+            // D-06: read out by screen readers; to the eye the mark, the frame and the bar say it.
             critical
               ? el('span', { class: 'gauge-critical-word', text: ` · ${T.gaugeCritical}` })
               : null,
-            // On narrow phones the word gives way to a mark; frame and bar say the same.
             critical
               ? el('span', {
                   class: 'gauge-critical-mark',
@@ -188,6 +187,7 @@ export function gaugeMeters(gauges: Gauges, delta: Gauges | null): HTMLElement {
                 })
               : null,
           ]),
+          el('div', { class: 'gauge-segs', attrs: { 'aria-hidden': 'true' } }, segments),
           // The change floats beside the gauge for a moment; the feedback text lists it as well.
           change !== 0
             ? el('span', {

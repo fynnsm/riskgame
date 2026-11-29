@@ -9,6 +9,8 @@ export const BALANCE = {
     start: 76,
     /** Below this a gauge counts as critical: the label says so and the site shows a warning sign. */
     criticalBelow: 30,
+    /** From here a gauge is comfortable (green); between the two marks it is tight (D-06). */
+    comfortableFrom: 50,
   },
 
   /** F-203: content states step sizes, this table turns them into points. */

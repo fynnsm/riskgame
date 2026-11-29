@@ -66,3 +66,23 @@ export function lowestValue(gauges: Gauges): number {
 export function highestValue(gauges: Gauges): number {
   return Math.max(...GAUGE_KEYS.map((key) => gauges[key]));
 }
+
+/** D-06: how a gauge is doing, in three bands. The number and the critical mark say the same. */
+export type GaugeBand = 'high' | 'mid' | 'low';
+
+export function gaugeBand(value: number): GaugeBand {
+  if (value < BALANCE.gauge.criticalBelow) return 'low';
+  return value < BALANCE.gauge.comfortableFrom ? 'mid' : 'high';
+}
+
+/**
+ * D-06: how many of the segments of a bar are lit. One stays lit while anything is left, so an
+ * empty bar means exactly what it shows: zero, and the tower falls (F-204).
+ */
+export function litSegments(value: number, segments: number): number {
+  if (segments <= 0) return 0;
+  const { min, max } = BALANCE.gauge;
+  const held = clamp(value);
+  if (held <= min) return 0;
+  return Math.max(1, Math.round(((held - min) / (max - min)) * segments));
+}

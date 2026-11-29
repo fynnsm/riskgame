@@ -395,6 +395,12 @@ export const T = {
    */
   project: {
     eyebrow: (n: number, title: string) => `Phase ${n} von 5 · ${title}`,
+    /** D-06: the bar above the picture that says where the project stands. */
+    phaseBar: {
+      position: (n: number, total: number) => `Phase ${n} von ${total}`,
+      title: (title: string) => `: ${title}`,
+      finished: 'Projekt abgeschlossen',
+    },
     start: {
       lead: 'Ein Projekt, fünf Phasen: Du führst dieses Projekt durch den ganzen Prozess des Risikomanagements. Dein Risikoregister begleitet dich von Anfang bis Schluss.',
       phasesHeading: 'Die fünf Phasen',

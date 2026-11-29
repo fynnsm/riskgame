@@ -6,7 +6,7 @@ import type { ChoiceRecord } from '../../core/game.ts';
 import type { Gauges } from '../../core/gauges.ts';
 import type { PhaseRun } from '../../core/project/flow.ts';
 import { phaseScore, phaseStars } from '../../core/project/flow.ts';
-import type { ProjectSave } from '../../core/project/project.ts';
+import type { PhaseStep, ProjectSave } from '../../core/project/project.ts';
 import { projectStars } from '../../core/project/project.ts';
 import type { Lifecycle, Register, RegisterEntry } from '../../core/project/register.ts';
 import type { RenderStats } from '../../core/scene.ts';
@@ -44,6 +44,36 @@ function screen(name: string, children: (Node | null)[], attrs: Record<string, s
 /** The gauges of the project, shown above every screen once a project runs. */
 export function projectHud(gauges: Gauges, delta: Gauges | null): HTMLElement {
   return el('div', { class: 'hud', attrs: { 'data-testid': 'hud' } }, [gaugeMeters(gauges, delta)]);
+}
+
+/**
+ * D-06: where the project stands, as one line and five steps. The line says everything; the
+ * steps repeat it for the eye, so they are hidden from screen readers.
+ */
+export function phaseBar(steps: readonly PhaseStep[], title: string | null): HTMLElement {
+  const current = steps.indexOf('now') + 1;
+  const line =
+    current > 0
+      ? [
+          el('span', { text: P.phaseBar.position(current, steps.length) }),
+          title ? el('span', { class: 'phase-bar-title', text: P.phaseBar.title(title) }) : null,
+        ]
+      : [el('span', { text: P.phaseBar.finished })];
+  return el(
+    'div',
+    {
+      class: 'phase-bar',
+      attrs: { 'data-testid': 'phase-bar', 'data-current': String(current) },
+    },
+    [
+      el('p', { class: 'phase-bar-text' }, line),
+      el(
+        'div',
+        { class: 'phase-steps', attrs: { 'aria-hidden': 'true' } },
+        steps.map((step) => el('span', { class: `phase-step phase-step-${step}` })),
+      ),
+    ],
+  );
 }
 
 /** L-09: what the picture of the project costs, for `?debug=1` and for the tests of the 3D view. */

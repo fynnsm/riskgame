@@ -1,5 +1,9 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { BALANCE } from '../../src/core/balance.ts';
+import { gaugeBand, litSegments } from '../../src/core/gauges.ts';
+import { openWith } from './support/progress.ts';
+import { progressWith, projectAfter, withCheckpoint } from './support/project.ts';
 
 /**
  * The kit «Bautafel» as the browser draws it (D-03, D-04, N-302). The colours themselves are
@@ -63,4 +67,88 @@ test('draws the text panel opaque white over the picture (D-04)', async ({ page 
   const panel = page.locator('.panel');
   await expect(page.getByTestId('project-begin')).toBeVisible();
   expect((await drawn(panel)).background).toBe('rgb(255, 255, 255)');
+});
+
+test('draws each gauge as ten segments that follow its value and band (D-06)', async ({ page }) => {
+  const floor = BALANCE.project.phaseStartFloor;
+  const save = withCheckpoint(projectAfter(1), {
+    gauges: { budget: 90, zeit: 35, stabilitaet: floor },
+  });
+  await openWith(page, PROJECT, progressWith(save));
+  await page.getByTestId('project-begin').click();
+  const gauges = page.locator('.gauge');
+  await expect(gauges).toHaveCount(3);
+  const drawnGauges = await gauges.evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      value: Number(node.getAttribute('data-value')),
+      segments: node.querySelectorAll('.gauge-seg').length,
+      lit: node.querySelectorAll('.gauge-seg-on').length,
+      classes: node.className.split(' '),
+      mark: node.querySelector('.gauge-critical-mark') !== null,
+      word: node.querySelector('.gauge-critical-word')?.textContent ?? '',
+    })),
+  );
+  for (const one of drawnGauges) {
+    expect(one.segments).toBe(10);
+    expect(one.lit).toBe(litSegments(one.value, 10));
+    expect(one.classes).toContain(`gauge-${gaugeBand(one.value)}`);
+    // N-303: in the critical range a mark for the eye and the word for screen readers.
+    const critical = one.value < BALANCE.gauge.criticalBelow;
+    expect(one.classes.includes('gauge-critical')).toBe(critical);
+    expect(one.mark).toBe(critical);
+    expect(one.word.includes('kritisch')).toBe(critical);
+  }
+  // The save was chosen so that more than one band is on the screen.
+  expect(new Set(drawnGauges.map((one) => gaugeBand(one.value))).size).toBeGreaterThan(1);
+});
+
+test('gives the gauges of the project a row of their own, with name and number unclipped (D-06)', async ({
+  page,
+}) => {
+  await page.goto(PROJECT);
+  await page.getByTestId('project-begin').click();
+  const menu = await page.getByTestId('menu').boundingBox();
+  const boxes = await page.locator('.gauge').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      const name = node.querySelector('.gauge-name')?.getBoundingClientRect();
+      const number = node.querySelector('.gauge-number')?.getBoundingClientRect();
+      return {
+        top: box.top,
+        height: box.height,
+        clipped: node.scrollWidth > node.clientWidth + 1,
+        nameWidth: name?.width ?? 0,
+        // Name and number stand side by side without touching.
+        apart: name && number ? number.left - name.right : -1,
+      };
+    }),
+  );
+  expect(boxes).toHaveLength(3);
+  expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(1);
+  expect(new Set(boxes.map((box) => Math.round(box.height))).size).toBe(1);
+  for (const box of boxes) {
+    expect(box.top).toBeGreaterThanOrEqual((menu?.y ?? 0) + (menu?.height ?? 0));
+    expect(box.clipped).toBe(false);
+    expect(box.nameWidth).toBeGreaterThan(20);
+    expect(box.apart).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('shows in which phase the project stands, and nothing before it starts (D-06)', async ({
+  page,
+}) => {
+  await page.goto(PROJECT);
+  await expect(page.getByTestId('project-begin')).toBeVisible();
+  await expect(page.getByTestId('phase-bar')).toHaveCount(0);
+
+  await openWith(page, PROJECT, progressWith(projectAfter(2)));
+  await page.getByTestId('project-begin').click();
+  const bar = page.getByTestId('phase-bar');
+  await expect(bar).toHaveAttribute('data-current', '3');
+  await expect(bar).toContainText('Phase 3 von 5');
+  await expect(bar.locator('.phase-step')).toHaveCount(5);
+  await expect(bar.locator('.phase-step-done')).toHaveCount(2);
+  await expect(bar.locator('.phase-step-now')).toHaveCount(1);
+  // The steps repeat the line for the eye only.
+  await expect(bar.locator('.phase-steps')).toHaveAttribute('aria-hidden', 'true');
 });
