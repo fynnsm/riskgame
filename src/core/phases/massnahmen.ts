@@ -8,7 +8,14 @@ import { BALANCE } from '../balance.ts';
 import { impactUnder } from '../events.ts';
 import { GameError } from '../game.ts';
 import type { Gauges } from '../gauges.ts';
-import type { FlowEvent, GameStep, PhaseContext, PhaseInput, PlayStyle } from '../project/phase.ts';
+import type {
+  FlowEvent,
+  GameStep,
+  PhaseContext,
+  PhaseInput,
+  PhaseSite,
+  PlayStyle,
+} from '../project/phase.ts';
 import { definePhaseGame } from '../project/phase.ts';
 import type { Register } from '../project/register.ts';
 import {
@@ -20,6 +27,7 @@ import {
   setStatus,
 } from '../project/register.ts';
 import type { Rng } from '../rng.ts';
+import type { PlotSpot } from '../scene.ts';
 import { createRng, shuffle } from '../rng.ts';
 
 /**
@@ -497,12 +505,57 @@ function autoStrategy(state: MassnahmenState, ctx: Ctx, style: PlayStyle, rng: R
   }
 }
 
+/** P-214: how the plot of a risk that happened came through the wave. */
+export function plotOutcome(result: SectionResult): NonNullable<PlotSpot['outcome']> {
+  if (result.strategie === 'vermeiden') return 'spared';
+  // A part held if it took anything off the damage; where it took nothing, it broke.
+  return GAUGE_KEYS.some((key) => result.delta[key] !== result.full[key]) ? 'held' : 'broken';
+}
+
+/**
+ * P-214: the game on the building site. Every risk that gets a measure has a plot on the
+ * building with its part; the storm hangs above and comes once per section. A risk without
+ * a plot strikes the bare building.
+ */
+function site(state: MassnahmenState): PhaseSite {
+  const plots = state.top.map((riskId): PlotSpot => {
+    const strategie = state.choices[riskId]?.strategie;
+    const hit = state.log.find((result) => result.riskId === riskId);
+    return {
+      id: `plot:${riskId}`,
+      part: strategie === undefined ? null : strategie === 'akzeptieren' ? 'leer' : strategie,
+      selected: state.stage === 'risiko' && state.top[state.cursor] === riskId,
+      outcome: hit ? plotOutcome(hit) : null,
+      pickable: state.stage === 'uebersicht',
+    };
+  });
+  for (const result of state.log) {
+    if (result.riskId === null || state.top.includes(result.riskId)) continue;
+    plots.push({
+      id: `hit:${result.section}`,
+      part: null,
+      selected: false,
+      outcome: 'broken',
+      pickable: false,
+    });
+  }
+  const last = state.log[state.log.length - 1];
+  const struck = last !== undefined && last.riskId !== null && last.strategie !== 'vermeiden';
+  return {
+    plots,
+    threat: last
+      ? { look: 'sturm', state: struck ? 'struck' : 'passed', round: last.section }
+      : { look: 'sturm', state: 'announced', round: 0 },
+  };
+}
+
 export const massnahmenGame = definePhaseGame<MassnahmenState, MassnahmenSpiel>({
   id: 'massnahmen',
   start,
   apply,
   isDone: (state) => state.stage === 'fertig',
   score: planScore,
+  site,
   autoplay(state, ctx, _register, style, rng): PhaseInput {
     switch (state.stage) {
       case 'vorschlag':

@@ -242,6 +242,27 @@ describe('the game of a phase on the building site (P-75)', () => {
     expect(late.lots[0]?.tour).toBeNull();
   });
 
+  it('hands plots and an event of the game to the picture (P-79)', () => {
+    const save = startProject(content, 11);
+    const env = phaseEnv(content, games, save);
+    let run = beginPhase(env, save);
+    let current = save;
+    while (run.stage !== 'game') {
+      ({ save: current, run } = play(current, run, { type: 'continue' }, env));
+    }
+    const plot = { id: 'plot:R-1', part: 'leer', selected: false, outcome: null, pickable: true };
+    const threat = { look: 'sturm', state: 'struck', round: 3 } as const;
+    const model = projectSceneModel(content, current, run, ENTERED, {
+      plots: [{ ...plot, part: 'leer' }],
+      threat,
+    });
+    expect(model.lots[0]?.plots).toEqual([plot]);
+    expect(model.lots[0]?.threat).toEqual(threat);
+    // A game that only has places leaves the rest of the site empty.
+    const plain = projectSceneModel(content, current, run, ENTERED, { tour: [marker] });
+    expect(plain.lots[0]).toMatchObject({ plots: null, threat: null, slab: null });
+  });
+
   it('has no site for a game without one, and none on the start page', () => {
     const save = startProject(content, 11);
     const env = phaseEnv(content, games, save);

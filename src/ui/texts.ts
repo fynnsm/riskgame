@@ -820,6 +820,31 @@ export const T = {
           next: 'Nächster Abschnitt',
           toReview: 'Zur Bilanz',
         },
+        // P-213, P-215: the same game told on the building site.
+        site: {
+          title: 'Bau vor dem Sturm',
+          proposalLead:
+            'Ein Sturm zieht auf. Die AI-Bauleitung schlägt für deine wichtigsten Risiken Bauteile vor. Übernimm den Plan als Ganzes oder setze jedes Bauteil selbst. Was ein Bauteil wirklich kostet, siehst du erst beim Setzen.',
+          parts: {
+            vermeiden: 'Umbau',
+            vermindern: 'Stützgerüst',
+            uebertragen: 'Versicherungsschild',
+            akzeptieren: 'Nichts bauen',
+          } satisfies Record<StrategyId, string>,
+          part: (part: string, strategy: string) => `${part} (${strategy})`,
+          question: 'Welches Bauteil setzt du an diese Stelle?',
+          more: 'Formulierung, deine Bewertung und Vorschlag der AI',
+          reserve: 'Reserve, wenn der Sturm kommt',
+          overviewLead:
+            'Dein Gebäude ist ausgerüstet. Tippe ein Bauteil am Gebäude an, um es zu ändern. Bezahlt wird, wenn der Sturm kommt; was übrig bleibt, ist deine Reserve.',
+          launch: 'Sturm kommen lassen',
+          ready: 'Der Sturm ist da',
+          readyLead: (text: string, waves: number) =>
+            `Deine Bauteile sind bezahlt (${text}). Der Sturm zieht in ${waves} Wellen durch.`,
+          heading: (wave: number, total: number) => `Sturm: Welle ${wave} von ${total}`,
+          next: 'Nächste Welle',
+          earlier: 'Alle Wellen bisher',
+        },
         review: {
           heading: 'Bilanz deines Plans',
           lead: 'Bewertet wird, ob die Strategie zum Risiko passte, nicht ob du Glück hattest.',

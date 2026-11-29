@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
+import type { MassnahmenState } from '../../src/core/phases/massnahmen.ts';
 import { TUNING } from '../../src/render/tuning.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import type { Table } from './support/project.ts';
@@ -336,5 +337,58 @@ test('plays the matrix on the slab: crates are picked up and pushed to a field (
   await page.reload();
   await page.getByTestId('project-begin').click();
   await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
+  await expect(screen(page, 'error')).toHaveCount(0);
+});
+
+test('builds before the storm: parts are set, changed in the picture and tested by the waves (P-79, P-215)', async ({
+  page,
+}) => {
+  test.slow();
+  let table = open(projectAfter(2));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  const top = (table.run.game as MassnahmenState).top;
+  await openWith(page, '/?quality=1', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const game = screen(page, 'game');
+  await expect(game).toHaveAttribute('data-stage', 'vorschlag');
+  await expect(app(page)).toHaveAttribute('data-site', 'true');
+  // Nothing can be picked in the picture before the plan stands.
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+
+  await page.getByTestId('own-plan').click();
+  const budget = Number(await page.getByTestId('reserve-budget').getAttribute('data-value'));
+  // The first part by keyboard (M-04).
+  await page.getByTestId('strategy-vermindern').focus();
+  await page.keyboard.press('Enter');
+  if (top.length > 1) {
+    await expect(page.getByTestId('risk-progress')).toHaveText(`Risiko 2 von ${top.length}`);
+    // The reserve has shrunk with the part.
+    const left = Number(await page.getByTestId('reserve-budget').getAttribute('data-value'));
+    expect(left).toBeLessThanOrEqual(budget);
+  }
+  for (let i = 1; i < top.length; i++) {
+    await expect(page.getByTestId('risk-progress')).toHaveText(`Risiko ${i + 1} von ${top.length}`);
+    await page.getByTestId('strategy-akzeptieren').click();
+  }
+  await expect(game).toHaveAttribute('data-stage', 'uebersicht');
+
+  // In the overview every plot has its button; one of them reopens the choice for its risk.
+  await expect(page.locator('.tour-marker[data-kind="plot"]')).toHaveCount(top.length);
+  const picked = await clickFreeMarker(page, '.tour-marker[data-kind="plot"]');
+  await expect(game).toHaveAttribute('data-stage', 'risiko');
+  await page.getByTestId('massnahmen-fold').locator('summary').click();
+  await expect(page.getByTestId('risk')).toHaveAttribute('data-risk', picked.replace('plot:', ''));
+  await page.getByTestId('strategy-akzeptieren').click();
+  await expect(game).toHaveAttribute('data-stage', 'uebersicht');
+
+  // After a reload the plan is still there; then the storm comes wave by wave.
+  await page.reload();
+  await page.getByTestId('project-begin').click();
+  await expect(page.locator('.tour-marker[data-kind="plot"]')).toHaveCount(top.length);
+  await page.getByTestId('launch').click();
+  await expect(game).toHaveAttribute('data-stage', 'zeitraffer');
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
+  await page.getByTestId('next').click();
+  await expect(page.getByTestId('wave')).toHaveAttribute('data-section', '1');
   await expect(screen(page, 'error')).toHaveCount(0);
 });

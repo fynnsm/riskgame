@@ -83,3 +83,13 @@
   border-style: dashed;
   border-color: rgb(255 255 255 / 70%);
 }
+
+/* P-79: a plot is a part on a face of the building; its button frames it. */
+.tour-marker[data-kind='plot'] {
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 80%);
+  border-radius: 8px;
+}

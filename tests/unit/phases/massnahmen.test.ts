@@ -20,6 +20,7 @@ import {
   planCost,
   planOf,
   planScore,
+  plotOutcome,
   reviewPlan,
   strategyCost,
 } from '../../../src/core/phases/massnahmen.ts';
@@ -850,5 +851,115 @@ describe('autoplay and replay (P-31, P-212)', () => {
       expect(careful).toMatchObject({ finished: true, retries: 0 });
       expect(simulateProject(content, PHASE_GAMES, 'riskant', seed).finished).toBe(false);
     }
+  });
+});
+
+describe('the game on the building site (P-79, P-214)', () => {
+  const top = ['R-01', 'R-02', 'R-03', 'R-04'];
+  const picks: Record<string, string> = {
+    'R-01': 'vermeiden',
+    'R-02': 'vermindern',
+    'R-03': 'uebertragen',
+    'R-04': 'akzeptieren',
+  };
+  const site = (table: Table) => {
+    const found = game.site?.(table.state, ctx, table.register);
+    if (!found) throw new Error('phase 3 has no site');
+    return found;
+  };
+  const planned = () =>
+    planAll(begin(registerWith(top, ['R-05'])), (id) => picks[id] ?? 'akzeptieren');
+
+  it('gives every risk that gets a measure an open plot, under a storm that looms', () => {
+    const start = site(begin(registerWith(top)));
+    expect(start.plots).toEqual(
+      top.map((id) => ({
+        id: `plot:${id}`,
+        part: null,
+        selected: false,
+        outcome: null,
+        pickable: false,
+      })),
+    );
+    expect(start.threat).toEqual({ look: 'sturm', state: 'announced', round: 0 });
+  });
+
+  it('marks the plot being decided and puts the chosen part on it', () => {
+    let table = send(begin(registerWith(top)), { type: 'ownPlan' });
+    expect(site(table).plots?.map((p) => p.selected)).toEqual([true, false, false, false]);
+    table = send(table, { type: 'plan', riskId: 'R-01', strategie: 'vermindern' });
+    const plots = site(table).plots ?? [];
+    expect(plots[0]).toMatchObject({ part: 'vermindern', selected: false, pickable: false });
+    expect(plots[1]).toMatchObject({ part: null, selected: true });
+  });
+
+  it('offers the plots for a change in the overview only, and shows accepting as left empty', () => {
+    const table = planned();
+    expect(site(table).plots?.map((p) => p.part)).toEqual([
+      'vermeiden',
+      'vermindern',
+      'uebertragen',
+      'leer',
+    ]);
+    expect(site(table).plots?.every((p) => p.pickable)).toBe(true);
+    const revising = send(table, { type: 'revise', riskId: 'R-03' });
+    expect(site(revising).plots?.map((p) => p.selected)).toEqual([false, false, true, false]);
+    const launched = send(table, { type: 'launch' });
+    expect(site(launched).plots?.some((p) => p.pickable)).toBe(false);
+    expect(site(launched).threat).toEqual({ look: 'sturm', state: 'announced', round: 0 });
+  });
+
+  it('shows wave by wave what held, what broke and what the storm found nothing at', () => {
+    let table = send(planned(), { type: 'launch' });
+    table = {
+      ...table,
+      state: {
+        ...table.state,
+        strikes: [
+          { section: 1, riskId: 'R-01' },
+          { section: 2, riskId: 'R-02' },
+          { section: 4, riskId: 'R-04' },
+        ],
+      },
+    };
+    table = send(table, { type: 'advance' });
+    // Avoided: the storm passes, the plot is spared.
+    expect(site(table).threat).toEqual({ look: 'sturm', state: 'passed', round: 1 });
+    expect(site(table).plots?.[0]?.outcome).toBe('spared');
+    table = send(table, { type: 'advance' });
+    expect(site(table).threat).toEqual({ look: 'sturm', state: 'struck', round: 2 });
+    expect(site(table).plots?.[1]?.outcome).toBe('held');
+    table = send(table, { type: 'advance' });
+    // A quiet wave passes by.
+    expect(site(table).threat).toEqual({ look: 'sturm', state: 'passed', round: 3 });
+    table = send(table, { type: 'advance' });
+    expect(site(table).plots?.[3]).toMatchObject({ part: 'leer', outcome: 'broken' });
+    expect(site(table).plots?.[2]?.outcome).toBeNull();
+  });
+
+  it('lets a risk without a plot strike the bare building, also with an empty register', () => {
+    let table = begin(emptyRegister());
+    expect(site(table).plots).toEqual([]);
+    table = lapse(send(table, { type: 'launch' }), [{ section: 6, riskId: 'R-05' }]);
+    expect(table.state.stage).toBe('bilanz');
+    expect(site(table).plots).toEqual([
+      { id: 'hit:6', part: null, selected: false, outcome: 'broken', pickable: false },
+    ]);
+    // The last wave stays in the picture while its evaluation is read.
+    expect(site(table).threat).toEqual({ look: 'sturm', state: 'struck', round: 6 });
+  });
+
+  it('calls a part broken when it took nothing off the damage', () => {
+    const full = { budget: 0, zeit: -5, stabilitaet: 0 };
+    const result = {
+      section: 1,
+      riskId: 'R-03',
+      inRegister: true,
+      strategie: 'uebertragen' as const,
+      full,
+      delta: full,
+    };
+    expect(plotOutcome(result)).toBe('broken');
+    expect(plotOutcome({ ...result, delta: { ...full, zeit: 0 } })).toBe('held');
   });
 });

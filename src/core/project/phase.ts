@@ -2,7 +2,8 @@ import type { PhaseContent, PhaseId, Project } from '../../content/project-schem
 import type { GaugeKey } from '../../content/schema.ts';
 import type { Gauges } from '../gauges.ts';
 import type { Rng } from '../rng.ts';
-import type { SlabModel, TourMarker } from '../scene.ts';
+import type { ThreatMark } from '../events.ts';
+import type { PlotSpot, SlabModel, TourMarker } from '../scene.ts';
 import type { Register, RiskDraw } from './register.ts';
 
 /**
@@ -96,6 +97,10 @@ export interface PhaseSite {
   droneRound?: number;
   /** P-78: a slab with crates on top of the building. */
   slab?: SlabModel;
+  /** P-79: building plots on the building. */
+  plots?: PlotSpot[];
+  /** P-79: an event that hangs over the site, as in M-28. */
+  threat?: ThreatMark;
 }
 
 /**

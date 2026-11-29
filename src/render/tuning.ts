@@ -147,6 +147,14 @@ export const TUNING = {
     /** What the camera shows of the scene while the slab is played on. */
     viewSpan: 8.4,
   },
+  /** P-79: building plots on the building. */
+  plot: {
+    /** What the camera shows while they are played on, and how far below the top it looks. */
+    viewSpan: 9.5,
+    lift: -1,
+    /** Storm clouds hang lower than in a level, so the close camera still shows them. */
+    cloudHeight: 3.4,
+  },
   /** M-15: the site tour. Where each place lies on the plot, and how the drone flies. */
   tour: {
     spots: {

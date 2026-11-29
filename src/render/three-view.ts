@@ -25,6 +25,7 @@ import type {
   SceneInsets,
   SceneModel,
   SceneView,
+  PlotSpot,
   SlabModel,
   TourMarker,
 } from '../core/scene.ts';
@@ -558,22 +559,71 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
    * hoarding, mitigating a scaffold with a net, transferring a blue shield. Each has its own
    * shape, so colour is not the only way to tell them apart.
    */
-  function addMeasure(parts: TowerPart[], chunk: number, measure: MeasureMark, n: number): void {
-    const add = (color: number, w: number, h: number, d: number, x: number, y: number, z: number) =>
-      parts.push({ ...box(color, w, h, d, x, y, z), chunk });
-    // Alternate between the two faces towards the camera, so two measures on one floor both show.
-    const onX = n % 2 === 1;
+  /** Puts boxes on one of the two faces of a module that look at the camera. */
+  function onFace(parts: TowerPart[], chunk: number, onX: boolean) {
     const face = MODULE / 2 + 0.07;
-    const at = (
-      along: number,
-      y: number,
-      out: number,
-      w: number,
-      h: number,
-      d: number,
-      c: number,
-    ) => (onX ? add(c, d, h, w, face + out, y, along) : add(c, w, h, d, along, y, face + out));
-    switch (measure.strategy) {
+    return (along: number, y: number, out: number, w: number, h: number, d: number, c: number) =>
+      parts.push({
+        ...(onX ? box(c, d, h, w, face + out, y, along) : box(c, w, h, d, along, y, face + out)),
+        chunk,
+      });
+  }
+
+  function addMeasure(parts: TowerPart[], chunk: number, measure: MeasureMark, n: number): void {
+    // Alternate between the two faces towards the camera, so two measures on one floor both show.
+    addMeasurePart(parts, chunk, measure.strategy, n % 2 === 1);
+  }
+
+  /**
+   * P-79: a building plot on a face of the building. Undecided it is an empty frame, left
+   * empty on purpose it carries a small flag, otherwise the part of its measure. What an
+   * event did there shows as a plate with its own sign: tick, bar or dot.
+   */
+  function addPlot(parts: TowerPart[], chunk: number, plot: PlotSpot, onX: boolean): void {
+    const at = onFace(parts, chunk, onX);
+    const frame = (color: number, size: number, thick: number, out: number) => {
+      at(0, size / 2, out, size + thick, thick, 0.06, color);
+      at(0, -size / 2, out, size + thick, thick, 0.06, color);
+      at(-size / 2, 0, out, thick, size, 0.06, color);
+      at(size / 2, 0, out, thick, size, 0.06, color);
+    };
+    if (plot.part === 'leer') {
+      at(-0.3, -0.1, 0.1, 0.08, 1, 0.08, C.steel);
+      at(0, 0.22, 0.1, 0.52, 0.32, 0.05, C.white);
+    } else if (plot.part !== null) {
+      addMeasurePart(parts, chunk, plot.part, onX);
+    } else if (plot.outcome === null) {
+      frame(C.white, 1.1, 0.08, 0);
+    }
+    if (plot.selected) frame(C.vividYellow, 1.36, 0.12, 0.04);
+    if (plot.outcome === null) return;
+    if (plot.outcome === 'broken') {
+      // The part is torn: dark gashes across it and rubble on the ledge.
+      at(-0.2, 0.1, 0.2, 0.16, 0.9, 0.08, C.ink);
+      at(0.15, -0.2, 0.2, 0.6, 0.14, 0.08, C.ink);
+      at(0.3, -0.55, 0.22, 0.26, 0.2, 0.26, C.debris);
+      at(-0.4, -0.58, 0.22, 0.18, 0.14, 0.18, C.debris);
+    }
+    const tone = { held: C.green, broken: C.vividRed, spared: C.blue }[plot.outcome];
+    at(0.5, 0.52, 0.26, 0.5, 0.5, 0.08, tone);
+    if (plot.outcome === 'held') {
+      at(0.58, 0.54, 0.31, 0.1, 0.3, 0.06, C.white);
+      at(0.42, 0.44, 0.31, 0.18, 0.1, 0.06, C.white);
+    } else if (plot.outcome === 'broken') {
+      at(0.5, 0.52, 0.31, 0.34, 0.1, 0.06, C.white);
+    } else {
+      at(0.5, 0.52, 0.31, 0.14, 0.14, 0.06, C.white);
+    }
+  }
+
+  function addMeasurePart(
+    parts: TowerPart[],
+    chunk: number,
+    strategy: MeasureMark['strategy'],
+    onX: boolean,
+  ): void {
+    const at = onFace(parts, chunk, onX);
+    switch (strategy) {
       case 'vermeiden':
         at(0, -0.1, 0, 1.5, 0.8, 0.08, C.green);
         at(0, -0.1, 0.05, 1.5, 0.14, 0.04, C.white);
@@ -602,11 +652,12 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     chunks: Chunk[],
     threat: NonNullable<LotModel['threat']>,
     top: number,
+    cloudHeight: number = TUNING.event.cloudHeight,
   ): void {
     const E = TUNING.event;
     const prop = chunks.length;
     const high = threat.look === 'sturm';
-    const home = high ? new Vector3(0, top + E.cloudHeight, 0) : new Vector3(E.spot.x, 0, E.spot.z);
+    const home = high ? new Vector3(0, top + cloudHeight, 0) : new Vector3(E.spot.x, 0, E.spot.z);
     // On the ground the prop stands along the free edge of the plot, clear of crates and workers.
     chunks.push({
       kind: 'threat',
@@ -674,7 +725,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       floor: 0,
       seed: 0,
       home: high
-        ? new Vector3(0, top + E.cloudHeight - 1.5, 2.6)
+        ? new Vector3(0, top + cloudHeight - 1.5, 2.6)
         : new Vector3(E.spot.x, 2.5, E.spot.z),
       rotation: new Euler(0, Math.PI / 4, 0),
     });
@@ -700,7 +751,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           seed: k,
           home: new Vector3(
             (hash(k + 930) - 0.5) * 6,
-            top + E.cloudHeight,
+            top + cloudHeight,
             (hash(k + 940) - 0.5) * 4,
           ),
           rotation: new Euler(),
@@ -1152,6 +1203,31 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       const chunk = corner[measure.floor];
       if (chunk !== undefined) addMeasure(parts, chunk, measure, n);
     });
+    // P-79: the plots of the game in play, spread over the floors from the top down.
+    if (lot.plots && !lot.collapsed) {
+      const count = building.floors.length;
+      const paired = count * 2 >= lot.plots.length;
+      lot.plots.forEach((plot, i) => {
+        const f = count - 1 - (paired ? Math.floor(i / 2) : i % count);
+        const onX = (paired ? i : Math.floor(i / Math.max(1, count))) % 2 === 1;
+        const chunk = corner[f];
+        const home = chunk === undefined ? undefined : chunks[chunk]?.home;
+        if (chunk === undefined || !home) return;
+        addPlot(parts, chunk, plot, onX);
+        if (!plot.pickable) return;
+        const face = MODULE / 2 + 0.2;
+        visual.pins.push({
+          siteId: plot.id,
+          position: new Vector3(
+            home.x + (onX ? face : 0),
+            // The button is laid over the middle of the part, not over its ledge.
+            home.y - PLOT_TOP + 0.3,
+            home.z + (onX ? 0 : face),
+          ),
+          selected: plot.selected,
+        });
+      });
+    }
 
     const top = building.floors[building.floors.length - 1];
     const topX = (top?.offsetX ?? 0) * footprint;
@@ -1167,7 +1243,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     });
     if (roofed) {
       addRoof(parts, topChunk, building.kind);
-    } else if (lot.construction && !lot.slab) {
+    } else if (lot.construction && !lot.slab && !lot.plots) {
       addCrane(parts, topChunk, -1, -1, 1);
       addCrane(parts, topChunk, 1, -1, -1);
     }
@@ -1175,7 +1251,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     // P-78: the slab takes the place of the module that would hang there.
     if (lot.slab && !lot.collapsed) addSlab(parts, chunks, visual, lot.slab, topX, topY, topZ);
 
-    if (lot.construction && !lot.slab) {
+    if (lot.construction && !lot.slab && !lot.plots) {
       // The next module hangs from a cable that runs out of the picture, as on a real site.
       const hang = chunks.length;
       chunks.push({
@@ -1353,12 +1429,19 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     }
 
     if (lot.threat) {
-      const key = `${lot.threat.look}:${lot.threat.state}`;
+      const key = `${lot.threat.look}:${lot.threat.state}:${lot.threat.round ?? 0}`;
       const same = previous?.threat?.key === key;
       // What has only just happened is played; what a reload finds is simply there.
       const since = same ? (previous?.threat?.since ?? clock) : previous ? clock : -Infinity;
       visual.threat = { key, state: lot.threat.state, since: reducedMotion ? -Infinity : since };
-      addThreat(parts, chunks, lot.threat, building.floors.length * FLOOR_HEIGHT);
+      addThreat(
+        parts,
+        chunks,
+        lot.threat,
+        building.floors.length * FLOOR_HEIGHT,
+        // P-79: with plots the camera is close, so the clouds hang low enough to stay in view.
+        lot.plots ? TUNING.plot.cloudHeight : undefined,
+      );
     }
 
     if (lot.tour) {
@@ -1716,6 +1799,11 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
         spanX = TUNING.slab.viewSpan;
         spanY = TUNING.slab.viewSpan * 0.8;
         targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.slab.lift, position.z);
+      } else if (lot?.plots) {
+        // P-79: the plots are on the building, so the camera comes close to its upper floors.
+        spanX = TUNING.plot.viewSpan;
+        spanY = TUNING.plot.viewSpan;
+        targetGoal.set(position.x, floors * FLOOR_HEIGHT + TUNING.plot.lift, position.z);
       }
     }
     viewGoal.unit = Math.max(spanX / freeWidth, spanY / freeHeight);

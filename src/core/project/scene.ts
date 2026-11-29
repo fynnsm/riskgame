@@ -126,7 +126,13 @@ export function projectSceneModel(
     stars: roofed ? averageStars([...save.results.map((r) => r.stars), phaseStars(run)]) : 0,
     // P-75: the game in play is on the site; it leaves with the game.
     ...(playing && run.stage === 'game' && site
-      ? { tour: site.tour ?? null, droneRound: site.droneRound ?? 0, slab: site.slab ?? null }
+      ? {
+          tour: site.tour ?? null,
+          droneRound: site.droneRound ?? 0,
+          slab: site.slab ?? null,
+          plots: site.plots ?? null,
+          threat: site.threat ?? null,
+        }
       : {}),
   };
   return {

@@ -68,6 +68,25 @@ export interface SlabModel {
   movable: boolean;
 }
 
+/**
+ * P-79: a building plot on the building, for one thing the player builds there. The view
+ * spreads the plots over the floors; it knows nothing about what a plot stands for.
+ */
+export interface PlotSpot {
+  id: string;
+  /**
+   * What stands on the plot. Null: nothing decided yet. `leer`: left empty on purpose.
+   * The other three are the building parts of the measures (M-28).
+   */
+  part: 'leer' | MeasureMark['strategy'] | null;
+  /** The plot being decided right now. */
+  selected: boolean;
+  /** What an event did here: the part held, it broke, or the event found nothing to hit. */
+  outcome: 'held' | 'broken' | 'spared' | null;
+  /** Whether the plot offers a button in the picture (P-76). */
+  pickable: boolean;
+}
+
 /** Where a place of the tour lies on the canvas, in CSS pixels from its top left corner. */
 export interface MarkerSpot {
   siteId: string;
@@ -100,6 +119,8 @@ export interface LotModel {
   droneRound?: number;
   /** P-78: the slab with crates on top of the building, while a game plays on it. */
   slab?: SlabModel | null;
+  /** P-79: the building plots of the game in play. */
+  plots?: PlotSpot[] | null;
   /** M-28: the event that hangs over the site or has just been resolved; null otherwise. */
   threat: ThreatMark | null;
   /** M-28: the measures taken against events; they stay on the finished building. */
