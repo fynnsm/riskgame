@@ -25,6 +25,8 @@ const paramsSchema = z.object({
   debug: z.literal('1').optional(),
   /** Pins the quality step of the 3D view; meant for measurements (docs/PERFORMANCE.md). */
   quality: z.enum(['0', '1', '2']).optional(),
+  /** P-01: opens the project in five phases instead of the five levels, while it is being built. */
+  projekt: z.literal('1').optional(),
 });
 
 function sink(entry: LogEntry): void {
@@ -64,6 +66,18 @@ async function boot(): Promise<void> {
   const params = readParams();
 
   const showDrafts = import.meta.env.DEV || import.meta.env.VITE_SHOW_DRAFTS === '1';
+  if (params.projekt === '1') {
+    // Loaded on demand, so the game of five levels does not carry the project's code and content.
+    const { bootProject } = await import('./project-main.ts');
+    bootProject({
+      root,
+      logger,
+      showDrafts,
+      showDraftLabels: import.meta.env.DEV || params.debug === '1',
+      seed: params.seed,
+    });
+    return;
+  }
   const content = loadLevels(bundledLevelFiles(), CONTENT_RULES, showDrafts);
   logger.info('content.loaded', {
     levels: content.levels.length,

@@ -57,7 +57,7 @@ export interface PlayableLevelView {
   available: boolean;
 }
 
-function heading(text: string, level: 'h1' | 'h2' = 'h1', focus = true): HTMLElement {
+export function heading(text: string, level: 'h1' | 'h2' = 'h1', focus = true): HTMLElement {
   // tabindex -1 lets the app move focus here on every screen change (keyboard and screen readers).
   const attrs: Record<string, string> = { tabindex: '-1' };
   if (focus) attrs['data-focus'] = 'true';
@@ -69,7 +69,7 @@ function starText(stars: Stars): string {
 }
 
 /** `compact` shows the stars alone; the words stay for screen readers (N5). */
-function starsBadge(stars: Stars, compact = false): HTMLElement {
+export function starsBadge(stars: Stars, compact = false): HTMLElement {
   return el(
     'span',
     { class: 'stars', attrs: { 'data-testid': 'stars', 'data-stars': String(stars) } },
@@ -83,7 +83,7 @@ function starsBadge(stars: Stars, compact = false): HTMLElement {
   );
 }
 
-function ratingBadge(rating: Rating): HTMLElement {
+export function ratingBadge(rating: Rating): HTMLElement {
   return el('span', {
     class: `rating rating-${rating}`,
     text: `${T.ratingSymbols[rating]} ${T.ratings[rating]}`,
@@ -91,7 +91,7 @@ function ratingBadge(rating: Rating): HTMLElement {
   });
 }
 
-function signed(value: number): string {
+export function signed(value: number): string {
   if (value === 0) return '±0';
   return value > 0 ? `+${value}` : `−${Math.abs(value)}`;
 }
@@ -137,6 +137,71 @@ function lastResolved(run: LevelRun): EventRound | undefined {
   return [...(run.events ?? [])].reverse().find((round) => round.resolution !== null);
 }
 
+/** The three gauges as meters; `delta` is the change that floats beside them for a moment. */
+export function gaugeMeters(gauges: Gauges, delta: Gauges | null): HTMLElement {
+  return el(
+    'div',
+    { class: 'gauges' },
+    GAUGE_KEYS.map((key) => {
+      const value = gauges[key];
+      const critical = value < CRITICAL_BELOW;
+      const fill = el('div', { class: `gauge-fill gauge-${gaugeBand(value)}` });
+      fill.style.width = `${value}%`;
+      const change = delta ? delta[key] : 0;
+      return el(
+        'div',
+        {
+          class: `gauge${critical ? ' gauge-critical' : ''}`,
+          attrs: {
+            role: 'meter',
+            'aria-label': T.gauges[key],
+            'aria-valuemin': '0',
+            'aria-valuemax': '100',
+            'aria-valuenow': String(value),
+            'data-testid': `gauge-${key}`,
+            'data-value': String(value),
+            // Where the number comes from; the app counts from here to the value (G-60).
+            'data-from': String(value - change),
+          },
+        },
+        [
+          el('span', { class: 'gauge-label' }, [
+            el('span', {
+              class: `gauge-icon gauge-icon-${key}`,
+              attrs: { 'aria-hidden': 'true' },
+            }),
+            // N4: hidden to the eye on narrow phones; the meter keeps its name as aria-label.
+            el('span', { class: 'gauge-name', text: T.gauges[key] }),
+          ]),
+          el('div', { class: 'gauge-bar', attrs: { 'aria-hidden': 'true' } }, [fill]),
+          el('span', { class: 'gauge-value' }, [
+            el('span', { class: 'gauge-number', text: String(value) }),
+            critical
+              ? el('span', { class: 'gauge-critical-word', text: ` · ${T.gaugeCritical}` })
+              : null,
+            // On narrow phones the word gives way to a mark; frame and bar say the same.
+            critical
+              ? el('span', {
+                  class: 'gauge-critical-mark',
+                  text: ` ${T.gaugeCriticalMark}`,
+                  attrs: { 'aria-hidden': 'true' },
+                })
+              : null,
+          ]),
+          // The change floats beside the gauge for a moment; the feedback text lists it as well.
+          change !== 0
+            ? el('span', {
+                class: `gauge-delta ${change > 0 ? 'gauge-delta-up' : 'gauge-delta-down'}`,
+                text: signed(change),
+                attrs: { 'aria-hidden': 'true' },
+              })
+            : null,
+        ],
+      );
+    }),
+  );
+}
+
 export function hud(run: LevelRun): HTMLElement {
   const gauges = run.gauges;
   const last = run.history[run.history.length - 1];
@@ -151,72 +216,12 @@ export function hud(run: LevelRun): HTMLElement {
   if (run.phase === 'eventResult') delta = lastResolved(run)?.resolution?.delta ?? null;
   const started = run.phase !== 'briefing' && run.phase !== 'theory';
   return el('div', { class: 'hud', attrs: { 'data-testid': 'hud' } }, [
-    el(
-      'div',
-      { class: 'gauges' },
-      GAUGE_KEYS.map((key) => {
-        const value = gauges[key];
-        const critical = value < CRITICAL_BELOW;
-        const fill = el('div', { class: `gauge-fill gauge-${gaugeBand(value)}` });
-        fill.style.width = `${value}%`;
-        const change = delta ? delta[key] : 0;
-        return el(
-          'div',
-          {
-            class: `gauge${critical ? ' gauge-critical' : ''}`,
-            attrs: {
-              role: 'meter',
-              'aria-label': T.gauges[key],
-              'aria-valuemin': '0',
-              'aria-valuemax': '100',
-              'aria-valuenow': String(value),
-              'data-testid': `gauge-${key}`,
-              'data-value': String(value),
-              // Where the number comes from; the app counts from here to the value (G-60).
-              'data-from': String(value - change),
-            },
-          },
-          [
-            el('span', { class: 'gauge-label' }, [
-              el('span', {
-                class: `gauge-icon gauge-icon-${key}`,
-                attrs: { 'aria-hidden': 'true' },
-              }),
-              // N4: hidden to the eye on narrow phones; the meter keeps its name as aria-label.
-              el('span', { class: 'gauge-name', text: T.gauges[key] }),
-            ]),
-            el('div', { class: 'gauge-bar', attrs: { 'aria-hidden': 'true' } }, [fill]),
-            el('span', { class: 'gauge-value' }, [
-              el('span', { class: 'gauge-number', text: String(value) }),
-              critical
-                ? el('span', { class: 'gauge-critical-word', text: ` · ${T.gaugeCritical}` })
-                : null,
-              // On narrow phones the word gives way to a mark; frame and bar say the same.
-              critical
-                ? el('span', {
-                    class: 'gauge-critical-mark',
-                    text: ` ${T.gaugeCriticalMark}`,
-                    attrs: { 'aria-hidden': 'true' },
-                  })
-                : null,
-            ]),
-            // The change floats beside the gauge for a moment; the feedback text lists it as well.
-            change !== 0
-              ? el('span', {
-                  class: `gauge-delta ${change > 0 ? 'gauge-delta-up' : 'gauge-delta-down'}`,
-                  text: signed(change),
-                  attrs: { 'aria-hidden': 'true' },
-                })
-              : null,
-          ],
-        );
-      }),
-    ),
+    gaugeMeters(gauges, delta),
     started ? stepper(run) : null,
   ]);
 }
 
-function notices(messages: readonly string[]): HTMLElement | null {
+export function notices(messages: readonly string[]): HTMLElement | null {
   if (messages.length === 0) return null;
   return el(
     'div',
@@ -462,7 +467,7 @@ export function briefingScreen(level: Level, run: LevelRun, handlers: RunHandler
 }
 
 /** F-504, S-06: nothing is requested from the video host until the player clicks. */
-function videoBlock(step: Extract<TheoryStep, { typ: 'video' }>): HTMLElement {
+export function videoBlock(step: Extract<TheoryStep, { typ: 'video' }>): HTMLElement {
   const frame = el('div', { class: 'video-frame' });
   const problem = checkVideoUrl(step.url);
   if (problem) {
@@ -521,7 +526,7 @@ export function theoryScreen(level: Level, run: LevelRun, handlers: RunHandlers)
   ]);
 }
 
-function aiOutput(situation: Situation): HTMLElement | null {
+export function aiOutput(situation: Situation): HTMLElement | null {
   if (!situation.aiAusgabe) return null;
   return el('section', { class: 'ai-output', attrs: { 'aria-label': T.situation.aiHeading } }, [
     el('h2', { text: T.situation.aiHeading }),
@@ -587,7 +592,7 @@ export function situationScreen(
   );
 }
 
-function deltaList(delta: Gauges, after: Gauges): HTMLElement {
+export function deltaList(delta: Gauges, after: Gauges): HTMLElement {
   return el(
     'ul',
     { class: 'plain-list deltas', attrs: { 'data-testid': 'deltas' } },
@@ -1353,7 +1358,7 @@ export interface ReportHandlers {
 }
 
 /** L-04, L-06: the report is always visible before it is copied, and doubles as the fallback. */
-function reportBlock(report: string, handlers: ReportHandlers): HTMLElement {
+export function reportBlock(report: string, handlers: ReportHandlers): HTMLElement {
   const area = el('textarea', {
     class: 'report',
     attrs: {
