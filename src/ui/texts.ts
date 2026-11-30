@@ -773,7 +773,15 @@ export const T = {
         },
         review: {
           heading: 'Auflösung',
-          lead: 'So gut passt deine Matrix zur Lage im Projekt. Wo genau eine Karte hingehört, erfährst du nur durch die Prüfung im Team.',
+          lead: 'So gut passt deine Matrix zur Lage im Projekt. Bei jeder Karte steht, wo du sie eingestuft hast und wo sie hingehört.',
+          leadPicture:
+            'So gut passt deine Matrix zur Lage im Projekt. Im Bild sind die falsch eingestuften Kisten auf ihr richtiges Feld gerutscht.',
+          // P-158: «deine Einstufung → richtig wäre».
+          yours: (rating: string) => `Deine Einstufung: ${rating}`,
+          truth: (rating: string) => `richtig wäre: ${rating}`,
+          same: (rating: string) => `Deine Einstufung stimmt: ${rating}`,
+          arrow: '→',
+          cardNumber: (n: number) => `Karte ${n}`,
           points: (points: number, max: number) => `${points} von ${max} Punkten`,
           verdict: {
             richtig: 'richtig eingestuft',

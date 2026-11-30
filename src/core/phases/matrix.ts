@@ -80,6 +80,9 @@ export interface CardReview {
   picked: boolean;
   /** Whether the card truly belongs to the most important ones. */
   belongsToTop: boolean;
+  /** P-158: where the player put the card, and where it truly belongs. */
+  yours: Cell;
+  truth: Cell;
 }
 
 const LOWEST: Cell = { w: 'tief', a: 'tief' };
@@ -154,7 +157,7 @@ export function openCards(state: MatrixState): MatrixCard[] {
   return state.cards.filter((card) => !card.decided);
 }
 
-/** P-158: what the closing screen shows per card. The true field of an unchecked card is not part of it. */
+/** P-158: what the closing screen shows per card, with the field it truly belongs on. */
 export function reviewCards(state: MatrixState, project: Project): CardReview[] {
   return state.cards.map((card) => ({
     riskId: card.riskId,
@@ -162,6 +165,8 @@ export function reviewCards(state: MatrixState, project: Project): CardReview[] 
     aiRight: sameCell(card.ai, trueCell(project, card.riskId)),
     picked: state.picks.includes(card.riskId),
     belongsToTop: belongsToTop(state, project, card.riskId),
+    yours: { ...card.cell },
+    truth: trueCell(project, card.riskId),
   }));
 }
 
@@ -455,16 +460,24 @@ function site(state: MatrixState, ctx: MatrixContext): PhaseSite {
   const crates = state.cards.map((card): SlabCrate => {
     let look: SlabCrate['look'] = card.decided ? 'placed' : 'open';
     if (card.checked) look = 'checked';
+    const own = { col: levelValue(card.cell.a) - 1, row: levelValue(card.cell.w) - 1 };
+    // P-158: the inspection puts every crate where it belongs. The points were counted before.
+    const truth = trueCell(ctx.project, card.riskId);
+    const at = reviewed ? { col: levelValue(truth.a) - 1, row: levelValue(truth.w) - 1 } : own;
     return {
       id: card.riskId,
-      col: levelValue(card.cell.a) - 1,
-      row: levelValue(card.cell.w) - 1,
+      ...at,
       look,
       selected: state.stage === 'sort' && card.riskId === state.focus,
       strapped: state.picks.includes(card.riskId),
       verdict: reviewed ? verdicts[verdictOf(card, ctx.project)] : null,
+      from: at.col === own.col && at.row === own.row ? null : own,
     };
   });
+  // With every crate where it belongs the slab comes to rest.
+  if (reviewed) {
+    return { slab: { crates, tilt: { x: 0, z: 0 }, strain: 0, movable: false } };
+  }
   // The slab sinks where too much weight was put: to the right for the impact, to the back
   // for the probability, as the matrix is drawn.
   const length = Math.hypot(strain.impact, strain.probability) || 1;

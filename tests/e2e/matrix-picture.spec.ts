@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import type { MatrixState } from '../../src/core/phases/matrix.ts';
+import { matrixScore, reviewCards } from '../../src/core/phases/matrix.ts';
 import { openWith } from './support/progress.ts';
 import type { Table } from './support/project.ts';
-import { open, progressWith, projectAfter, send } from './support/project.ts';
+import { CONTENT, open, progressWith, projectAfter, send } from './support/project.ts';
 
 /** K-05 to K-07: the matrix of phase 2 explains itself in the picture. */
 
@@ -75,4 +76,92 @@ test('says in the picture what the card says about the whole matrix (K-06)', asy
   const width = page.viewportSize()?.width ?? 0;
   expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+});
+
+/** Takes over every proposal of the AI and picks the top cards: one click before the review. */
+function beforeReview(table: Table): Table {
+  let current = table;
+  for (const card of stateOf(table).cards) {
+    current = send(current, { type: 'place', riskId: card.riskId, w: card.ai.w, a: card.ai.a });
+  }
+  return send(send(current, { type: 'rank' }), { type: 'pickRanked' });
+}
+
+test('says for every card where it was put and where it belongs (P-158, K-07)', async ({
+  page,
+}) => {
+  let table = open(projectAfter(1));
+  while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
+  table = beforeReview(table);
+  await openWith(page, '/?renderer=none', progressWith(table.save));
+  await page.getByTestId('project-begin').click();
+  const before = Number(await page.getByTestId('gauge-zeit').getAttribute('data-value'));
+  await page.getByTestId('next').click();
+  await expect(page.locator('[data-matrix-stage="review"]')).toBeVisible();
+
+  const after = send(table, { type: 'finish' });
+  const review = reviewCards(stateOf(after), CONTENT.project);
+  expect(review.some((r) => r.verdict !== 'richtig')).toBe(true);
+  expect(review.some((r) => r.verdict === 'richtig')).toBe(true);
+  for (const card of review) {
+    const line = page.getByTestId(`matrix-truth-${card.riskId}`);
+    await expect(line).toHaveAttribute('data-yours', `${card.yours.w}-${card.yours.a}`);
+    await expect(line).toHaveAttribute('data-truth', `${card.truth.w}-${card.truth.a}`);
+    if (card.verdict === 'richtig') await expect(line).toContainText('Deine Einstufung stimmt');
+    else {
+      await expect(line).toContainText('Deine Einstufung: Wahrscheinlichkeit');
+      await expect(line).toContainText('→ richtig wäre: Wahrscheinlichkeit');
+    }
+  }
+  // The points are those the rules counted; showing the truth costs nothing.
+  const score = matrixScore(stateOf(after), CONTENT.project);
+  await expect(page.getByTestId('matrix-points')).toHaveAttribute(
+    'data-points',
+    String(score.points),
+  );
+  await expect(page.getByTestId('gauge-zeit')).toHaveAttribute('data-value', String(before));
+});
+
+test('lets a wrongly placed crate slide to its true field in the picture (P-158, K-07)', async ({
+  page,
+}) => {
+  test.slow();
+  const table = await toMatrix(page, beforeReview);
+  const review = reviewCards(stateOf(send(table, { type: 'finish' })), CONTENT.project);
+  const wrong =
+    review.find((r) => r.verdict === 'daneben') ?? review.find((r) => r.verdict !== 'richtig');
+  const right = review.find((r) => r.verdict === 'richtig');
+  if (!wrong || !right) throw new Error('the draw has no wrong and no right card');
+  const place = async (riskId: string) => {
+    const box = await crate(page, riskId).boundingBox();
+    return { x: Math.round(box?.x ?? 0), y: Math.round(box?.y ?? 0) };
+  };
+  // The camera comes to rest before anything is measured.
+  let last = await place(right.riskId);
+  await expect
+    .poll(async () => {
+      const now = await place(right.riskId);
+      const still = now.x === last.x && now.y === last.y;
+      last = now;
+      return still;
+    })
+    .toBe(true);
+  const wrongBefore = await place(wrong.riskId);
+  const rightBefore = await place(right.riskId);
+
+  await page.getByTestId('next').click();
+  await expect(page.locator('[data-matrix-stage="review"]')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const now = await place(wrong.riskId);
+      return Math.hypot(now.x - wrongBefore.x, now.y - wrongBefore.y);
+    })
+    .toBeGreaterThan(20);
+  // What was right stays where it was.
+  const rightAfter = await place(right.riskId);
+  expect(Math.hypot(rightAfter.x - rightBefore.x, rightAfter.y - rightBefore.y)).toBeLessThan(8);
+  await expect(page.getByTestId(`matrix-truth-${wrong.riskId}`)).toContainText('richtig wäre');
+  // No field can be picked any more, and the crates keep their numbers.
+  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(0);
+  await expect(crate(page, wrong.riskId)).toHaveText(/^\d+/);
 });

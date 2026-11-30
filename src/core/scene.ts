@@ -52,6 +52,11 @@ export interface SlabCrate {
   strapped: boolean;
   /** Shown once the slab is inspected; null before. */
   verdict: 'right' | 'near' | 'wrong' | null;
+  /**
+   * P-158: the field the crate stood on before the inspection moved it to where it belongs;
+   * null if it did not move. The view lets it slide from there.
+   */
+  from: { col: number; row: number } | null;
 }
 
 /**

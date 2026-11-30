@@ -375,8 +375,9 @@ function topScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
 function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
   const score = matrixScore(state, ctx.project);
   const cards = new Map(state.cards.map((card) => [card.riskId, card]));
-  const items = reviewCards(state, ctx.project).map((review) => {
+  const items = reviewCards(state, ctx.project).map((review, index) => {
     const noRisk = cards.get(review.riskId)?.noRisk ?? false;
+    const moved = review.verdict !== 'richtig';
     let pick: string | null = null;
     if (review.picked) pick = review.belongsToTop ? M.review.pickRight : M.review.pickWrong;
     else if (review.belongsToTop) pick = M.review.pickMissed;
@@ -387,11 +388,36 @@ function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
         attrs: { 'data-risk': review.riskId, 'data-verdict': review.verdict },
       },
       [
+        // The number is the one the crate carries in the picture (K-05).
+        el('span', { class: 'eyebrow', text: M.review.cardNumber(index + 1) }),
         el('strong', { text: findRisk(ctx.project, review.riskId).titel }),
         el('span', {
           class: `phase-matrix-verdict phase-matrix-verdict-${review.verdict}`,
           text: noRisk ? M.review.noRisk : M.review.verdict[review.verdict],
         }),
+        // P-158: where the player put the card, and where it belongs.
+        el(
+          'span',
+          {
+            class: 'phase-matrix-truth',
+            attrs: {
+              'data-testid': `matrix-truth-${review.riskId}`,
+              'data-yours': `${review.yours.w}-${review.yours.a}`,
+              'data-truth': `${review.truth.w}-${review.truth.a}`,
+            },
+          },
+          moved
+            ? [
+                el('span', { text: M.review.yours(ratingText(review.yours)) }),
+                el('span', {
+                  class: 'phase-matrix-arrow',
+                  text: ` ${M.review.arrow} `,
+                  attrs: { 'aria-hidden': 'true' },
+                }),
+                el('strong', { text: M.review.truth(ratingText(review.truth)) }),
+              ]
+            : [el('span', { text: M.review.same(ratingText(review.truth)) })],
+        ),
         el('span', { class: 'small', text: review.aiRight ? M.review.aiRight : M.review.aiWrong }),
         pick ? el('span', { class: 'small', text: pick }) : null,
       ],
@@ -400,7 +426,7 @@ function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
   return screen('review', [
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
     heading(M.review.heading),
-    el('p', { text: M.review.lead }),
+    el('p', { text: ctx.picture ? M.review.leadPicture : M.review.lead }),
     el('p', {
       class: 'status',
       text: M.review.points(score.points, score.max),
