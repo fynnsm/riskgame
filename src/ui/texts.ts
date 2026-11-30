@@ -949,6 +949,23 @@ export const T = {
         unchecked: 'Nicht geprüft',
         finding: 'Befund',
         watchedBefore: 'Du beobachtest das: Der Befund liegt ohne Prüfung vor.',
+        // K-10: the mark of a report that comes from a watch.
+        watchedSince: (week: number) => `Beobachtet seit Woche ${week}`,
+        // K-08: what the check found, in the terms of the rule for the decision.
+        labels: {
+          fehlalarm: 'Fehlalarm',
+          unter: 'Schwelle noch nicht erreicht',
+          ueber: 'Schwelle überschritten',
+          akut: 'Schwelle überschritten, akut',
+        },
+        // K-09: one line below each button says what it does and costs.
+        explain: {
+          nichts: 'Die Meldung ist für dich erledigt. Kostet nichts.',
+          beobachten: (cost: number) =>
+            `Kommt nächste Woche wieder, schon geprüft. Kostet ${cost} Zeit.`,
+          eskalieren: (cost: string) => `Löst eine Massnahme aus. Kostet: ${cost}.`,
+          noCost: 'nichts',
+        },
         draft: 'Entwurf',
         actions: {
           nichts: 'Nichts tun',

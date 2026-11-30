@@ -18,6 +18,8 @@ import type {
   LeitstandState,
 } from '../../../src/core/phases/leitstand.ts';
 import {
+  escalationCost,
+  findingLabel,
   isMitigated,
   judgeDecision,
   LEITSTAND_ACTIONS,
@@ -771,6 +773,77 @@ describe('control room: content (P-262)', () => {
     files['phase-4.json'].spiel.fehlalarme.forEach((a: Loose) => (a.status = 'entwurf'));
     expect(loadProject(files, RULES, false)).toMatchObject({ available: false, errors: [] });
     expect(loadProject(files, RULES, true)).toMatchObject({ available: true });
+  });
+});
+
+describe('control room: the rule made visible (K-08 to K-10)', () => {
+  it('labels a report only once it is checked, by what the check found (K-08)', () => {
+    const t0 = begin();
+    const alarm = t0.state.reports.find((r) => r.kind === 'fehlalarm') as LeitstandReport;
+    expect(findingLabel(alarm)).toBeNull();
+    const checked = check(t0, alarm).state.reports.find((r) => r.id === alarm.id);
+    expect(findingLabel(checked as LeitstandReport)).toBe('fehlalarm');
+
+    const labels = { 1: 'unter', 2: 'ueber', 3: 'akut' } as const;
+    for (const stage of [1, 2, 3] as const) {
+      const { t, report } = toStage(begin(), stage);
+      expect(findingLabel(report)).toBeNull();
+      const found = check(t, report).state.reports.find((r) => r.id === report.id);
+      expect(findingLabel(found as LeitstandReport)).toBe(labels[stage]);
+    }
+  });
+
+  it('names beforehand what an escalation will cost, for every finding (K-09)', () => {
+    const t0 = begin();
+    const alarm = t0.state.reports.find((r) => r.kind === 'fehlalarm') as LeitstandReport;
+    const reports = [
+      { t: t0, report: alarm },
+      ...[1, 2, 3].map((stage) => toStage(begin(), stage)),
+    ];
+    for (const { t, report } of reports) {
+      const checked = check(t, report);
+      const cost = escalationCost(checked.state, report, checked.ctx);
+      const after = decide(checked, report, 'eskalieren');
+      for (const key of ['budget', 'zeit', 'stabilitaet'] as const) {
+        expect(after.total[key] - checked.total[key]).toBe(cost[key] ?? 0);
+      }
+    }
+    expect(escalationCost(t0.state, alarm, t0.ctx)).toEqual(B.escalation.falseAlarm);
+  });
+
+  it('remembers the week a watch began for as long as it is renewed (K-10)', () => {
+    const { t, report } = toStage(begin(), 1);
+    const week = t.state.week;
+    expect(report.watchedSince).toBeNull();
+    const second = endWeek(decide(check(t, report), report, 'beobachten'));
+    const follow = second.state.reports.find((r) => r.sourceId === report.sourceId);
+    expect(follow).toMatchObject({ free: true, stage: 2, watchedSince: week });
+
+    // Renewed: the next report still names the week the watch began.
+    const third = endWeek(decide(second, follow as LeitstandReport, 'beobachten'));
+    const last = third.state.reports.find((r) => r.sourceId === report.sourceId);
+    expect(last).toMatchObject({ free: true, stage: 3, watchedSince: week });
+  });
+
+  it('forgets the watch once it is not renewed, and never marks a false alarm (K-10)', () => {
+    const { t, report } = toStage(begin(), 1);
+    const second = endWeek(decide(check(t, report), report, 'beobachten'));
+    const follow = second.state.reports.find((r) => r.sourceId === report.sourceId);
+    const third = endWeek(decide(second, follow as LeitstandReport, 'nichts'));
+    const last = third.state.reports.find((r) => r.sourceId === report.sourceId);
+    expect(last).toMatchObject({ free: false, revealed: false, watchedSince: null });
+    // A watch that starts anew counts from its own week.
+    const again = endWeek(
+      decide(check(third, last as LeitstandReport), last as LeitstandReport, 'beobachten'),
+    );
+    expect(again.state.cases.every((c) => c.watchedSince === null)).toBe(true);
+
+    const t0 = begin();
+    const alarm = t0.state.reports.find((r) => r.kind === 'fehlalarm') as LeitstandReport;
+    const next = endWeek(decide(check(t0, alarm), alarm, 'beobachten'));
+    expect(next.state.reports.every((r) => r.kind !== 'fehlalarm' || r.watchedSince === null)).toBe(
+      true,
+    );
   });
 });
 

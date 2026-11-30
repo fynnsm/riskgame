@@ -39,6 +39,8 @@ export interface LeitstandCase {
   endWeek: number | null;
   /** Put under watch: its next report arrives checked and costs no check (P-255). */
   watched: boolean;
+  /** K-10: the week the watch began that `watched` continues; null without a watch. */
+  watchedSince: number | null;
   /** None of its reports comes from the AI (P-254). */
   silent: boolean;
 }
@@ -55,6 +57,8 @@ export interface LeitstandReport {
   revealed: boolean;
   /** Revealed by watching, without spending a check. */
   free: boolean;
+  /** K-10: the week since which the deviation behind a free report has been watched. */
+  watchedSince: number | null;
   decision: LeitstandAction | null;
 }
 
@@ -119,6 +123,7 @@ function drawCases(ctx: Ctx, register: Register, rng: Rng): LeitstandCase[] {
       outcome: 'offen' as const,
       endWeek: null,
       watched: false,
+      watchedSince: null,
       silent: isSilent(d),
     }));
 }
@@ -144,6 +149,7 @@ function openWeek(state: LeitstandState, week: number, ctx: Ctx): LeitstandState
       quelle: signal.quelle,
       revealed: item.watched,
       free: item.watched,
+      watchedSince: item.watched ? item.watchedSince : null,
       decision: null,
     });
   }
@@ -160,6 +166,7 @@ function openWeek(state: LeitstandState, week: number, ctx: Ctx): LeitstandState
       quelle: alarm.quelle,
       revealed: false,
       free: false,
+      watchedSince: null,
       decision: null,
     });
   }
@@ -168,7 +175,7 @@ function openWeek(state: LeitstandState, week: number, ctx: Ctx): LeitstandState
     step: 'woche',
     week,
     // A watch lasts for one report: it has to be renewed to keep following a deviation.
-    cases: state.cases.map((c) => ({ ...c, watched: false })),
+    cases: state.cases.map((c) => ({ ...c, watched: false, watchedSince: null })),
     reports: shuffle(reports, createRng(state.weekSeeds[week - 1] ?? 0)),
     checksLeft: B.checksPerWeek,
     fillersUsed: state.fillersUsed + fillers.length,
@@ -223,6 +230,33 @@ export function judgeDecision(stage: number, action: LeitstandAction): Rating {
 }
 
 const ESCALATED: Record<number, CaseOutcome> = { 1: 'verfrueht', 2: 'rechtzeitig', 3: 'spaet' };
+
+/** K-08: what a checked report turned out to be, in the terms of the decision rule. */
+export type FindingLabel = 'fehlalarm' | 'unter' | 'ueber' | 'akut';
+
+/**
+ * K-08: the label of a report once it is checked; null before. A false alarm, an early sign
+ * below the threshold, the threshold crossed, or crossed and acute in the last stage.
+ */
+export function findingLabel(report: LeitstandReport): FindingLabel | null {
+  if (!report.revealed) return null;
+  if (report.kind === 'fehlalarm' || report.stage <= 0) return 'fehlalarm';
+  if (report.stage === 1) return 'unter';
+  return report.stage === 2 ? 'ueber' : 'akut';
+}
+
+/**
+ * P-256, K-09: what escalating this report costs. A false alarm and an early or timely
+ * escalation have fixed costs; a late one costs a share of the damage of the risk.
+ */
+export function escalationCost(state: LeitstandState, report: LeitstandReport, ctx: Ctx): Delta {
+  const item = state.cases.find((c) => c.id === report.sourceId);
+  if (!item) return { ...B.escalation.falseAlarm };
+  const outcome = ESCALATED[report.stage] ?? 'spaet';
+  if (outcome === 'verfrueht') return { ...B.escalation.early };
+  if (outcome === 'rechtzeitig') return { ...B.escalation.timely };
+  return damage(ctx, item.riskId, B.lateDamageShare);
+}
 
 function isAction(value: unknown): value is LeitstandAction {
   return (LEITSTAND_ACTIONS as readonly unknown[]).includes(value);
@@ -294,17 +328,19 @@ function decide(
 
   if (action === 'beobachten') {
     delta = { ...B.watchCost };
-    if (item) next = { ...next, cases: change({ watched: true }) };
+    // K-10: a watch that is renewed keeps the week it began in.
+    const watchedSince = report.watchedSince ?? state.week;
+    if (item) next = { ...next, cases: change({ watched: true, watchedSince }) };
   } else if (action === 'eskalieren') {
+    delta = escalationCost(state, report, ctx);
     if (!item) {
-      delta = { ...B.escalation.falseAlarm };
       next = { ...next, falseEscalations: next.falseEscalations + 1 };
     } else {
       const outcome = ESCALATED[report.stage] ?? 'spaet';
-      if (outcome === 'verfrueht') delta = { ...B.escalation.early };
-      else if (outcome === 'rechtzeitig') delta = { ...B.escalation.timely };
-      else delta = damage(ctx, item.riskId, B.lateDamageShare);
-      next = { ...next, cases: change({ outcome, endWeek: state.week, watched: false }) };
+      next = {
+        ...next,
+        cases: change({ outcome, endWeek: state.week, watched: false, watchedSince: null }),
+      };
       // Escalated late, part of the damage is done: the risk counts as happened.
       nextRegister = setStatus(
         withEntry(register, item.riskId, ctx.phase.nummer),
@@ -347,7 +383,13 @@ function endWeek(state: LeitstandState, ctx: Ctx, register: Register): GameStep<
       'eingetreten',
     );
     occurred.push(item.id);
-    return { ...item, outcome: 'eingetreten' as const, endWeek: state.week, watched: false };
+    return {
+      ...item,
+      outcome: 'eingetreten' as const,
+      endWeek: state.week,
+      watched: false,
+      watchedSince: null,
+    };
   });
   const events: FlowEvent[] = [
     {

@@ -6,6 +6,8 @@ import type {
   LeitstandState,
 } from '../../core/phases/leitstand.ts';
 import {
+  escalationCost,
+  findingLabel,
   judgeDecision,
   LEITSTAND_ACTIONS,
   leitstandPoints,
@@ -15,7 +17,8 @@ import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
 import { guide, guideTarget, help } from './guide.ts';
-import { heading } from '../screens.ts';
+import { heading, signed } from '../screens.ts';
+import { GAUGE_KEYS } from '../../content/schema.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
 import { definePhaseView } from './view.ts';
@@ -66,6 +69,26 @@ function contentOf(report: LeitstandReport, ctx: Ctx): ReportContent {
 const isFresh = (state: LeitstandState): boolean =>
   state.step === 'woche' && state.week === 1 && state.reports.every((r) => !r.revealed);
 
+/** «Budget −3, Zeit −2»: the gauges a cost touches, in their fixed order. */
+function costText(delta: Partial<Record<(typeof GAUGE_KEYS)[number], number>>): string {
+  const parts = GAUGE_KEYS.filter((key) => (delta[key] ?? 0) !== 0).map(
+    (key) => `${T.gauges[key]} ${signed(delta[key] ?? 0)}`,
+  );
+  return parts.join(', ') || L.explain.noCost;
+}
+
+/** K-09: what a decision does and costs for this report, in one line. */
+function actionLine(
+  action: LeitstandAction,
+  report: LeitstandReport,
+  state: LeitstandState,
+  ctx: Ctx,
+): string {
+  if (action === 'nichts') return L.explain.nichts;
+  if (action === 'beobachten') return L.explain.beobachten(Math.abs(B.watchCost.zeit));
+  return L.explain.eskalieren(costText(escalationCost(state, report, { ...ctx, seed: 0 })));
+}
+
 function actionLabel(action: LeitstandAction): string {
   if (action === 'beobachten') return L.actions.beobachten(Math.abs(B.watchCost.zeit));
   return L.actions[action];
@@ -102,6 +125,14 @@ function reportCard(
       ctx.showDraftLabels && content.draft
         ? el('p', { class: 'draft-badge', text: L.draft, attrs: { 'data-testid': 'draft' } })
         : null,
+      // K-10: a report that comes from a watch says since when.
+      report.free && report.watchedSince !== null
+        ? el('p', {
+            class: 'phase-leitstand-tag phase-leitstand-tag-watch',
+            text: L.watchedSince(report.watchedSince),
+            attrs: { 'data-testid': `watched-${n}`, 'data-since': String(report.watchedSince) },
+          })
+        : null,
       el('p', { class: 'phase-leitstand-text', text: content.meldung }),
       // P-265: what keeps showing at the same place is no coincidence.
       weeksShowing(report) > 1
@@ -114,6 +145,7 @@ function reportCard(
     ],
   );
 
+  const label = findingLabel(report);
   if (!report.revealed) {
     const check = button(L.check, () => send({ type: 'check', reportId: report.id }), {
       testId: `check-${n}`,
@@ -130,6 +162,14 @@ function reportCard(
   card.append(
     el('div', { class: 'phase-leitstand-finding', attrs: { 'data-testid': `finding-${n}` } }, [
       el('p', { class: 'phase-leitstand-label', text: L.finding }),
+      // K-08: the finding in the terms of the rule: below the threshold watch, above escalate.
+      label
+        ? el('p', {
+            class: `phase-leitstand-tag phase-leitstand-tag-${label}`,
+            text: L.labels[label],
+            attrs: { 'data-testid': `label-${n}`, 'data-label': label },
+          })
+        : null,
       report.free ? el('p', { class: 'phase-leitstand-note', text: L.watchedBefore }) : null,
       el('p', { text: content.befund }),
       content.riskTitle ? el('p', { text: L.concerns(content.riskTitle) }) : null,
@@ -157,7 +197,15 @@ function reportCard(
             { testId: `decide-${n}-${action}` },
           );
           if (pendingId === report.id) node.dataset.key = String(i + 1);
-          return node;
+          // K-09: what the button does and costs stands right below it.
+          return el('div', { class: 'phase-leitstand-choice' }, [
+            node,
+            el('p', {
+              class: 'small phase-leitstand-explain',
+              text: actionLine(action, report, state, ctx),
+              attrs: { 'data-testid': `explain-${action}-${n}` },
+            }),
+          ]);
         }),
       ),
     );
