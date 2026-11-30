@@ -5,6 +5,7 @@ import type { Register, RiskDraw } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
+import { gameName } from './guide.ts';
 
 /** What the screen of a game is drawn from. Read only: the rules live in core. */
 export interface PhaseViewContext<G = unknown> {
@@ -72,7 +73,7 @@ export function placeholderView(id: PhaseId): PhaseView {
     render(_state, _ctx, send) {
       const texts = T.project.phases[id];
       return el('div', { class: 'screen', attrs: { 'data-screen': 'game', 'data-game': id } }, [
-        el('p', { class: 'eyebrow', text: T.project.game.heading }),
+        gameName(id),
         heading(texts.gameTitle),
         el('p', { text: texts.gameLead }),
         el('p', {

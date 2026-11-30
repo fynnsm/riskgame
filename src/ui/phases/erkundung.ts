@@ -10,7 +10,7 @@ import {
 } from '../../core/phases/erkundung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help, withPreview } from './guide.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -30,7 +30,7 @@ function frame(view: string, children: readonly Child[]): HTMLElement {
       class: 'screen',
       attrs: { 'data-screen': 'game', 'data-game': 'erkundung', 'data-view': view },
     },
-    [el('p', { class: 'eyebrow', text: T.project.game.heading }), ...children],
+    [gameName('erkundung'), ...children],
   );
 }
 
@@ -285,6 +285,8 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
 function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
   const content = clueContent(ctx, clue);
   const chosen = clue.decision === 'aufgenommen' ? clue.wording : null;
+  // K-14: once the hint is decided, the way back is the step that leads on (Enter).
+  const decided = clue.decision !== 'offen';
   const option = (key: number, label: string, onClick: () => void, testId: string, on: boolean) => {
     const node = button('', onClick, { class: 'option', testId });
     node.dataset.key = String(key);
@@ -337,11 +339,14 @@ function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
     ]),
     el('div', { class: 'actions' }, [
       ctx.picture
-        ? button(X.site.back, () => send({ type: 'overview' }), { testId: 'erk-back' })
+        ? button(X.site.back, () => send({ type: 'overview' }), {
+            testId: 'erk-back',
+            primary: decided,
+          })
         : button(
             X.toPlace(placeName(ctx, clue.ort)),
             () => send({ type: 'visit', ort: clue.ort }),
-            { testId: 'erk-back' },
+            { testId: 'erk-back', primary: decided },
           ),
     ]),
   ]);

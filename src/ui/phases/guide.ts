@@ -1,4 +1,5 @@
 import './guide.css';
+import { PHASE_IDS, type PhaseId } from '../../content/project-schema.ts';
 import { el } from '../dom.ts';
 import { T } from '../texts.ts';
 
@@ -14,6 +15,19 @@ export function guide(hint: string, goal: string): HTMLElement {
     el('p', { class: 'guide-hint', text: hint }),
     el('p', { class: 'guide-goal', text: goal }),
   ]);
+}
+
+/**
+ * K-14: the line above the title is the same in every game: the phase and the game by its
+ * technical name, and where it helps how far along the game is.
+ */
+export function gameName(id: PhaseId, extra?: string): HTMLElement {
+  const name = T.project.game.name(PHASE_IDS.indexOf(id) + 1, T.project.phases[id].gameTitle);
+  return el('p', {
+    class: 'eyebrow',
+    text: extra ? `${name} · ${extra}` : name,
+    attrs: { 'data-testid': 'game-name' },
+  });
 }
 
 /** K-01: marks what to tap first. Takes the mark away again when `on` is false. */

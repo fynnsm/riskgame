@@ -21,7 +21,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry, findRisk } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help, withPreview } from './guide.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading, signed } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -126,9 +126,14 @@ const helpTexts = (ctx: Ctx): string[] =>
     ? [M.site.proposalLead, M.site.parts, M.proposal.adoptHint, M.site.overviewLead]
     : [M.gameLead, M.proposal.lead, M.proposal.adoptHint, M.overview.lead];
 
+function keyed(node: HTMLButtonElement, key: number): HTMLButtonElement {
+  node.dataset.key = String(key);
+  return node;
+}
+
 function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   return screen('vorschlag', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    gameName('massnahmen'),
     heading(M.proposal.heading),
     guide(M.guide.proposal, M.guide.goal),
     el(
@@ -143,12 +148,19 @@ function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
       ),
     ),
     el('div', { class: 'actions' }, [
-      button(M.proposal.adopt, () => send({ type: 'adoptAi' }), { testId: 'adopt-ai' }),
+      // K-14: the two ways on answer to 1 and 2, like every choice in the games.
+      keyed(
+        button(M.proposal.adopt, () => send({ type: 'adoptAi' }), { testId: 'adopt-ai' }),
+        1,
+      ),
       guideTarget(
-        button(M.proposal.own, () => send({ type: 'ownPlan' }), {
-          primary: true,
-          testId: 'own-plan',
-        }),
+        keyed(
+          button(M.proposal.own, () => send({ type: 'ownPlan' }), {
+            primary: true,
+            testId: 'own-plan',
+          }),
+          2,
+        ),
         true,
       ),
     ]),
@@ -326,7 +338,7 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
   const cost = planCost(state, rules(ctx));
   const problem = launchProblem(state, rules(ctx));
   return screen('uebersicht', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    gameName('massnahmen'),
     heading(M.overview.heading),
     el('p', {
       text:
@@ -465,7 +477,7 @@ function timeline(ctx: Ctx, log: readonly SectionResult[], fresh: boolean): HTML
 function stormCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   const last = state.log[state.log.length - 1];
   return screen('zeitraffer', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    gameName('massnahmen'),
     heading(last ? M.lapse.heading(state.section, SECTIONS) : M.lapse.ready),
     el('p', {
       attrs: {
@@ -494,7 +506,7 @@ function lapseScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement 
   if (ctx.picture) return stormCard(state, ctx, send);
   const started = state.section > 0;
   return screen('zeitraffer', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    gameName('massnahmen'),
     heading(started ? M.lapse.heading(state.section, SECTIONS) : M.lapse.ready),
     started
       ? null
@@ -577,7 +589,7 @@ function reviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement
   const reviews = reviewPlan(state, rules(ctx));
   const { points, max } = planScore(state, rules(ctx));
   return screen('bilanz', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    gameName('massnahmen'),
     heading(M.review.heading),
     el('p', { text: M.review.lead }),
     el('h2', { text: M.review.timeline }),

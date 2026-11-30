@@ -13,7 +13,7 @@ import {
 } from '../../core/phases/untersuchung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help, withPreview } from './guide.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -42,8 +42,7 @@ function screen(state: UntersuchungState, children: Child[], attrs: Record<strin
   );
 }
 
-const eyebrow = (_ctx: Ctx, extra?: string) =>
-  el('p', { class: 'eyebrow', text: extra ? `${X.gameTitle} · ${extra}` : X.gameTitle });
+const eyebrow = (_ctx: Ctx, extra?: string) => gameName('untersuchung', extra);
 
 /** K-04: a piece of evidence is called that, also where the picture shows it as a part. */
 const progress = (_ctx: Ctx, state: UntersuchungState) =>
@@ -102,7 +101,7 @@ function checkResult(text: string): HTMLElement {
 function briefScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLElement {
   const { fall } = ctx.phase.spiel;
   return screen(state, [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    gameName('untersuchung'),
     heading(X.gameTitle),
     guide(X.guide.brief, X.guide.goal),
     el('section', { class: 'card', attrs: { 'data-testid': 'case' } }, [

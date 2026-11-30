@@ -442,7 +442,7 @@ export const T = {
       where: (place: string) => `Ort: ${place}`,
     },
     game: {
-      heading: 'Spielart',
+      name: (phase: number, game: string) => `Phase ${phase} · ${game}`,
     },
     result: {
       completed: 'Phase bestanden',

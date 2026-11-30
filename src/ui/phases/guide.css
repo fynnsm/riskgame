@@ -69,3 +69,43 @@
 .help p {
   margin: 8px 0 0;
 }
+
+/*
+ * K-14: one pattern for every game. A button that answers to a digit key shows the digit;
+ * games that draw their own badge (`.option-key`) keep it.
+ */
+[data-screen='game'] button[data-key]:not(:has(.option-key))::before {
+  content: attr(data-key);
+  flex: none;
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 8px;
+  padding: 0 4px;
+  border: 2px solid currentcolor;
+  border-radius: 6px;
+  font-family: var(--pixel);
+  font-size: 0.85em;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/*
+ * K-14: the button that leads on sits at the lower edge of the card and stays there while
+ * the card scrolls, as on the pages around the games (D-07).
+ */
+[data-screen='game'] .actions:has(> [data-primary='true']) {
+  position: sticky;
+  bottom: -20px;
+  z-index: 1;
+  margin: 0 -16px;
+  padding: 14px 16px 18px;
+  background: linear-gradient(rgb(255 255 255 / 0%), var(--card) 14px);
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  [data-screen='game'] .actions:has(> [data-primary='true']) {
+    bottom: -24px;
+    margin: 0 -22px;
+    padding: 14px 22px 22px;
+  }
+}

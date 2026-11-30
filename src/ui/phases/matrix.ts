@@ -15,7 +15,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findRisk, rankedEntries } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
-import { guide, help, withPreview } from './guide.ts';
+import { gameName, guide, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -234,7 +234,7 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
         : null;
 
   return screen('sort', [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    gameName('matrix'),
     heading(M.gameTitle),
     isFresh(state) ? guide(ctx.picture ? M.guide.site : M.guide.table, M.guide.goal) : null,
     strainNote(state, ctx),
@@ -346,7 +346,7 @@ function topScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     return [el('li', {}, [toggle, el('span', { class: 'small muted', text: note })])];
   });
   return screen('top', [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    gameName('matrix'),
     heading(M.top.heading),
     el('p', { text: M.top.lead(required) }),
     ctx.picture ? el('p', { class: 'small muted', text: M.slab.strapHint }) : null,
@@ -427,7 +427,7 @@ function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     );
   });
   return screen('review', [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    gameName('matrix'),
     heading(M.review.heading),
     el('p', { text: ctx.picture ? M.review.leadPicture : M.review.lead }),
     el('p', {

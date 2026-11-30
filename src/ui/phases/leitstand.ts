@@ -16,7 +16,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help, withPreview } from './guide.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading, signed } from '../screens.ts';
 import { GAUGE_KEYS } from '../../content/schema.ts';
 import { T } from '../texts.ts';
@@ -268,7 +268,7 @@ function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
       },
     },
     [
-      el('p', { class: 'eyebrow', text: T.project.game.heading }),
+      gameName('leitstand'),
       heading(L.weekTitle(state.week, B.weeks)),
       isFresh(state) ? guide(ctx.picture ? L.guide.site : L.guide.list, L.guide.goal) : null,
       occurredNotice(state, ctx),
@@ -314,7 +314,7 @@ function summaryScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement
       attrs: { 'data-screen': 'game', 'data-game': 'leitstand', 'data-step': 'bilanz' },
     },
     [
-      el('p', { class: 'eyebrow', text: T.project.game.heading }),
+      gameName('leitstand'),
       heading(L.summaryTitle),
       el('p', { text: state.cases.length > 0 ? L.summaryLead : L.noCases }),
       occurredNotice(state, ctx),
