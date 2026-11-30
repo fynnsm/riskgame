@@ -13,6 +13,7 @@ import {
 } from '../../core/phases/untersuchung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -41,19 +42,37 @@ function screen(state: UntersuchungState, children: Child[], attrs: Record<strin
   );
 }
 
-const eyebrow = (ctx: Ctx, extra?: string) => {
-  const title = ctx.picture ? X.site.title : X.gameTitle;
-  return el('p', { class: 'eyebrow', text: extra ? `${title} · ${extra}` : title });
-};
+const eyebrow = (_ctx: Ctx, extra?: string) => gameName('untersuchung', extra);
 
-/** P-310: at the building a piece of evidence is a part of it. */
-const progress = (ctx: Ctx, state: UntersuchungState) =>
-  (ctx.picture ? X.site.progress : X.evidence.progress)(state.index + 1, state.evidenceIds.length);
+/** K-04: a piece of evidence is called that, also where the picture shows it as a part. */
+const progress = (_ctx: Ctx, state: UntersuchungState) =>
+  X.evidence.progress(state.index + 1, state.evidenceIds.length);
 
-const next = (label: string, send: Send, input: PhaseInput) =>
+const next = (label: string, send: Send, input: PhaseInput, guided = false) =>
   el('div', { class: 'actions' }, [
-    button(label, () => send(input), { primary: true, testId: 'next' }),
+    guideTarget(
+      button(label, () => send(input), { primary: true, testId: 'next' }),
+      guided,
+    ),
   ]);
+
+/** K-02: the rules of the investigation in full, with the four verdicts. */
+function helpBlock(state: UntersuchungState, ctx: Ctx): HTMLElement {
+  return help([
+    ctx.picture ? X.site.lead : X.gameLead,
+    X.brief.task(state.evidenceIds.length),
+    el('h3', { text: X.brief.verdictsHeading }),
+    el(
+      'dl',
+      { class: 'phase-untersuchung-defs' },
+      VERDICTS.flatMap((verdict) => [
+        el('dt', { text: X.verdicts[verdict] }),
+        el('dd', { text: X.verdictHints[verdict] }),
+      ]),
+    ),
+    X.brief.checks(B.checks, -B.checkDelta.zeit),
+  ]);
+}
 
 /** One record of the case file, set the way its kind reads. */
 function record(piece: UntersuchungSpiel['beweisstuecke'][number]): HTMLElement {
@@ -82,26 +101,16 @@ function checkResult(text: string): HTMLElement {
 function briefScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLElement {
   const { fall } = ctx.phase.spiel;
   return screen(state, [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
-    heading(ctx.picture ? X.site.title : X.gameTitle),
-    el('p', { text: ctx.picture ? X.site.lead : X.gameLead }),
+    gameName('untersuchung'),
+    heading(X.gameTitle),
+    guide(X.guide.brief, X.guide.goal),
     el('section', { class: 'card', attrs: { 'data-testid': 'case' } }, [
       el('p', { class: 'eyebrow', text: X.brief.caseLabel }),
       el('h2', { text: fall.titel }),
       el('p', { text: fall.beschreibung }),
     ]),
-    el('p', { text: X.brief.task(state.evidenceIds.length) }),
-    el('h2', { text: X.brief.verdictsHeading }),
-    el(
-      'dl',
-      { class: 'phase-untersuchung-defs' },
-      VERDICTS.flatMap((verdict) => [
-        el('dt', { text: X.verdicts[verdict] }),
-        el('dd', { text: X.verdictHints[verdict] }),
-      ]),
-    ),
-    el('p', { text: X.brief.checks(B.checks, -B.checkDelta.zeit) }),
-    next(X.brief.open, send, { type: 'openCase' }),
+    next(X.brief.open, send, { type: 'openCase' }, true),
+    helpBlock(state, ctx),
   ]);
 }
 
@@ -110,8 +119,8 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
   if (!piece) throw new Error('The investigation has no piece of evidence to show');
   const checked = state.checked.includes(piece.id);
   const left = checksLeft(state);
-  // P-312: at the building the check is a knock with the hammer.
-  const words = ctx.picture ? X.site : X.evidence;
+  // K-04: the check is called «Nachprüfen», also where the picture shows a hammer.
+  const words = X.evidence;
   let checkLabel: string = words.check(-B.checkDelta.zeit, left);
   if (checked) checkLabel = words.checkDone;
   else if (left <= 0) checkLabel = words.checkUsedUp;
@@ -120,6 +129,7 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
     disabled: checked || left <= 0,
   });
   check.dataset.left = String(left);
+  withPreview(check, B.checkDelta);
   return screen(
     state,
     [
@@ -128,6 +138,7 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
         ? el('p', { class: 'draft-badge', text: X.draft, attrs: { 'data-testid': 'draft' } })
         : null,
       heading(piece.titel),
+      state.records.length === 0 ? guide(X.guide.evidence, X.guide.goal) : null,
       record(piece),
       checked ? checkResult(piece.pruefung) : null,
       el('div', { class: 'actions' }, [check]),
@@ -135,30 +146,38 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
         ? el('p', { class: 'muted small', text: X.site.hint })
         : null,
       el('h2', { text: words.verdictHeading }),
-      el(
-        'div',
-        { class: 'options' },
-        VERDICTS.map((verdict, index) => {
-          const node = button('', () => send({ type: 'classify', evidenceId: piece.id, verdict }), {
-            class: 'option',
-            testId: `verdict-${verdict}`,
-          });
-          node.dataset.key = String(index + 1);
-          node.append(
-            el('span', {
-              class: 'option-key',
-              text: String(index + 1),
-              attrs: { 'aria-hidden': 'true' },
-            }),
-            el('span', { class: 'option-text' }, [
-              el('span', { class: 'phase-untersuchung-label', text: X.verdicts[verdict] }),
-              el('span', { class: 'phase-untersuchung-hint', text: X.verdictHints[verdict] }),
-            ]),
-          );
-          return node;
-        }),
+      guideTarget(
+        el(
+          'div',
+          { class: 'options' },
+          VERDICTS.map((verdict, index) => {
+            const node = button(
+              '',
+              () => send({ type: 'classify', evidenceId: piece.id, verdict }),
+              {
+                class: 'option',
+                testId: `verdict-${verdict}`,
+              },
+            );
+            node.dataset.key = String(index + 1);
+            node.append(
+              el('span', {
+                class: 'option-key',
+                text: String(index + 1),
+                attrs: { 'aria-hidden': 'true' },
+              }),
+              el('span', { class: 'option-text' }, [
+                el('span', { class: 'phase-untersuchung-label', text: X.verdicts[verdict] }),
+                el('span', { class: 'phase-untersuchung-hint', text: X.verdictHints[verdict] }),
+              ]),
+            );
+            return node;
+          }),
+        ),
+        state.records.length === 0,
       ),
       el('p', { class: 'muted small keyboard-hint', text: X.evidence.keyboardHint }),
+      helpBlock(state, ctx),
     ],
     { 'data-evidence': piece.id },
   );

@@ -152,6 +152,12 @@ export const TUNING = {
       [0.5, 0.5],
     ],
     fieldButton: 0.55,
+    /** K-05: how far outside an edge its words stand, and how high above the slab its note. */
+    labelGap: 0.42,
+    noteLift: 0.9,
+    /** P-158: how long a crate waits on its old field in the review, and how long it slides. */
+    slideDelay: 0.9,
+    slideSeconds: 1.1,
     /** What the camera shows of the scene while the slab is played on. */
     viewSpan: 8.4,
     viewSpanUpright: 7.2,

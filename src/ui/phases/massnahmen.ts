@@ -21,6 +21,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry, findRisk } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading, signed } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -66,9 +67,9 @@ function riskTitle(ctx: Ctx, riskId: string): string {
   return findRisk(ctx.project, riskId).titel;
 }
 
-/** P-213: on the site a strategy is a building part; its name from M-21 stays beside it. */
-function strategyName(ctx: Ctx, id: StrategyId): string {
-  return ctx.picture ? M.site.part(M.site.parts[id], P.strategies[id]) : P.strategies[id];
+/** K-04: a strategy is called by its name from M-21; on the site its building part is the icon. */
+function strategyName(_ctx: Ctx, id: StrategyId): string {
+  return P.strategies[id];
 }
 
 function draftBadge(ctx: Ctx, riskId: string): HTMLElement | null {
@@ -116,11 +117,25 @@ function aiProposal(ctx: Ctx, riskId: string, short = false): HTMLElement {
   );
 }
 
+/** K-01: no strategy has been chosen yet, so the first move is still to come. */
+const isFresh = (state: MassnahmenState): boolean => Object.keys(state.choices).length === 0;
+
+/** K-02: the rules of planning in full. */
+const helpTexts = (ctx: Ctx): string[] =>
+  ctx.picture
+    ? [M.site.proposalLead, M.site.parts, M.proposal.adoptHint, M.site.overviewLead]
+    : [M.gameLead, M.proposal.lead, M.proposal.adoptHint, M.overview.lead];
+
+function keyed(node: HTMLButtonElement, key: number): HTMLButtonElement {
+  node.dataset.key = String(key);
+  return node;
+}
+
 function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   return screen('vorschlag', [
-    el('p', { class: 'eyebrow', text: ctx.picture ? M.site.title : M.gameTitle }),
+    gameName('massnahmen'),
     heading(M.proposal.heading),
-    el('p', { text: ctx.picture ? M.site.proposalLead : M.proposal.lead }),
+    guide(M.guide.proposal, M.guide.goal),
     el(
       'ol',
       { class: 'phase-massnahmen-list', attrs: { 'data-testid': 'ai-plan' } },
@@ -132,14 +147,24 @@ function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
         ]),
       ),
     ),
-    el('p', { class: 'small muted', text: M.proposal.adoptHint }),
     el('div', { class: 'actions' }, [
-      button(M.proposal.adopt, () => send({ type: 'adoptAi' }), { testId: 'adopt-ai' }),
-      button(M.proposal.own, () => send({ type: 'ownPlan' }), {
-        primary: true,
-        testId: 'own-plan',
-      }),
+      // K-14: the two ways on answer to 1 and 2, like every choice in the games.
+      keyed(
+        button(M.proposal.adopt, () => send({ type: 'adoptAi' }), { testId: 'adopt-ai' }),
+        1,
+      ),
+      guideTarget(
+        keyed(
+          button(M.proposal.own, () => send({ type: 'ownPlan' }), {
+            primary: true,
+            testId: 'own-plan',
+          }),
+          2,
+        ),
+        true,
+      ),
     ]),
+    help(helpTexts(ctx)),
   ]);
 }
 
@@ -191,7 +216,8 @@ function strategyButton(
     ],
   );
   node.addEventListener('click', () => send({ type: 'plan', riskId, strategie: id }));
-  return node;
+  // K-11: the gauges show what the measure will cost once the plan is paid.
+  return withPreview(node, { budget: -cost.budget, zeit: -cost.zeit });
 }
 
 function wording(ctx: Ctx, riskId: string): HTMLElement {
@@ -245,12 +271,16 @@ function plotCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
     heading(risk.titel),
     draftBadge(ctx, riskId),
     el('p', { text: risk.art === 'schein' ? risk.beschreibung : risk.ereignis }),
+    isFresh(state) ? guide(M.guide.risk, M.guide.goal) : null,
     reserveBars(state, ctx),
-    el('h2', { text: M.site.question, attrs: { 'data-options-heading': 'true' } }),
-    el(
-      'div',
-      { class: 'options', attrs: { 'data-testid': 'strategies' } },
-      STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+    el('h2', { text: M.risk.question, attrs: { 'data-options-heading': 'true' } }),
+    guideTarget(
+      el(
+        'div',
+        { class: 'options', attrs: { 'data-testid': 'strategies' } },
+        STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+      ),
+      isFresh(state),
     ),
     el('details', { class: 'phase-massnahmen-fold', attrs: { 'data-testid': 'massnahmen-fold' } }, [
       el('summary', { text: M.site.more }),
@@ -260,6 +290,7 @@ function plotCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
       ]),
       aiProposal(ctx, riskId),
     ]),
+    help(helpTexts(ctx)),
   ]);
 }
 
@@ -280,12 +311,16 @@ function riskScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
     ]),
     el('h2', { text: M.risk.aiHeading }),
     aiProposal(ctx, riskId),
+    isFresh(state) ? guide(M.guide.risk, M.guide.goal) : null,
     el('h2', { text: M.risk.question, attrs: { 'data-options-heading': 'true' } }),
-    el(
-      'div',
-      { class: 'options', attrs: { 'data-testid': 'strategies' } },
-      // M-21: always the same four, in the same order.
-      STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+    guideTarget(
+      el(
+        'div',
+        { class: 'options', attrs: { 'data-testid': 'strategies' } },
+        // M-21: always the same four, in the same order.
+        STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+      ),
+      isFresh(state),
     ),
     el('p', {
       class: 'small muted',
@@ -295,6 +330,7 @@ function riskScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
         state.available.zeit,
       )}.`,
     }),
+    help(helpTexts(ctx)),
   ]);
 }
 
@@ -302,7 +338,7 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
   const cost = planCost(state, rules(ctx));
   const problem = launchProblem(state, rules(ctx));
   return screen('uebersicht', [
-    el('p', { class: 'eyebrow', text: ctx.picture ? M.site.title : M.gameTitle }),
+    gameName('massnahmen'),
     heading(M.overview.heading),
     el('p', {
       text:
@@ -381,12 +417,16 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
         })
       : null,
     el('div', { class: 'actions' }, [
-      button(ctx.picture ? M.site.launch : M.overview.launch, () => send({ type: 'launch' }), {
-        primary: true,
-        testId: 'launch',
-        disabled: problem !== null,
-      }),
+      withPreview(
+        button(M.overview.launch, () => send({ type: 'launch' }), {
+          primary: true,
+          testId: 'launch',
+          disabled: problem !== null,
+        }),
+        { budget: -cost.budget, zeit: -cost.zeit },
+      ),
     ]),
+    help(helpTexts(ctx)),
   ]);
 }
 
@@ -437,8 +477,8 @@ function timeline(ctx: Ctx, log: readonly SectionResult[], fresh: boolean): HTML
 function stormCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   const last = state.log[state.log.length - 1];
   return screen('zeitraffer', [
-    el('p', { class: 'eyebrow', text: M.site.title }),
-    heading(last ? M.site.heading(state.section, SECTIONS) : M.site.ready),
+    gameName('massnahmen'),
+    heading(last ? M.lapse.heading(state.section, SECTIONS) : M.lapse.ready),
     el('p', {
       attrs: {
         'aria-live': 'polite',
@@ -457,7 +497,7 @@ function stormCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
         ])
       : null,
     el('div', { class: 'actions' }, [
-      button(M.site.next, () => send({ type: 'advance' }), { primary: true, testId: 'next' }),
+      button(M.lapse.next, () => send({ type: 'advance' }), { primary: true, testId: 'next' }),
     ]),
   ]);
 }
@@ -466,7 +506,7 @@ function lapseScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement 
   if (ctx.picture) return stormCard(state, ctx, send);
   const started = state.section > 0;
   return screen('zeitraffer', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    gameName('massnahmen'),
     heading(started ? M.lapse.heading(state.section, SECTIONS) : M.lapse.ready),
     started
       ? null
@@ -549,7 +589,7 @@ function reviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement
   const reviews = reviewPlan(state, rules(ctx));
   const { points, max } = planScore(state, rules(ctx));
   return screen('bilanz', [
-    el('p', { class: 'eyebrow', text: M.gameTitle }),
+    gameName('massnahmen'),
     heading(M.review.heading),
     el('p', { text: M.review.lead }),
     el('h2', { text: M.review.timeline }),

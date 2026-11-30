@@ -5,6 +5,7 @@ import type { Register, RiskDraw } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
+import { gameName } from './guide.ts';
 
 /** What the screen of a game is drawn from. Read only: the rules live in core. */
 export interface PhaseViewContext<G = unknown> {
@@ -54,6 +55,10 @@ export interface PhaseView<S = unknown, G = unknown> {
   spotName?(spotId: string, state: S, ctx: PhaseViewContext<G>): string;
   /** P-80: a few characters written on the button of a place, e.g. its number in the card. */
   spotBadge?(spotId: string, state: S, ctx: PhaseViewContext<G>): string;
+  /** K-05: the state of a place in a word, for the style sheet (`data-state` of its button). */
+  spotState?(spotId: string, state: S, ctx: PhaseViewContext<G>): string;
+  /** K-01: whether a place is what the guided first move points at. */
+  spotGuide?(spotId: string, state: S, ctx: PhaseViewContext<G>): boolean;
 }
 
 /** Same idea as `definePhaseGame`: written with its own types, used without them. */
@@ -68,7 +73,7 @@ export function placeholderView(id: PhaseId): PhaseView {
     render(_state, _ctx, send) {
       const texts = T.project.phases[id];
       return el('div', { class: 'screen', attrs: { 'data-screen': 'game', 'data-game': id } }, [
-        el('p', { class: 'eyebrow', text: T.project.game.heading }),
+        gameName(id),
         heading(texts.gameTitle),
         el('p', { text: texts.gameLead }),
         el('p', {

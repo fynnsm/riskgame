@@ -379,3 +379,139 @@
   padding-top: 12px;
   border-top: 2px dashed var(--line);
 }
+
+/* K-05: words in the picture that belong to a place but are nothing to pick. */
+.site-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 88%);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  /* Above the buttons, so no ring hides a word; taps pass through. */
+  z-index: 4;
+}
+
+.site-label[data-kind='axis'] {
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The name of an axis stands with its middle step: above it on the far edge, below it on the near one. */
+.site-label[data-marker='axis:w'] {
+  transform: translate(-50%, calc(-100% - 11px));
+}
+
+.site-label[data-marker='axis:a'] {
+  transform: translate(-50%, 11px);
+}
+
+/* K-06: what the matrix says as a whole stands with the slab. */
+.site-label[data-kind='note'] {
+  width: max-content;
+  max-width: min(280px, 64vw);
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border: 2px solid var(--edge);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+}
+
+.site-label[data-kind='note'][data-state='0'] {
+  border-color: var(--good);
+}
+
+.site-label[data-kind='note'][data-state='2'],
+.site-label[data-kind='note'][data-state='3'] {
+  border-color: var(--risky);
+  background: var(--risky-soft);
+}
+
+/* The number of a place sits on its button and lets taps through to it. */
+.marker-badge {
+  pointer-events: none;
+}
+
+/* K-05: every crate carries the number of its card, as the chips in the table do. */
+.tour-marker[data-kind='crate'] .marker-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* Still on the proposal of the AI: dashed, as in the table. */
+.tour-marker[data-kind='crate'][data-state='open'] .marker-badge {
+  border-style: dashed;
+}
+
+/* The card in view: larger, on signal yellow. */
+.tour-marker[data-kind='crate'][data-state='current'] {
+  z-index: 3;
+}
+
+.tour-marker[data-kind='crate'][data-state='current'] .marker-badge {
+  min-width: 28px;
+  height: 28px;
+  border-width: 3px;
+  border-radius: 14px;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px #ffffff;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+/*
+ * K-05, K-06: on a phone the slab fills the width. The words get smaller, the name of the
+ * near axis moves towards the free corner, and the note hangs below the gauges instead of
+ * above the slab, where it would run out of the window. The inline position is overruled.
+ */
+@media not ((min-width: 900px) and (min-aspect-ratio: 5/4)) {
+  .site-label {
+    padding: 0 3px;
+    font-size: 10px;
+  }
+
+  .site-label[data-kind='axis'] {
+    font-size: 11px;
+  }
+
+  .site-label[data-marker='axis:a'] {
+    transform: translate(-85%, 9px);
+  }
+
+  .site-label[data-kind='note'] {
+    top: calc(var(--bar-now, 130px) + 4px) !important;
+    right: 8px;
+    left: 8px !important;
+    width: auto;
+    max-width: none;
+    padding: 2px 6px;
+    transform: none;
+    font-size: 12px;
+  }
+}

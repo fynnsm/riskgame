@@ -10,6 +10,7 @@ import {
 } from '../../core/phases/erkundung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -29,7 +30,7 @@ function frame(view: string, children: readonly Child[]): HTMLElement {
       class: 'screen',
       attrs: { 'data-screen': 'game', 'data-game': 'erkundung', 'data-view': view },
     },
-    [el('p', { class: 'eyebrow', text: T.project.game.heading }), ...children],
+    [gameName('erkundung'), ...children],
   );
 }
 
@@ -49,6 +50,20 @@ function stateText(clue: ClueState): string {
   if (clue.decision === 'verworfen') return clue.seen ? X.state.dismissed : X.state.rejected;
   return clue.seen ? X.state.open : X.state.unseen;
 }
+
+/** K-01: nothing has been looked at yet, so the first move is still to come. */
+const isFresh = (state: ErkundungState): boolean =>
+  !state.brainstormed && state.extraBought === 0 && state.clues.every((c) => !c.seen);
+
+/** K-01: the clue the guide points at: the first one that can be examined. */
+const firstClue = (state: ErkundungState): ClueState | undefined =>
+  state.clues.find((c) => !c.fixed && !c.seen);
+
+/** K-02: the rules of the exploration in full. */
+const helpTexts = (ctx: Ctx, state: ErkundungState): string[] =>
+  ctx.picture
+    ? [X.site.lead, state.brainstormed ? X.site.legendAi : X.site.legend, X.site.finishHint]
+    : [X.gameLead, X.rules];
 
 /** A wide button with a name and a line below it. */
 function row(
@@ -87,8 +102,7 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
   const nothingLeft = state.stepsLeft === 0 || unseen === 0;
   return frame('overview', [
     heading(X.gameTitle),
-    el('p', { text: X.gameLead }),
-    el('p', { class: 'muted small', text: X.rules }),
+    isFresh(state) ? guide(X.guide.overview, X.guide.goal) : null,
     status(state, ctx),
     el('h2', { text: X.places }),
     el(
@@ -97,11 +111,14 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
       ctx.project.orte.map((place) => {
         const here = state.clues.filter((c) => c.ort === place.id);
         const seen = here.filter((c) => c.seen || c.fixed).length;
-        return row(
-          place.name,
-          X.placeProgress(seen, here.length),
-          () => send({ type: 'visit', ort: place.id }),
-          `erk-place-${place.id}`,
+        return guideTarget(
+          row(
+            place.name,
+            X.placeProgress(seen, here.length),
+            () => send({ type: 'visit', ort: place.id }),
+            `erk-place-${place.id}`,
+          ),
+          isFresh(state) && firstClue(state)?.ort === place.id,
         );
       }),
     ),
@@ -116,9 +133,12 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
     ]),
     el('div', { class: 'actions' }, [
       canBuyStep(state)
-        ? button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
-            testId: 'erk-buy-step',
-          })
+        ? withPreview(
+            button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
+              testId: 'erk-buy-step',
+            }),
+            { zeit: -B.extraSteps.costTime },
+          )
         : null,
       // Enter must not end the exploration by accident: the button leads only once nothing is left to look at.
       button(X.finish, () => send({ type: 'finish' }), {
@@ -133,6 +153,7 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
         })
       : null,
     el('p', { class: 'muted small', text: X.finishHint(state.stepsLeft, unseen) }),
+    help(helpTexts(ctx, state)),
   ]);
 }
 
@@ -142,6 +163,9 @@ function place(state: ErkundungState, ctx: Ctx, send: Send, ort: string): HTMLEl
   return frame('place', [
     heading(placeName(ctx, ort)),
     el('p', { text: description }),
+    isFresh(state) && here.some((c) => c.clueId === firstClue(state)?.clueId)
+      ? guide(X.guide.place, X.guide.goal)
+      : null,
     status(state, ctx),
     el('h2', { text: X.clues }),
     here.length === 0 ? el('p', { class: 'muted', text: X.noClues }) : null,
@@ -160,10 +184,13 @@ function place(state: ErkundungState, ctx: Ctx, send: Send, ort: string): HTMLEl
             el('h3', { text: content?.titel ?? clue.clueId }),
             el('p', { class: 'muted small', text: stateText(clue) }),
             canExamine
-              ? button(
-                  state.stepsLeft > 0 ? X.examine : X.noSteps,
-                  () => send({ type: 'examine', clueId: clue.clueId }),
-                  { testId: `erk-examine-${clue.clueId}`, disabled: state.stepsLeft === 0 },
+              ? guideTarget(
+                  button(
+                    state.stepsLeft > 0 ? X.examine : X.noSteps,
+                    () => send({ type: 'examine', clueId: clue.clueId }),
+                    { testId: `erk-examine-${clue.clueId}`, disabled: state.stepsLeft === 0 },
+                  ),
+                  isFresh(state) && firstClue(state)?.clueId === clue.clueId,
                 )
               : null,
             canLook
@@ -197,12 +224,13 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
   const unseen = erkundungCounts(state).unexamined;
   const empty = state.stepsLeft === 0;
   return frame('site', [
-    heading(S.title),
-    el('p', { text: empty ? S.empty : S.lead }),
+    heading(X.gameTitle),
+    isFresh(state) ? guide(X.guide.site, X.guide.goal) : null,
+    empty ? el('p', { text: S.empty }) : null,
     el('p', { class: 'phase-erkundung-status', attrs: { 'aria-live': 'polite' } }, [
       el('span', {
         class: 'phase-erkundung-chip',
-        text: S.battery(state.stepsLeft),
+        text: X.steps(state.stepsLeft),
         attrs: { 'data-testid': 'erk-steps', 'data-value': String(state.stepsLeft) },
       }),
       el('span', {
@@ -211,20 +239,22 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
         attrs: { 'data-testid': 'erk-entries', 'data-value': String(ctx.register.entries.length) },
       }),
     ]),
-    el('p', { class: 'muted small', text: state.brainstormed ? S.legendAi : S.legend }),
     el('div', { class: 'actions' }, [
       state.brainstormed
         ? button(S.aiList(openSuggestions), () => send({ type: 'ai' }), { testId: 'erk-ai' })
-        : button(S.aiSend(cost), () => send({ type: 'brainstorm' }), {
+        : button(X.ai.start(cost), () => send({ type: 'brainstorm' }), {
             testId: 'erk-brainstorm',
             disabled: state.stepsLeft < cost,
           }),
       canBuyStep(state)
-        ? button(S.buy(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
-            testId: 'erk-buy-step',
-          })
+        ? withPreview(
+            button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
+              testId: 'erk-buy-step',
+            }),
+            { zeit: -B.extraSteps.costTime },
+          )
         : null,
-      button(S.finish, () => send({ type: 'finish' }), {
+      button(X.finish, () => send({ type: 'finish' }), {
         primary: empty || unseen === 0,
         testId: 'erk-finish',
       }),
@@ -248,13 +278,15 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
         ]);
       }),
     ]),
-    el('p', { class: 'muted small', text: S.finishHint }),
+    help(helpTexts(ctx, state)),
   ]);
 }
 
 function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
   const content = clueContent(ctx, clue);
   const chosen = clue.decision === 'aufgenommen' ? clue.wording : null;
+  // K-14: once the hint is decided, the way back is the step that leads on (Enter).
+  const decided = clue.decision !== 'offen';
   const option = (key: number, label: string, onClick: () => void, testId: string, on: boolean) => {
     const node = button('', onClick, { class: 'option', testId });
     node.dataset.key = String(key);
@@ -277,7 +309,7 @@ function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
     heading(content?.titel ?? clue.clueId),
     el('p', { text: content?.text ?? '', attrs: { 'data-testid': 'erk-clue-text' } }),
     clue.unchecked && !clue.fixed ? el('p', { class: 'notice', text: X.adoptedNote }) : null,
-    el('h2', { text: ctx.picture ? X.site.crane : X.question }),
+    el('h2', { text: X.question }),
     el('p', {
       class: 'muted small',
       text: `${X.yourChoice}: ${stateText(clue)}`,
@@ -307,11 +339,14 @@ function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
     ]),
     el('div', { class: 'actions' }, [
       ctx.picture
-        ? button(X.site.back, () => send({ type: 'overview' }), { testId: 'erk-back' })
+        ? button(X.site.back, () => send({ type: 'overview' }), {
+            testId: 'erk-back',
+            primary: decided,
+          })
         : button(
             X.toPlace(placeName(ctx, clue.ort)),
             () => send({ type: 'visit', ort: clue.ort }),
-            { testId: 'erk-back' },
+            { testId: 'erk-back', primary: decided },
           ),
     ]),
   ]);
@@ -476,5 +511,8 @@ export const erkundungView = definePhaseView<ErkundungState, ErkundungSpiel>({
     const clue = state.clues.find((c) => c.clueId === spotId);
     if (!clue) return '';
     return X.site.spot(placeName(ctx, clue.ort), clueContent(ctx, clue)?.titel ?? '');
+  },
+  spotGuide(spotId, state) {
+    return state.stage === 'erkunden' && isFresh(state) && firstClue(state)?.clueId === spotId;
   },
 });

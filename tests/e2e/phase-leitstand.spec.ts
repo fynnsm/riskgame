@@ -47,7 +47,7 @@ test('shows the first week as the rules drew it (P-251)', async ({ page }) => {
   const table = await toLeitstand(page);
   const state = stateOf(table);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    `Leitstand: Woche 1 von ${B.weeks}`,
+    `Risiken überwachen: Woche 1 von ${B.weeks}`,
   );
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(cards(page)).toHaveCount(state.reports.length);
@@ -120,7 +120,7 @@ test('rewards careful play with full points and closed risks (P-258, P-259, P-26
   const table = await toLeitstand(page);
   const cases = stateOf(table).cases;
   await playLeitstandWeeks(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitstand: Bilanz');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Überwachung: Bilanz');
   const rows = page.getByTestId('summary').locator('> li');
   await expect(rows).toHaveCount(cases.length);
   for (let i = 0; i < cases.length; i++) {
@@ -186,7 +186,7 @@ test('lets ignored deviations happen and shows it in the summary (P-257, P-261)'
   }
   const state = stateOf(table);
   await expect(game(page)).toHaveAttribute('data-step', 'bilanz');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitstand: Bilanz');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Überwachung: Bilanz');
   const rows = page.getByTestId('summary').locator('> li');
   await expect(rows).toHaveCount(state.cases.length);
   for (const [i, item] of state.cases.entries()) {

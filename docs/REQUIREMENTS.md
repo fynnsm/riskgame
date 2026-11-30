@@ -711,7 +711,7 @@ Alle Zahlen und Regeln hier sind Vorschläge von Claude (Herkunft **V**), ausser
 | P-155 | Die Einstufung lässt sich erst abschliessen, wenn jede Karte entschieden ist | M | V | U |
 | P-156 | Danach wählt man die fünf wichtigsten Risiken (P-34); bei weniger wählbaren Karten entsprechend weniger. Ein Knopf wählt die obersten nach der eigenen Matrix. Karten, die das Team als «kein Risiko» erkannt hat, sind nicht wählbar. Erst der Abschluss der Auswahl setzt die Markierung im Register | M | E | U |
 | P-157 | Punkte: 2 für eine Karte auf ihrem wahren Feld, 1 für ein Feld daneben (ein Schritt auf einer Achse), sonst 0. Ein Scheinrisiko gehört ins tiefste Feld. Dazu 1 Punkt pro gewählte Karte, die wirklich zu den wichtigsten gehört; bei Gleichstand an der Grenze zählen alle gleichrangigen. Höchstzahl: 2 pro Karte plus 1 pro wichtigstes echtes Risiko (höchstens 5) | M | V | U |
-| P-158 | Nach der Auswahl zeigt eine Auflösung pro Karte: richtig, knapp daneben oder falsch eingestuft, ob der Vorschlag der AI stimmte und ob die Wahl passte. Das wahre Feld ungeprüfter Karten wird nicht verraten, damit ein neuer Anlauf kein Abschreiben ist | M | V | U |
+| P-158 | Nach der Auswahl zeigt eine Auflösung pro Karte: richtig, knapp daneben oder falsch eingestuft, ob der Vorschlag der AI stimmte und ob die Wahl passte. Die Auflösung zeigt pro Karte die eigene Einstufung und das wahre Feld («deine Einstufung → richtig wäre»); im Bild rutschen falsch eingestufte Kisten auf ihr wahres Feld (K-07). Die Punkte stehen vorher fest. Ein neuer Anlauf zieht die Risiken neu (P-22), abschreiben lässt sich also wenig | M | E | U |
 | P-159 | Ist das Register leer, entfällt die Spielart (0 von 0 Punkten); die Phase besteht dann aus den Situationen | S | V | U |
 | P-160 | Inhalte: `spiel.teamAussagen` in `phase-2.json` hält pro echtes Risiko höchstens eine Aussage des Teams zur wahren Einstufung, mit Autor und Status. Fehlt sie oder ist sie im veröffentlichten Build ein Entwurf (P-64), zeigt die Prüfung nur die Einstufung. Karten, wahre Einstufung und AI-Schätzung kommen aus `projekt.json` | M | V | U (Entwürfe) |
 | P-161 | Simulation: «sorgfältig» prüft die Karten, bei denen die AI am weitesten danebenliegt, und stuft den Rest richtig ein; «vertretbar» prüft die Hälfte der möglichen Male und nur grobe Fehler, übernimmt sonst die AI; «riskant» übernimmt alles von der AI; «zufall» würfelt | M | V | U |
@@ -722,7 +722,7 @@ Alle Zahlen und Regeln hier sind Vorschläge von Claude (Herkunft **V**), ausser
 | P-166 | Bedienung im Bild (P-76): ein Tipp auf eine Kiste nimmt sie in die Hand (`show`), ein Tipp auf ein Feld schiebt sie dorthin (`place`); in der Auswahl der wichtigsten sichert ein Tipp auf eine Kiste sie mit Gurten (`pick`). Die Karte daneben zeigt die Kiste in der Hand mit Vorschlag der AI, «Vorschlag der AI übernehmen», «Im Team prüfen» und die Matrix als aufklappbare Tabelle für die Tastatur. Ohne Bild bleibt die Darstellung wie bisher, ergänzt um den Satz aus P-164 | M | E | U |
 | P-167 | Tests zu P-164 bis P-166: Schieflage in Ruhe, nach Stufen und nach Richtung; Kisten aus dem Zustand, Gurte, Auflösung erst am Schluss, leeres Register; End-to-End in 3D: Kiste auf ein Feld schieben, andere Kiste aufnehmen, Tastaturweg, Neuladen; als Text: der Satz zur Schieflage | M | E | U |
 
-Offen für Phase 2: Die Karte in der Matrix ist eine Zahl; ziehen mit dem Finger gibt es nicht (Tippen auf das Feld). Ob die Auflösung das wahre Feld doch zeigen soll (P-158), und ob 3 Punkte Zeit pro Prüfung spürbar genug sind, zeigt erst das Spielen.
+Offen für Phase 2: Die Karte in der Matrix ist eine Zahl; ziehen mit dem Finger gibt es nicht (Tippen auf das Feld). Ob 3 Punkte Zeit pro Prüfung spürbar genug sind, zeigt erst das Spielen.
 #### Phase 4: Leitstand (P-251 bis P-268)
 
 Alle Zahlen sind Vorschläge (**V**) und stehen in `BALANCE.project.phases.leitstand`. Die Texte der Meldungen sind Entwürfe von Claude Code (Autor «CC», Status `entwurf`).
@@ -855,3 +855,37 @@ Herkunft: **E** = entschieden (Fynn, 29.11.2026, Richtung A), **V** = Vorschlag 
 - **Schriftdatei.** Vorgeschlagen ist Barlow Condensed für Titel und Barlow für Lauftext, eingebaut ins Spiel (etwa 60 bis 90 KB, nichts von fremden Servern, S-03). Die Lizenz ist die SIL Open Font License, nicht CC0; S-10 müsste dafür um «oder OFL» erweitert werden. Zu entscheiden von Fynn. Bis dahin gilt D-02 mit den Schriften des Geräts.
 - **Bautafel.** Der Vorschlag zeigte auf der Tafel auch «Bauherrin» und «Bauzeit». Beides steht heute nur im Fliesstext der Beschreibung. Als eigene Zeilen bräuchte es zwei neue Felder im Projekt (`docs/IMPORT.md`, Schema-Version). Zu entscheiden von Fynn und der Gruppe.
 - **Tafel ziehen.** Die Texttafel lässt sich am Handy einklappen, aber nicht mit dem Finger ziehen (D-07).
+
+## 16. Verständlichkeit der Spielarten (Update 6)
+
+Aus dem Auftrag vom 30.11.2026 (Fynn): Testspielerinnen und Testspieler verstehen oft nicht, was sie tun sollen. Jede Spielart hat ein eigenes Bild mit eigenen Wörtern (Kisten, Bauteile, Haarriss, Hammer), und die Regeln stehen als Textblock vor dem Spiel. Das Update macht die fünf Spielarten leichter verständlich. **Es ändert weder Inhalte noch Punkte, Schwellen, Ziehung oder Speicherformat**: Ein Durchlauf mit denselben Eingaben ergibt dieselben Punkte wie vorher (`tests/unit/project/golden-points.test.ts`).
+
+Wo eine Anforderung aus Kapitel 14 das Bild einer Spielart noch mit dessen eigenen Wörtern beschreibt (P-116, P-165, P-213 bis P-215, P-265 bis P-267, P-310 bis P-312), gilt für Knöpfe, Überschriften und Beschriftungen K-04.
+
+Herkunft: **E** = entschieden (Fynn, 30.11.2026), **V** = Vorschlag von Claude. Stand: **U** = umgesetzt.
+
+| ID | Anforderung | Prio | Herk. | Stand |
+|---|---|---|---|---|
+| K-01 | Geführter erster Zug: Jede Spielart beginnt statt mit einem Erklärtext mit einem Hinweis von höchstens einem Satz, was zu tun ist, und einer Zeile zum Ziel. Was zuerst anzutippen ist, ist hervorgehoben, im Bild und in der Karte. Nach dem ersten gültigen Zug verschwindet die Führung. Ob sie steht, liest die Darstellung aus dem Zustand der Spielart; es gibt dafür keine Eingabe und nichts im Speicherstand | M | E | U |
+| K-02 | «Hilfe»: Der bisherige Erklärtext jeder Spielart bleibt in der Karte aufklappbar, mit Tastatur bedienbar, solange gespielt wird | M | E | U |
+| K-03 | Die Seite vor einer Phase (Einleitung, Lernziele) und die Theorie bleiben, wie sie sind | S | V | U |
+| K-04 | Fachbegriff zuerst: Auf Knöpfen, Überschriften und Beschriftungen steht der Fachbegriff. Das Bild einer Spielart zeigt sich im Bild selbst und in Symbolen, im Text höchstens als Zusatz. Also «Vermindern» (nicht «Stützgerüst»), «Warnung der AI», «Kennzahl», «Hinweis aus dem Team» (nicht Sirene, Lampe, Haarriss), «Nachprüfen» (nicht «Abklopfen»), «Risikomatrix», «Erkundung», «Zeitraffer», «Risiken überwachen», «Untersuchung» als Titel. Kein Knopf und keine Überschrift besteht nur aus einem Wort des Bildes | M | E | U |
+| K-05 | Phase 2, Matrix im Bild: Die beiden Kanten der Platte sind mit «Wahrscheinlichkeit» und «Auswirkung» sowie tief, mittel, hoch beschriftet. Jede Kiste trägt gut lesbar die Nummer ihrer Karte; die gewählte ist hervorgehoben. Die Beschriftung liegt als HTML über dem Bild (M-04, Architekturregel 7) | M | E | U |
+| K-06 | Phase 2: Der Satz zur Schieflage (P-164) steht im Bild bei der Platte und weiterhin in der Karte | M | E | U |
+| K-07 | Phase 2, Auflösung: siehe P-158. Dazu Tests: wahres Feld pro Karte in der Auflösung, Lage der Kisten vor und nach dem Abschluss, die Zeile «deine Einstufung → richtig wäre» | M | E | U |
+| K-08 | Phase 4, Etikett: Nach dem Prüfen trägt jede Meldung ein Etikett nach ihrem Befund: «Fehlalarm», «Schwelle noch nicht erreicht», «Schwelle überschritten» oder, in der letzten Stufe, «Schwelle überschritten, akut». Welches gilt, sagt `core`. Das Etikett nimmt das Deuten des Befundtexts ab; an Regeln und Punkten ändert es nichts | M | E | U |
+| K-09 | Phase 4, Knöpfe: Unter «Nichts tun», «Beobachten» und «Eskalieren» steht je eine Zeile, was der Knopf bewirkt und kostet. Bei «Eskalieren» stehen die Kosten, die für diesen Befund gelten (P-256) | M | E | U |
+| K-10 | Phase 4: Eine Meldung, deren Befund ohne Prüfung vorliegt, weil die Abweichung beobachtet wird (P-255), ist mit «beobachtet seit Woche X» markiert. X ist die Woche, in der die Beobachtung begann, und bleibt, solange sie Woche für Woche erneuert wird. Der Zustand hält die Woche; er entsteht wie bisher aus den Eingaben (P-51) | M | E | U |
+| K-11 | Vorschau: Liegt der Fokus oder der Zeiger auf einem Knopf, dessen Kosten auf dem Knopf stehen (Zusatzschritt, Prüfung im Team, Strategie, Beobachten, Eskalieren, Nachprüfen, Nachtragen), zeigen die Anzeigen Budget, Zeit und Stabilität die Veränderung als Vorschau. Die Antworten der Situationen haben keine Vorschau: Sie wäre die Lösung | M | E | U |
+| K-12 | Die Seite vor einer Phase nennt die Startwerte: «Du startest diese Phase mit Budget X und Zeit Y» statt der Tranche «bis zu …» (P-20, P-21 bleiben) | M | E | U |
+| K-13 | Phase 3: Die tatsächlichen Kosten stehen wie bisher bei jeder Strategie vor der Wahl (P-203). Im Plan der AI steht weiterhin nur deren Schätzung (P-208); der Text dazu sagt, wo die tatsächlichen Kosten stehen | M | E | U |
+| K-14 | Ein Bedienmuster für alle Spielarten: Bild links, Karte rechts (am Handy Bild oben, Karte unten). Der Knopf zum Weitergehen ist der Hauptknopf, steht immer am unteren Rand der Karte und bleibt dort beim Scrollen. Was sich mit den Tasten 1 bis 4 wählen lässt, zeigt seine Ziffer. Enter löst den Hauptknopf aus. Die Zeile über dem Titel nennt immer die Spielart mit ihrem Fachbegriff | M | E | U |
+| K-15 | Tests: Führung steht vor dem ersten Zug und ist danach weg (je Spielart); «Hilfe» ist da; Etiketten, Erklärzeilen und «beobachtet seit» in Phase 4; Auflösung in Phase 2; Vorschau an den Anzeigen; Startwerte. Die Tests zur Tastatur und zur Matrix als Tabelle bleiben | M | E | U |
+
+### 16.1 Bewusst nicht geändert
+
+- Risiken, Lösungen, Punkte, Schwellen der Abnahme, Seed und Speicherformat.
+- Die Bilder selbst (Kisten, Bauteile, Zeichen, Nebenbau): Sie bleiben, nur ihre Wörter treten zurück.
+- Phase 1: «Erkundung abschliessen» ist erst der Hauptknopf, wenn nichts mehr zu untersuchen ist, damit Enter die Erkundung nicht aus Versehen beendet.
+- Phase 3: Die tatsächlichen Kosten stehen nicht im Plan der AI (K-13), sonst wäre das Lernziel «Kostenschätzung der AI prüfen» ausgehebelt.
+- Die Antworten der Situationen bekommen keine Vorschau (K-11).

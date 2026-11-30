@@ -15,6 +15,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findRisk, rankedEntries } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
+import { gameName, guide, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -60,6 +61,10 @@ function description(ctx: Ctx, riskId: string): string {
   const risk = findRisk(ctx.project, riskId);
   return risk.art === 'echt' ? `${risk.ursache} ${risk.ereignis} ${risk.folge}` : risk.beschreibung;
 }
+
+/** K-01: no card has been decided or checked yet, so the first move is still to come. */
+const isFresh = (state: MatrixState): boolean =>
+  state.stage === 'sort' && state.cards.every((card) => !card.decided && !card.checked);
 
 function matrixTable(state: MatrixState, ctx: Ctx, focus: MatrixCard, send: Send): HTMLElement {
   const numberOf = (card: MatrixCard) => state.cards.indexOf(card) + 1;
@@ -108,7 +113,10 @@ function matrixTable(state: MatrixState, ctx: Ctx, focus: MatrixCard, send: Send
       [el('div', { class: 'phase-matrix-chips' }, chips), place],
     );
   };
-  return el('table', { class: 'phase-matrix-table', attrs: { 'data-testid': 'matrix-table' } }, [
+  const tableClass = isFresh(state)
+    ? 'phase-matrix-table phase-matrix-guided'
+    : 'phase-matrix-table';
+  return el('table', { class: tableClass, attrs: { 'data-testid': 'matrix-table' } }, [
     el('caption', { class: 'small muted', text: M.sort.caption }),
     el('thead', {}, [
       el('tr', {}, [
@@ -161,8 +169,8 @@ function ownRating(card: MatrixCard): HTMLElement | null {
   );
 }
 
-/** P-164: what the slab says about the whole matrix, in words. The same with and without picture. */
-function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
+/** P-164: what the matrix says as a whole: how far off it is, and in which direction. */
+function strainWords(state: MatrixState, ctx: Ctx) {
   const strain = matrixStrain(state, ctx.project);
   const S = M.strain;
   const bias = [
@@ -171,6 +179,23 @@ function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
     strain.impact > 0 ? S.impactHigh : null,
     strain.impact < 0 ? S.impactLow : null,
   ].filter((text) => text !== null);
+  const short = [
+    strain.probability > 0 ? S.short.probabilityHigh : null,
+    strain.probability < 0 ? S.short.probabilityLow : null,
+    strain.impact > 0 ? S.short.impactHigh : null,
+    strain.impact < 0 ? S.short.impactLow : null,
+  ].filter((text) => text !== null);
+  return {
+    level: strain.level,
+    headline: S.level[strain.level] ?? '',
+    detail: strain.level > 0 ? bias.join(' ') : '',
+    short: S.short.join(S.short.level[strain.level] ?? '', strain.level > 0 ? short : []),
+  };
+}
+
+/** P-164: the same in the card, with and without picture. K-06 also writes it into the picture. */
+function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
+  const strain = strainWords(state, ctx);
   return el(
     'p',
     {
@@ -181,10 +206,7 @@ function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
         'aria-live': 'polite',
       },
     },
-    [
-      el('strong', { text: S.level[strain.level] ?? '' }),
-      strain.level > 0 && bias.length > 0 ? ` ${bias.join(' ')}` : null,
-    ],
+    [el('strong', { text: strain.headline }), strain.detail ? ` ${strain.detail}` : null],
   );
 }
 
@@ -212,9 +234,9 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
         : null;
 
   return screen('sort', [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
-    heading(ctx.picture ? M.slab.title : M.gameTitle),
-    el('p', { text: ctx.picture ? M.slab.lead : M.sort.lead }),
+    gameName('matrix'),
+    heading(M.gameTitle),
+    isFresh(state) ? guide(ctx.picture ? M.guide.site : M.guide.table, M.guide.goal) : null,
     strainNote(state, ctx),
     el('p', {
       class: 'status',
@@ -245,7 +267,6 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     // P-166: with the slab in the picture the table is the way of the keyboard, folded away.
     ...(ctx.picture
       ? [
-          el('p', { class: 'small muted', text: M.slab.hint }),
           el('details', { class: 'phase-matrix-fold', attrs: { 'data-testid': 'matrix-fold' } }, [
             el('summary', { text: M.slab.table }),
             matrixTable(state, ctx, focus, send),
@@ -269,10 +290,13 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
         1,
       ),
       keyed(
-        button(M.sort.check(COST), () => send({ type: 'check', riskId: focus.riskId }), {
-          testId: 'matrix-check',
-          disabled: focus.checked || state.checksLeft === 0,
-        }),
+        withPreview(
+          button(M.sort.check(COST), () => send({ type: 'check', riskId: focus.riskId }), {
+            testId: 'matrix-check',
+            disabled: focus.checked || state.checksLeft === 0,
+          }),
+          { zeit: -COST },
+        ),
         2,
       ),
     ]),
@@ -294,6 +318,7 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     ]),
     open.length > 0 ? el('p', { class: 'small muted', text: M.sort.openLeft(open.length) }) : null,
     primary ? el('div', { class: 'actions' }, [primary]) : null,
+    help(ctx.picture ? [M.slab.lead, M.slab.hint, M.sort.legend] : [M.sort.lead, M.sort.legend]),
   ]);
 }
 
@@ -321,7 +346,7 @@ function topScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     return [el('li', {}, [toggle, el('span', { class: 'small muted', text: note })])];
   });
   return screen('top', [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    gameName('matrix'),
     heading(M.top.heading),
     el('p', { text: M.top.lead(required) }),
     ctx.picture ? el('p', { class: 'small muted', text: M.slab.strapHint }) : null,
@@ -353,8 +378,9 @@ function topScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
 function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
   const score = matrixScore(state, ctx.project);
   const cards = new Map(state.cards.map((card) => [card.riskId, card]));
-  const items = reviewCards(state, ctx.project).map((review) => {
+  const items = reviewCards(state, ctx.project).map((review, index) => {
     const noRisk = cards.get(review.riskId)?.noRisk ?? false;
+    const moved = review.verdict !== 'richtig';
     let pick: string | null = null;
     if (review.picked) pick = review.belongsToTop ? M.review.pickRight : M.review.pickWrong;
     else if (review.belongsToTop) pick = M.review.pickMissed;
@@ -365,20 +391,45 @@ function reviewScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
         attrs: { 'data-risk': review.riskId, 'data-verdict': review.verdict },
       },
       [
+        // The number is the one the crate carries in the picture (K-05).
+        el('span', { class: 'eyebrow', text: M.review.cardNumber(index + 1) }),
         el('strong', { text: findRisk(ctx.project, review.riskId).titel }),
         el('span', {
           class: `phase-matrix-verdict phase-matrix-verdict-${review.verdict}`,
           text: noRisk ? M.review.noRisk : M.review.verdict[review.verdict],
         }),
+        // P-158: where the player put the card, and where it belongs.
+        el(
+          'span',
+          {
+            class: 'phase-matrix-truth',
+            attrs: {
+              'data-testid': `matrix-truth-${review.riskId}`,
+              'data-yours': `${review.yours.w}-${review.yours.a}`,
+              'data-truth': `${review.truth.w}-${review.truth.a}`,
+            },
+          },
+          moved
+            ? [
+                el('span', { text: M.review.yours(ratingText(review.yours)) }),
+                el('span', {
+                  class: 'phase-matrix-arrow',
+                  text: ` ${M.review.arrow} `,
+                  attrs: { 'aria-hidden': 'true' },
+                }),
+                el('strong', { text: M.review.truth(ratingText(review.truth)) }),
+              ]
+            : [el('span', { text: M.review.same(ratingText(review.truth)) })],
+        ),
         el('span', { class: 'small', text: review.aiRight ? M.review.aiRight : M.review.aiWrong }),
         pick ? el('span', { class: 'small', text: pick }) : null,
       ],
     );
   });
   return screen('review', [
-    el('p', { class: 'eyebrow', text: T.project.game.heading }),
+    gameName('matrix'),
     heading(M.review.heading),
-    el('p', { text: M.review.lead }),
+    el('p', { text: ctx.picture ? M.review.leadPicture : M.review.lead }),
     el('p', {
       class: 'status',
       text: M.review.points(score.points, score.max),
@@ -440,5 +491,34 @@ export const matrixView = definePhaseView<MatrixState, MatrixSpiel>({
     const a = PROBABILITIES[Number(first)];
     const w = PROBABILITIES[Number(second)];
     return a && w ? M.sort.placeHereLabel(LEVELS[w], LEVELS[a]) : '';
+  },
+  spotGuide(spotId, state) {
+    return isFresh(state) && spotId.startsWith('field:');
+  },
+  // K-05, K-06: the words in the picture: number of each card, the axes, and the strain.
+  spotBadge(spotId, state, ctx) {
+    const [kind, first, second] = spotId.split(':');
+    if (kind === 'crate') {
+      const index = state.cards.findIndex((c) => c.riskId === first);
+      const card = state.cards[index];
+      if (!card) return '';
+      return card.checked ? `${index + 1} ✓` : String(index + 1);
+    }
+    if (kind === 'axis') return first === 'a' ? M.slab.impact : M.slab.probability;
+    if (kind === 'tick') {
+      const level = PROBABILITIES[Number(second)];
+      return level ? LEVELS[level] : '';
+    }
+    if (kind === 'note') return strainWords(state, ctx).short;
+    return '';
+  },
+  spotState(spotId, state, ctx) {
+    const [kind, first] = spotId.split(':');
+    if (kind === 'note') return String(strainWords(state, ctx).level);
+    if (kind !== 'crate') return '';
+    const card = state.cards.find((c) => c.riskId === first);
+    if (!card) return '';
+    if (state.stage === 'sort' && card.riskId === state.focus) return 'current';
+    return chipState(card);
   },
 });

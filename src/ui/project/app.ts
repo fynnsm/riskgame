@@ -6,7 +6,9 @@ import { phaseOptions, phaseSite, phaseSituation } from '../../core/project/flow
 import type { FlowEvent, PhaseGame, PhaseInput } from '../../core/project/phase.ts';
 import { projectSceneModel, towerFloors } from '../../core/project/scene.ts';
 import type { MarkerSpot, RenderStats, SceneView } from '../../core/scene.ts';
-import { criticalGauges } from '../../core/gauges.ts';
+import type { Gauges } from '../../core/gauges.ts';
+import { applyPoints, criticalGauges } from '../../core/gauges.ts';
+import { GAUGE_KEYS } from '../../content/schema.ts';
 import type { Sound } from '../../audio/sound.ts';
 import { TUNING } from '../../render/tuning.ts';
 import type { SettingsStore } from '../../storage/settings-store.ts';
@@ -33,7 +35,7 @@ import type { ProgressStore } from '../../storage/progress-store.ts';
 import type { App, AppEnvironment } from '../app.ts';
 import { button, clear, el, icon } from '../dom.ts';
 import type { PhaseView, PhaseViewContext } from '../phases/view.ts';
-import { errorScreen } from '../screens.ts';
+import { errorScreen, previewGauges } from '../screens.ts';
 import { T } from '../texts.ts';
 import {
   briefingScreen,
@@ -214,6 +216,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
     root.style.setProperty('--sheet-now', `${Math.max(0, host.bottom - card.top)}px`);
     const bar = topBar.getBoundingClientRect();
     const top = Math.max(0, bar.bottom - host.top);
+    // K-06: on a phone the note of a game in the picture hangs right below the gauges.
+    root.style.setProperty('--bar-now', `${top}px`);
     // A panel that leaves most of the width free sits at the side; otherwise it is the bottom sheet.
     const atSide = card.left - host.left > host.width * 0.35;
     view.setInsets(
@@ -481,23 +485,38 @@ export function createProjectApp(options: ProjectAppOptions): App {
     }
     for (const spot of shown) {
       let marker = [...markerHost.children].find(
-        (node): node is HTMLButtonElement =>
-          node instanceof HTMLButtonElement && node.dataset.marker === spot.siteId,
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && node.dataset.marker === spot.siteId,
       );
       if (!marker) {
-        marker = el('button', {
-          class: 'tour-marker',
-          attrs: { type: 'button', tabindex: '-1', 'data-marker': spot.siteId },
-        });
+        // K-05: a label only carries words; everything else is a button to pick the place.
+        marker = spot.label
+          ? el('span', { class: 'site-label', attrs: { 'data-marker': spot.siteId } })
+          : el('button', {
+              class: 'tour-marker',
+              attrs: { type: 'button', tabindex: '-1', 'data-marker': spot.siteId },
+            });
         // «kind:id» names what kind of place it is; the style sheet sizes the button by it.
         if (spot.siteId.includes(':')) marker.dataset.kind = spot.siteId.split(':')[0] ?? '';
-        marker.addEventListener('click', () => pickSpot(spot.siteId));
+        if (!spot.label) marker.addEventListener('click', () => pickSpot(spot.siteId));
         markerHost.append(marker);
       }
-      marker.title =
-        gameView().spotName?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
-      marker.textContent =
-        gameView().spotBadge?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
+      const game = (run as PhaseRun).game;
+      const badge = gameView().spotBadge?.(spot.siteId, game, gameContext()) ?? '';
+      if (spot.label) {
+        marker.textContent = badge;
+      } else {
+        marker.title = gameView().spotName?.(spot.siteId, game, gameContext()) ?? '';
+        // The badge lets taps through, so the button below it is what a finger hits.
+        marker.replaceChildren(
+          ...(badge ? [el('span', { class: 'marker-badge', text: badge })] : []),
+        );
+      }
+      marker.dataset.state = gameView().spotState?.(spot.siteId, game, gameContext()) ?? '';
+      marker.classList.toggle(
+        'guide-target',
+        gameView().spotGuide?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? false,
+      );
       marker.style.left = `${spot.x}px`;
       marker.style.top = `${spot.y}px`;
     }
@@ -556,7 +575,7 @@ export function createProjectApp(options: ProjectAppOptions): App {
     const next = () => send({ type: 'continue' });
     switch (run.stage) {
       case 'briefing':
-        return briefingScreen(current, notices, next);
+        return briefingScreen(current, run.gauges, notices, next);
       case 'lateReport':
         return lateReportScreen(content.project, current, run, {
           add: (riskId) => send({ type: 'lateAdd', riskId }),
@@ -647,6 +666,46 @@ export function createProjectApp(options: ProjectAppOptions): App {
     }
   }
 
+  /**
+   * K-11: while a button that names its cost has the focus or the pointer, the gauges show
+   * what it would change. The cost comes from the page, so it is read like anything from
+   * outside: only known gauges, only whole numbers.
+   */
+  // The pointer and the focus each point at a button of their own. Kept apart, so that the
+  // pointer leaving one (or the page shifting under a resting pointer) does not take away
+  // the preview of the button that holds the focus.
+  const pointed: { focus: Element | null; pointer: Element | null } = {
+    focus: null,
+    pointer: null,
+  };
+
+  function setPointed(source: 'focus' | 'pointer', target: EventTarget | null): void {
+    pointed[source] =
+      target instanceof Element ? target.closest<HTMLButtonElement>('[data-preview]') : null;
+    showPreview();
+  }
+
+  function showPreview(): void {
+    const gauges = run?.gauges ?? null;
+    if (!gauges) return;
+    const node = [pointed.pointer, pointed.focus].find(
+      (candidate): candidate is HTMLButtonElement =>
+        candidate instanceof HTMLButtonElement && candidate.isConnected && !candidate.disabled,
+    );
+    if (!node) {
+      previewGauges(hudHost, gauges, null);
+      return;
+    }
+    let after: Gauges = gauges;
+    for (const part of (node.dataset.preview ?? '').split(',')) {
+      const [name, points] = part.split(':');
+      const key = GAUGE_KEYS.find((k) => k === name);
+      const value = Number(points);
+      if (key && Number.isInteger(value)) after = applyPoints(after, key, value).gauges;
+    }
+    previewGauges(hudHost, gauges, after);
+  }
+
   /** N-104: keys 1 to 4 choose an option, Enter triggers the primary button. */
   function onKeyDown(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -661,8 +720,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
       }
       return;
     }
-    // On a focused button or link, Enter already does the right thing natively.
-    if (event.key === 'Enter' && tag !== 'BUTTON' && tag !== 'A') {
+    // On a focused button, link or fold, Enter already does the right thing natively.
+    if (event.key === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'SUMMARY') {
       const primary = panel.querySelector<HTMLButtonElement>('button[data-primary]');
       if (primary) {
         event.preventDefault();
@@ -738,6 +797,10 @@ export function createProjectApp(options: ProjectAppOptions): App {
         window.setInterval(renderDebug, 500);
       }
       document.addEventListener('keydown', onKeyDown);
+      panel.addEventListener('focusin', (event) => setPointed('focus', event.target));
+      panel.addEventListener('pointerover', (event) => setPointed('pointer', event.target));
+      panel.addEventListener('focusout', () => setPointed('focus', null));
+      panel.addEventListener('pointerout', () => setPointed('pointer', null));
       logger.info('project.ready', {
         playable,
         errors: options.contentErrors.length,

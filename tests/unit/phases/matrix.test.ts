@@ -538,6 +538,60 @@ describe('matrix: the slab and its tilt (P-164, P-165)', () => {
     expect(slabOf(table).crates.every((c) => c.verdict === 'right')).toBe(true);
   });
 
+  it('moves a wrongly placed crate to its true field in the review, and only then (P-158)', () => {
+    // R-01 is truly tief/mittel; it is put two steps off, everything else where it belongs.
+    const wrong = { type: 'place', riskId: 'R-01', w: 'hoch', a: 'hoch' };
+    let table = send(allTrue(found), wrong, { type: 'rank' }, { type: 'pickRanked' });
+    const before = slabOf(table).crates.find((c) => c.id === 'R-01');
+    expect(before).toMatchObject({ col: 2, row: 2, from: null });
+    expect(slabOf(table).strain).toBeGreaterThan(0);
+    const points = game.score(table.state, ctx).points;
+
+    table = send(table, { type: 'finish' });
+    const crates = slabOf(table).crates;
+    expect(crates.find((c) => c.id === 'R-01')).toMatchObject({
+      col: 1,
+      row: 0,
+      verdict: 'wrong',
+      from: { col: 2, row: 2 },
+    });
+    // Whatever was right stays where it is.
+    expect(crates.filter((c) => c.id !== 'R-01').every((c) => c.from === null)).toBe(true);
+    // With every crate where it belongs the slab is at rest.
+    expect(slabOf(table)).toMatchObject({ strain: 0, tilt: { x: 0, z: 0 }, movable: false });
+    // Moving the crate changes nothing about the score: only the right picks are added, as ever.
+    const rightPicks = reviewCards(table.state, project).filter(
+      (r) => r.picked && r.belongsToTop,
+    ).length;
+    expect(game.score(table.state, ctx).points).toBe(points + rightPicks * B.points.top);
+    expect(table.state.cards.find((c) => c.riskId === 'R-01')?.cell).toEqual({
+      w: 'hoch',
+      a: 'hoch',
+    });
+  });
+
+  it('names the own field and the true one for every card of the review (P-158)', () => {
+    const wrong = { type: 'place', riskId: 'R-01', w: 'hoch', a: 'hoch' };
+    const table = send(
+      allTrue(withApparent),
+      wrong,
+      { type: 'rank' },
+      { type: 'pickRanked' },
+      { type: 'finish' },
+    );
+    const review = reviewCards(table.state, project);
+    expect(review.find((r) => r.riskId === 'R-01')).toMatchObject({
+      verdict: 'daneben',
+      yours: { w: 'hoch', a: 'hoch' },
+      truth: { w: 'tief', a: 'mittel' },
+    });
+    // An apparent risk belongs in the lowest field.
+    expect(review.find((r) => r.riskId === 'SR-01')?.truth).toEqual({ w: 'tief', a: 'tief' });
+    for (const card of review.filter((r) => r.verdict === 'richtig')) {
+      expect(card.yours).toEqual(card.truth);
+    }
+  });
+
   it('has an empty slab for an empty register', () => {
     const slab = slabOf(open(emptyRegister()));
     expect(slab.crates).toEqual([]);

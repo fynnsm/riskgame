@@ -168,6 +168,8 @@ type ChunkKind =
   | 'drone'
   /** P-78: the slab with its crates; it tilts as one and trembles under strain. */
   | 'slab'
+  /** P-158: a crate that slides to the field it belongs on when the slab is inspected. */
+  | 'crate'
   /** M-28: the thing that announces an event; it leaves when the event has passed. */
   | 'threat'
   /** M-28: the sign over it; it pulses when the event strikes. */
@@ -182,6 +184,8 @@ interface Chunk {
   rotation: Euler;
   floor: number;
   seed: number;
+  /** P-158: for a crate that slides: where it comes from, seen from `home`, and its pin. */
+  slide?: { from: Vector3; pin: Vector3; rest: Vector3 };
 }
 
 interface TowerPart extends Part {
@@ -223,9 +227,11 @@ interface LotVisual {
   /** P-75: rounds the drone had flown when the lot was last built. */
   droneRound: number;
   /** The pins of the tour in the lot's own coordinates; for the buttons of the interface. */
-  pins: { siteId: string; position: Vector3; selected: boolean }[];
+  pins: { siteId: string; position: Vector3; selected: boolean; label?: boolean }[];
   /** Where the drone hovers; it glides after the place that is open. */
   drone: Vector3;
+  /** P-158: time the crates of the slab started to slide; -Infinity if they just stand. */
+  slideStart: number;
   /** What the event in the picture is doing, and since when (M-28). Null without an event. */
   threat: { key: string; state: 'announced' | 'struck' | 'passed'; since: number } | null;
 }
@@ -1084,7 +1090,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       home,
       rotation: new Euler(slab.tilt.z * S.maxTilt, 0, -slab.tilt.x * S.maxTilt),
     });
-    const add = (
+    const addToSlab = (
       color: number,
       w: number,
       h: number,
@@ -1093,10 +1099,29 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
       py: number,
       pz: number,
     ) => parts.push({ ...box(color, w, h, d, px, py, pz), chunk });
+    const add = addToSlab;
     const pitch = S.field + S.joint;
     const edge = pitch * 3 + S.joint;
     add(C.ink, edge, S.thickness, edge, 0, 0, 0);
     const top = S.thickness / 2;
+    // K-05: where the interface writes the names of the two axes and their three steps, and
+    // what the slab says as a whole. The words are HTML above the picture, not part of it.
+    const label = (siteId: string, lx: number, ly: number, lz: number) =>
+      visual.pins.push({
+        siteId,
+        position: new Vector3(home.x + lx, home.y + ly, home.z + lz),
+        selected: false,
+        label: true,
+      });
+    const rim = edge / 2;
+    for (let step = 0; step < 3; step++) {
+      label(`tick:a:${step}`, (step - 1) * pitch, top, rim + S.labelGap);
+      label(`tick:w:${step}`, -rim - S.labelGap, top, (1 - step) * pitch);
+    }
+    // The name of an axis stands with its middle step; the style sheet sets it above or below.
+    label('axis:a', 0, top, rim + S.labelGap);
+    label('axis:w', -rim - S.labelGap, top, 0);
+    label('note:strain', 0, top + S.noteLift, -rim);
     const FIELD = [C.green, C.green, C.amber, C.amber, C.vividOrange, C.vividOrange, C.vividRed];
     for (let col = 0; col < 3; col++) {
       for (let row = 0; row < 3; row++) {
@@ -1121,6 +1146,31 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           const lift = crate.selected ? 0.16 : 0;
           const cy = top + 0.06 + S.crate / 2 + Math.floor(i / perLayer) * S.crate + lift;
           const size = S.crate;
+          const pin = new Vector3(home.x + cx, home.y + cy, home.z + cz);
+          let add = addToSlab;
+          if (crate.from) {
+            // P-158: a crate that was put on the wrong field is a chunk of its own, so it can
+            // slide to where it belongs. The slab is at rest by then, so nothing tilts it.
+            const own = chunks.length;
+            chunks.push({
+              kind: 'crate',
+              floor: 0,
+              seed: i,
+              home: new Vector3(home.x, home.y, home.z),
+              rotation: new Euler(0, 0, 0),
+              slide: {
+                from: new Vector3(
+                  (crate.from.col - col) * pitch,
+                  top + 0.06 + S.crate / 2 - cy,
+                  (row - crate.from.row) * pitch,
+                ),
+                pin,
+                rest: pin.clone(),
+              },
+            });
+            add = (color, w, h, d, px, py, pz) =>
+              parts.push({ ...box(color, w, h, d, px, py, pz), chunk: own });
+          }
           add(crate.look === 'open' ? C.crateLight : C.crate, size, size, size, cx, cy, cz);
           const lid = cy + size / 2;
           if (crate.verdict !== null) {
@@ -1147,7 +1197,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           }
           visual.pins.push({
             siteId: `crate:${crate.id}`,
-            position: new Vector3(home.x + cx, home.y + cy, home.z + cz),
+            position: pin,
             selected: crate.selected,
           });
         });
@@ -1291,6 +1341,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
         previous?.drone ??
         new Vector3(TUNING.tour.rest.x, TUNING.tour.droneHeight, TUNING.tour.rest.z),
       threat: null,
+      slideStart: -Infinity,
     };
 
     const building = lot.building;
@@ -1447,7 +1498,13 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
 
     if (lot.annex) addAnnex(parts, chunks, visual, lot.annex);
     // P-78: the slab takes the place of the module that would hang there.
-    if (lot.slab && !lot.collapsed) addSlab(parts, chunks, visual, lot.slab, topX, topY, topZ);
+    if (lot.slab && !lot.collapsed) {
+      addSlab(parts, chunks, visual, lot.slab, topX, topY, topZ);
+      // P-158: what has only just been resolved slides; what a reload finds simply stands.
+      if (lot.slab.crates.some((crate) => crate.from) && previous && !reducedMotion) {
+        visual.slideStart = previous.slideStart > -Infinity ? previous.slideStart : clock;
+      }
+    }
 
     if (lot.construction && !lot.slab && !lot.plots) {
       // The next module hangs from a cable that runs out of the picture, as on a real site.
@@ -1777,6 +1834,20 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           const tremble = TUNING.slab.tremble * chunk.seed;
           chunkEuler.x += Math.sin(time * 9) * tremble;
           chunkEuler.z += Math.cos(time * 7.3) * tremble;
+        }
+      } else if (chunk.kind === 'crate' && chunk.slide) {
+        if (collapsing) chunkScale.set(0, 0, 0);
+        else {
+          // P-158: stands on its old field for a moment, then slides to where it belongs.
+          const S = TUNING.slab;
+          const progress = Math.min(
+            1,
+            Math.max(0, (time - visual.slideStart - S.slideDelay) / S.slideSeconds),
+          );
+          const left = (1 - progress) * (1 - progress);
+          chunkPosition.addScaledVector(chunk.slide.from, left);
+          // The number of the crate travels with it.
+          chunk.slide.pin.copy(chunk.slide.rest).addScaledVector(chunk.slide.from, left);
         }
       } else if (chunk.kind === 'hang') {
         if (collapsing) chunkScale.set(0, 0, 0);
@@ -2308,6 +2379,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           siteId: pin.siteId,
           x: Math.round(((projected.x + 1) / 2) * width),
           y: Math.round(((1 - projected.y) / 2) * height),
+          ...(pin.label ? { label: true } : {}),
         });
       }
     }

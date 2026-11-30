@@ -6,6 +6,8 @@ import type {
   LeitstandState,
 } from '../../core/phases/leitstand.ts';
 import {
+  escalationCost,
+  findingLabel,
   judgeDecision,
   LEITSTAND_ACTIONS,
   leitstandPoints,
@@ -14,7 +16,9 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
-import { heading } from '../screens.ts';
+import { gameName, guide, guideTarget, help, withPreview } from './guide.ts';
+import { heading, signed } from '../screens.ts';
+import { GAUGE_KEYS } from '../../content/schema.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
 import { definePhaseView } from './view.ts';
@@ -61,6 +65,30 @@ function contentOf(report: LeitstandReport, ctx: Ctx): ReportContent {
   };
 }
 
+/** K-01: nothing has been checked yet in the first week, so the first move is still to come. */
+const isFresh = (state: LeitstandState): boolean =>
+  state.step === 'woche' && state.week === 1 && state.reports.every((r) => !r.revealed);
+
+/** «Budget −3, Zeit −2»: the gauges a cost touches, in their fixed order. */
+function costText(delta: Partial<Record<(typeof GAUGE_KEYS)[number], number>>): string {
+  const parts = GAUGE_KEYS.filter((key) => (delta[key] ?? 0) !== 0).map(
+    (key) => `${T.gauges[key]} ${signed(delta[key] ?? 0)}`,
+  );
+  return parts.join(', ') || L.explain.noCost;
+}
+
+/** K-09: what a decision does and costs for this report, in one line. */
+function actionLine(
+  action: LeitstandAction,
+  report: LeitstandReport,
+  state: LeitstandState,
+  ctx: Ctx,
+): string {
+  if (action === 'nichts') return L.explain.nichts;
+  if (action === 'beobachten') return L.explain.beobachten(Math.abs(B.watchCost.zeit));
+  return L.explain.eskalieren(costText(escalationCost(state, report, { ...ctx, seed: 0 })));
+}
+
 function actionLabel(action: LeitstandAction): string {
   if (action === 'beobachten') return L.actions.beobachten(Math.abs(B.watchCost.zeit));
   return L.actions[action];
@@ -92,12 +120,18 @@ function reportCard(
       el('p', {
         class: 'phase-leitstand-source',
         // P-267: in the picture the sign carries the same number.
-        text: ctx.picture
-          ? L.site.numbered(n, L.site.signs[report.quelle])
-          : L.sources[report.quelle],
+        text: ctx.picture ? L.site.numbered(n, L.sources[report.quelle]) : L.sources[report.quelle],
       }),
       ctx.showDraftLabels && content.draft
         ? el('p', { class: 'draft-badge', text: L.draft, attrs: { 'data-testid': 'draft' } })
+        : null,
+      // K-10: a report that comes from a watch says since when.
+      report.free && report.watchedSince !== null
+        ? el('p', {
+            class: 'phase-leitstand-tag phase-leitstand-tag-watch',
+            text: L.watchedSince(report.watchedSince),
+            attrs: { 'data-testid': `watched-${n}`, 'data-since': String(report.watchedSince) },
+          })
         : null,
       el('p', { class: 'phase-leitstand-text', text: content.meldung }),
       // P-265: what keeps showing at the same place is no coincidence.
@@ -111,6 +145,7 @@ function reportCard(
     ],
   );
 
+  const label = findingLabel(report);
   if (!report.revealed) {
     const check = button(L.check, () => send({ type: 'check', reportId: report.id }), {
       testId: `check-${n}`,
@@ -119,6 +154,7 @@ function reportCard(
     check.setAttribute('aria-label', `${L.check}: ${content.meldung}`);
     // The keys 1 to 4 check a report, unless a decision is pending: then they decide.
     if (pendingId === null && state.checksLeft > 0) check.dataset.key = String(n);
+    guideTarget(check, isFresh(state) && index === 0);
     card.append(el('div', { class: 'actions' }, [check]));
     return card;
   }
@@ -126,6 +162,14 @@ function reportCard(
   card.append(
     el('div', { class: 'phase-leitstand-finding', attrs: { 'data-testid': `finding-${n}` } }, [
       el('p', { class: 'phase-leitstand-label', text: L.finding }),
+      // K-08: the finding in the terms of the rule: below the threshold watch, above escalate.
+      label
+        ? el('p', {
+            class: `phase-leitstand-tag phase-leitstand-tag-${label}`,
+            text: L.labels[label],
+            attrs: { 'data-testid': `label-${n}`, 'data-label': label },
+          })
+        : null,
       report.free ? el('p', { class: 'phase-leitstand-note', text: L.watchedBefore }) : null,
       el('p', { text: content.befund }),
       content.riskTitle ? el('p', { text: L.concerns(content.riskTitle) }) : null,
@@ -153,7 +197,20 @@ function reportCard(
             { testId: `decide-${n}-${action}` },
           );
           if (pendingId === report.id) node.dataset.key = String(i + 1);
-          return node;
+          // K-11: the gauges show the cost of the decision under the finger.
+          if (action === 'beobachten') withPreview(node, B.watchCost);
+          if (action === 'eskalieren') {
+            withPreview(node, escalationCost(state, report, { ...ctx, seed: 0 }));
+          }
+          // K-09: what the button does and costs stands right below it.
+          return el('div', { class: 'phase-leitstand-choice' }, [
+            node,
+            el('p', {
+              class: 'small phase-leitstand-explain',
+              text: actionLine(action, report, state, ctx),
+              attrs: { 'data-testid': `explain-${action}-${n}` },
+            }),
+          ]);
         }),
       ),
     );
@@ -211,9 +268,9 @@ function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
       },
     },
     [
-      el('p', { class: 'eyebrow', text: ctx.picture ? L.site.title : T.project.game.heading }),
-      heading((ctx.picture ? L.site.weekTitle : L.weekTitle)(state.week, B.weeks)),
-      state.week === 1 ? el('p', { text: ctx.picture ? L.site.lead : L.weekLead }) : null,
+      gameName('leitstand'),
+      heading(L.weekTitle(state.week, B.weeks)),
+      isFresh(state) ? guide(ctx.picture ? L.guide.site : L.guide.list, L.guide.goal) : null,
       occurredNotice(state, ctx),
       el('p', {
         class: 'phase-leitstand-checks',
@@ -242,6 +299,7 @@ function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
           disabled: pending !== null,
         }),
       ]),
+      help(ctx.picture ? [L.site.lead, L.weekLead] : [L.gameLead, L.weekLead]),
     ],
   );
 }
@@ -256,7 +314,7 @@ function summaryScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement
       attrs: { 'data-screen': 'game', 'data-game': 'leitstand', 'data-step': 'bilanz' },
     },
     [
-      el('p', { class: 'eyebrow', text: T.project.game.heading }),
+      gameName('leitstand'),
       heading(L.summaryTitle),
       el('p', { text: state.cases.length > 0 ? L.summaryLead : L.noCases }),
       occurredNotice(state, ctx),
@@ -311,6 +369,10 @@ export const leitstandView = definePhaseView<LeitstandState, LeitstandSpiel>({
   spotName(spotId, state, ctx) {
     const report = state.reports.find((r) => `sign:${r.id}` === spotId);
     return report ? `${L.check}: ${contentOf(report, ctx).meldung}` : '';
+  },
+  spotGuide(spotId, state) {
+    const first = state.reports[0];
+    return isFresh(state) && first !== undefined && spotId === `sign:${first.id}`;
   },
   spotBadge(spotId, state) {
     const index = state.reports.findIndex((r) => `sign:${r.id}` === spotId);

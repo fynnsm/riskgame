@@ -82,5 +82,10 @@ Auf Handy und Laptop, mit Bild:
 - [ ] Schluss: Der Lebenslauf der Risiken ist lesbar und taugt als Screenshot für die Dokumentation
 - [ ] Menü → Fehlerbericht kopieren: Der Bericht enthält die Zeile `PROJEKT-REPLAY`
 - [ ] `?klassik=1` öffnet das frühere Spiel mit fünf Leveln; die Links im Menü führen hin und zurück (P-01)
+- [ ] Jede Phase: Der erste Zug gelingt ohne «Hilfe»; die Führung verschwindet danach (K-01)
+- [ ] Phase 2: Achsen, Stufen und Kartennummern sind im Bild lesbar, auch am Handy; in der Auflösung rutschen die Kisten auf ihr richtiges Feld (K-05, K-07)
+- [ ] Phase 4: Etikett, Erklärzeilen unter den drei Knöpfen und «beobachtet seit Woche X» sind lesbar (K-08 bis K-10)
+- [ ] Fokus oder Zeiger auf einem Knopf mit Kosten: Die Anzeigen zeigen die Änderung schraffiert und als Zahl (K-11)
+- [ ] Der Hauptknopf bleibt am unteren Rand der Karte, auch wenn die Karte scrollt (K-14)
 - [ ] `?renderer=none` zeigt das ganze Projekt als Text
 

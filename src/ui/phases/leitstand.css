@@ -64,3 +64,53 @@
 .phase-leitstand-summary li {
   margin-bottom: 8px;
 }
+
+/* K-08, K-10: a label on a report: what the check found, or since when it is watched. */
+.phase-leitstand-tag {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 1px 8px;
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  background: var(--card);
+  font-size: 0.9em;
+  font-weight: 700;
+}
+
+.phase-leitstand-tag-fehlalarm {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.phase-leitstand-tag-unter {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.phase-leitstand-tag-ueber,
+.phase-leitstand-tag-akut {
+  border-color: var(--risky);
+  background: var(--risky-soft);
+  color: var(--risky);
+}
+
+.phase-leitstand-tag-watch {
+  border-style: dashed;
+}
+
+/* K-09: each decision with the line that explains it; three side by side where there is room. */
+.phase-leitstand-decisions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.phase-leitstand-choice .btn {
+  width: 100%;
+}
+
+.phase-leitstand-explain {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}

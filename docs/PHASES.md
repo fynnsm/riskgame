@@ -99,13 +99,24 @@ Definiert in `src/ui/phases/view.ts`. Schreibe das Modul mit `definePhaseView<De
 - Das Bild (der Turm, P-72) gehört dem Ablauf, nicht der Spielart: Endet deine Spielart, setzt der Ablauf ihr Stockwerk nach deinen Punkten (P-70).
 - Gespielt wird im Bild (P-75, P-76), siehe den nächsten Abschnitt. Ohne Bild (`ctx.picture` ist falsch) ist die Darstellung das ganze Spiel als Text.
 
+## Verständlichkeit: was jede Spielart gleich macht (K-01 bis K-14)
+
+Die Bausteine stehen in `src/ui/phases/guide.ts`:
+
+- `gameName(id, extra?)` ist die Zeile über dem Titel, auf jedem Bildschirm der Spielart (K-14).
+- `guide(hint, goal)` zeigt vor dem ersten Zug einen Satz und das Ziel; `guideTarget(node, true)` markiert, was zuerst anzutippen ist. Ob geführt wird, liest die Darstellung aus dem Zustand (noch kein Zug), gespeichert wird es nicht (K-01).
+- `help(paragraphs)` hält die ausführliche Erklärung hinter «Hilfe» (K-02).
+- `withPreview(button, cost)` meldet, was ein Knopf kostet; die Anzeigen zeigen es bei Fokus oder Zeiger. Nur für Kosten, die ohnehin auf dem Knopf stehen, nie für Antworten einer Situation (K-11).
+- Fachbegriff zuerst: Titel und Knöpfe nennen die Sache («Nachprüfen», «Vermindern»), das Bild darf die Metapher zeigen (K-04).
+- Bedienung: Der Knopf, der weiterführt, ist `primary: true` und steht in einer Zeile `.actions`; sie bleibt am unteren Rand der Karte. Ein Knopf mit `data-key` zeigt seine Ziffer von selbst. Enter löst den Hauptknopf aus (K-14).
+
 ## Das Spielfeld im Bild: `site`
 
 Eine Spielart kann ihr Spielfeld auf die Baustelle legen (Requirements 14.12). Das Vorbild ist Phase 1.
 
 - **Regeln:** `site(state, ctx, register)` im `PhaseGame` gibt ein `PhaseSite` zurück (`src/core/project/phase.ts`): Stellen mit Markierung (`tour`, Typ `TourMarker` aus `src/core/scene.ts`) und die Zahl der Runden der Drohne. Phase 2 liefert stattdessen eine Platte mit Kisten (`slab`, Typ `SlabModel`); ihre Knöpfe heissen `crate:<id>` und `field:<Spalte>:<Zeile>`. Phase 3 liefert Bauplätze am Gebäude (`plots`, Typ `PlotSpot`, Knöpfe `plot:<id>`) und ein Ereignis über der Baustelle (`threat`, mit `round` für jede neue Welle). Phase 4 liefert Zeichen auf festen Stellen des Gebäudes (`signs`, Typ `SiteSign`, Knöpfe `sign:<id>`); `spotBadge` der Darstellung schreibt die Nummer der Meldung auf den Knopf. Phase 5 liefert einen Nebenbau aus Bauteilen (`annex`, Typ `AnnexModel`, Knopf `part:<id>` nur für das Bauteil auf dem Tisch). `ringSlots()` aus `src/core/project/site.ts` verteilt Gruppen von Stellen rund um das Gebäude. Die Funktion ist rein und verrät nichts, was die Auswertung erst zeigen soll.
 - **Bild:** `src/render/three-view.ts` zeichnet, was `LotModel` beschreibt. Braucht eine Spielart ein neues Bauteil (Kisten, Risse, Gerüste), kommt es als neues, allgemeines Feld in `PhaseSite` und `LotModel` dazu und wird dort gezeichnet. Das Bild enthält keine Regeln.
-- **Darstellung:** `pick(spotId, state, ctx, send)` sendet die Eingabe für eine Stelle, die im Bild angeklickt wurde; `spotName` benennt sie. Solange `ctx.picture` wahr ist, zeigt `render` nur eine kurze Karte: was gerade offen ist und die wenigen Knöpfe dazu. Jede Eingabe, die `pick` sendet, muss auch in der Karte mit der Tastatur erreichbar sein (M-04).
+- **Darstellung:** `pick(spotId, state, ctx, send)` sendet die Eingabe für eine Stelle, die im Bild angeklickt wurde; `spotName` benennt sie. Solange `ctx.picture` wahr ist, zeigt `render` nur eine kurze Karte: was gerade offen ist und die wenigen Knöpfe dazu. Jede Eingabe, die `pick` sendet, muss auch in der Karte mit der Tastatur erreichbar sein (M-04). `spotBadge` schreibt ein paar Zeichen auf den Knopf einer Stelle, `spotState` gibt ihm einen Zustand für das Stylesheet (`data-state`), `spotGuide` markiert die Stelle des geführten ersten Zugs. Wörter im Bild sind HTML über dem Canvas: Der Renderer liefert dafür Stellen mit `label` (in Phase 2 `axis:*`, `tick:*`, `note:strain`), die Oberfläche setzt den Text.
 - **Tests:** `site` als Unit-Test; ein End-to-End-Test in 3D in `tests/e2e/project-3d.spec.ts` (Stelle anklicken, Tastaturweg, Neuladen). Ein Test pro Phase prüft dort in beiden Fenstergrössen, dass jeder Knopf im Bild frei liegt und am Handy über der Karte (P-76). Die Tests als Text bleiben, wie sie sind.
 
 ## Tests
