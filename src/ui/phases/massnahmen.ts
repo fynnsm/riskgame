@@ -21,6 +21,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry, findRisk } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
+import { guide, guideTarget, help } from './guide.ts';
 import { heading, signed } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -116,11 +117,20 @@ function aiProposal(ctx: Ctx, riskId: string, short = false): HTMLElement {
   );
 }
 
+/** K-01: no strategy has been chosen yet, so the first move is still to come. */
+const isFresh = (state: MassnahmenState): boolean => Object.keys(state.choices).length === 0;
+
+/** K-02: the rules of planning in full. */
+const helpTexts = (ctx: Ctx): string[] =>
+  ctx.picture
+    ? [M.site.proposalLead, M.proposal.adoptHint, M.site.overviewLead]
+    : [M.gameLead, M.proposal.lead, M.proposal.adoptHint, M.overview.lead];
+
 function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   return screen('vorschlag', [
     el('p', { class: 'eyebrow', text: ctx.picture ? M.site.title : M.gameTitle }),
     heading(M.proposal.heading),
-    el('p', { text: ctx.picture ? M.site.proposalLead : M.proposal.lead }),
+    guide(M.guide.proposal, M.guide.goal),
     el(
       'ol',
       { class: 'phase-massnahmen-list', attrs: { 'data-testid': 'ai-plan' } },
@@ -132,14 +142,17 @@ function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
         ]),
       ),
     ),
-    el('p', { class: 'small muted', text: M.proposal.adoptHint }),
     el('div', { class: 'actions' }, [
       button(M.proposal.adopt, () => send({ type: 'adoptAi' }), { testId: 'adopt-ai' }),
-      button(M.proposal.own, () => send({ type: 'ownPlan' }), {
-        primary: true,
-        testId: 'own-plan',
-      }),
+      guideTarget(
+        button(M.proposal.own, () => send({ type: 'ownPlan' }), {
+          primary: true,
+          testId: 'own-plan',
+        }),
+        true,
+      ),
     ]),
+    help(helpTexts(ctx)),
   ]);
 }
 
@@ -245,12 +258,16 @@ function plotCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
     heading(risk.titel),
     draftBadge(ctx, riskId),
     el('p', { text: risk.art === 'schein' ? risk.beschreibung : risk.ereignis }),
+    isFresh(state) ? guide(M.guide.risk, M.guide.goal) : null,
     reserveBars(state, ctx),
     el('h2', { text: M.site.question, attrs: { 'data-options-heading': 'true' } }),
-    el(
-      'div',
-      { class: 'options', attrs: { 'data-testid': 'strategies' } },
-      STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+    guideTarget(
+      el(
+        'div',
+        { class: 'options', attrs: { 'data-testid': 'strategies' } },
+        STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+      ),
+      isFresh(state),
     ),
     el('details', { class: 'phase-massnahmen-fold', attrs: { 'data-testid': 'massnahmen-fold' } }, [
       el('summary', { text: M.site.more }),
@@ -260,6 +277,7 @@ function plotCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
       ]),
       aiProposal(ctx, riskId),
     ]),
+    help(helpTexts(ctx)),
   ]);
 }
 
@@ -280,12 +298,16 @@ function riskScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
     ]),
     el('h2', { text: M.risk.aiHeading }),
     aiProposal(ctx, riskId),
+    isFresh(state) ? guide(M.guide.risk, M.guide.goal) : null,
     el('h2', { text: M.risk.question, attrs: { 'data-options-heading': 'true' } }),
-    el(
-      'div',
-      { class: 'options', attrs: { 'data-testid': 'strategies' } },
-      // M-21: always the same four, in the same order.
-      STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+    guideTarget(
+      el(
+        'div',
+        { class: 'options', attrs: { 'data-testid': 'strategies' } },
+        // M-21: always the same four, in the same order.
+        STRATEGY_IDS.map((id, i) => strategyButton(state, ctx, riskId, id, i + 1, send)),
+      ),
+      isFresh(state),
     ),
     el('p', {
       class: 'small muted',
@@ -295,6 +317,7 @@ function riskScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
         state.available.zeit,
       )}.`,
     }),
+    help(helpTexts(ctx)),
   ]);
 }
 
@@ -387,6 +410,7 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
         disabled: problem !== null,
       }),
     ]),
+    help(helpTexts(ctx)),
   ]);
 }
 

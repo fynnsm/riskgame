@@ -176,3 +176,9 @@ tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* K-01: before the first move the fields of the table show that they can be chosen. */
+.phase-matrix-guided .phase-matrix-place:not(:disabled) {
+  outline: 3px solid var(--warn);
+  outline-offset: 1px;
+}

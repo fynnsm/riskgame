@@ -10,6 +10,7 @@ import {
 } from '../../core/phases/erkundung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
+import { guide, guideTarget, help } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -50,6 +51,20 @@ function stateText(clue: ClueState): string {
   return clue.seen ? X.state.open : X.state.unseen;
 }
 
+/** K-01: nothing has been looked at yet, so the first move is still to come. */
+const isFresh = (state: ErkundungState): boolean =>
+  !state.brainstormed && state.extraBought === 0 && state.clues.every((c) => !c.seen);
+
+/** K-01: the clue the guide points at: the first one that can be examined. */
+const firstClue = (state: ErkundungState): ClueState | undefined =>
+  state.clues.find((c) => !c.fixed && !c.seen);
+
+/** K-02: the rules of the exploration in full. */
+const helpTexts = (ctx: Ctx, state: ErkundungState): string[] =>
+  ctx.picture
+    ? [X.site.lead, state.brainstormed ? X.site.legendAi : X.site.legend, X.site.finishHint]
+    : [X.gameLead, X.rules];
+
 /** A wide button with a name and a line below it. */
 function row(
   name: string,
@@ -87,8 +102,7 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
   const nothingLeft = state.stepsLeft === 0 || unseen === 0;
   return frame('overview', [
     heading(X.gameTitle),
-    el('p', { text: X.gameLead }),
-    el('p', { class: 'muted small', text: X.rules }),
+    isFresh(state) ? guide(X.guide.overview, X.guide.goal) : null,
     status(state, ctx),
     el('h2', { text: X.places }),
     el(
@@ -97,11 +111,14 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
       ctx.project.orte.map((place) => {
         const here = state.clues.filter((c) => c.ort === place.id);
         const seen = here.filter((c) => c.seen || c.fixed).length;
-        return row(
-          place.name,
-          X.placeProgress(seen, here.length),
-          () => send({ type: 'visit', ort: place.id }),
-          `erk-place-${place.id}`,
+        return guideTarget(
+          row(
+            place.name,
+            X.placeProgress(seen, here.length),
+            () => send({ type: 'visit', ort: place.id }),
+            `erk-place-${place.id}`,
+          ),
+          isFresh(state) && firstClue(state)?.ort === place.id,
         );
       }),
     ),
@@ -133,6 +150,7 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
         })
       : null,
     el('p', { class: 'muted small', text: X.finishHint(state.stepsLeft, unseen) }),
+    help(helpTexts(ctx, state)),
   ]);
 }
 
@@ -142,6 +160,9 @@ function place(state: ErkundungState, ctx: Ctx, send: Send, ort: string): HTMLEl
   return frame('place', [
     heading(placeName(ctx, ort)),
     el('p', { text: description }),
+    isFresh(state) && here.some((c) => c.clueId === firstClue(state)?.clueId)
+      ? guide(X.guide.place, X.guide.goal)
+      : null,
     status(state, ctx),
     el('h2', { text: X.clues }),
     here.length === 0 ? el('p', { class: 'muted', text: X.noClues }) : null,
@@ -160,10 +181,13 @@ function place(state: ErkundungState, ctx: Ctx, send: Send, ort: string): HTMLEl
             el('h3', { text: content?.titel ?? clue.clueId }),
             el('p', { class: 'muted small', text: stateText(clue) }),
             canExamine
-              ? button(
-                  state.stepsLeft > 0 ? X.examine : X.noSteps,
-                  () => send({ type: 'examine', clueId: clue.clueId }),
-                  { testId: `erk-examine-${clue.clueId}`, disabled: state.stepsLeft === 0 },
+              ? guideTarget(
+                  button(
+                    state.stepsLeft > 0 ? X.examine : X.noSteps,
+                    () => send({ type: 'examine', clueId: clue.clueId }),
+                    { testId: `erk-examine-${clue.clueId}`, disabled: state.stepsLeft === 0 },
+                  ),
+                  isFresh(state) && firstClue(state)?.clueId === clue.clueId,
                 )
               : null,
             canLook
@@ -198,7 +222,8 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
   const empty = state.stepsLeft === 0;
   return frame('site', [
     heading(S.title),
-    el('p', { text: empty ? S.empty : S.lead }),
+    isFresh(state) ? guide(X.guide.site, X.guide.goal) : null,
+    empty ? el('p', { text: S.empty }) : null,
     el('p', { class: 'phase-erkundung-status', attrs: { 'aria-live': 'polite' } }, [
       el('span', {
         class: 'phase-erkundung-chip',
@@ -211,7 +236,6 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
         attrs: { 'data-testid': 'erk-entries', 'data-value': String(ctx.register.entries.length) },
       }),
     ]),
-    el('p', { class: 'muted small', text: state.brainstormed ? S.legendAi : S.legend }),
     el('div', { class: 'actions' }, [
       state.brainstormed
         ? button(S.aiList(openSuggestions), () => send({ type: 'ai' }), { testId: 'erk-ai' })
@@ -248,7 +272,7 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
         ]);
       }),
     ]),
-    el('p', { class: 'muted small', text: S.finishHint }),
+    help(helpTexts(ctx, state)),
   ]);
 }
 
@@ -476,5 +500,8 @@ export const erkundungView = definePhaseView<ErkundungState, ErkundungSpiel>({
     const clue = state.clues.find((c) => c.clueId === spotId);
     if (!clue) return '';
     return X.site.spot(placeName(ctx, clue.ort), clueContent(ctx, clue)?.titel ?? '');
+  },
+  spotGuide(spotId, state) {
+    return state.stage === 'erkunden' && isFresh(state) && firstClue(state)?.clueId === spotId;
   },
 });

@@ -15,6 +15,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findRisk, rankedEntries } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
+import { guide, help } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -60,6 +61,10 @@ function description(ctx: Ctx, riskId: string): string {
   const risk = findRisk(ctx.project, riskId);
   return risk.art === 'echt' ? `${risk.ursache} ${risk.ereignis} ${risk.folge}` : risk.beschreibung;
 }
+
+/** K-01: no card has been decided or checked yet, so the first move is still to come. */
+const isFresh = (state: MatrixState): boolean =>
+  state.stage === 'sort' && state.cards.every((card) => !card.decided && !card.checked);
 
 function matrixTable(state: MatrixState, ctx: Ctx, focus: MatrixCard, send: Send): HTMLElement {
   const numberOf = (card: MatrixCard) => state.cards.indexOf(card) + 1;
@@ -108,7 +113,10 @@ function matrixTable(state: MatrixState, ctx: Ctx, focus: MatrixCard, send: Send
       [el('div', { class: 'phase-matrix-chips' }, chips), place],
     );
   };
-  return el('table', { class: 'phase-matrix-table', attrs: { 'data-testid': 'matrix-table' } }, [
+  const tableClass = isFresh(state)
+    ? 'phase-matrix-table phase-matrix-guided'
+    : 'phase-matrix-table';
+  return el('table', { class: tableClass, attrs: { 'data-testid': 'matrix-table' } }, [
     el('caption', { class: 'small muted', text: M.sort.caption }),
     el('thead', {}, [
       el('tr', {}, [
@@ -214,7 +222,7 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
   return screen('sort', [
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
     heading(ctx.picture ? M.slab.title : M.gameTitle),
-    el('p', { text: ctx.picture ? M.slab.lead : M.sort.lead }),
+    isFresh(state) ? guide(ctx.picture ? M.guide.site : M.guide.table, M.guide.goal) : null,
     strainNote(state, ctx),
     el('p', {
       class: 'status',
@@ -245,7 +253,6 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     // P-166: with the slab in the picture the table is the way of the keyboard, folded away.
     ...(ctx.picture
       ? [
-          el('p', { class: 'small muted', text: M.slab.hint }),
           el('details', { class: 'phase-matrix-fold', attrs: { 'data-testid': 'matrix-fold' } }, [
             el('summary', { text: M.slab.table }),
             matrixTable(state, ctx, focus, send),
@@ -294,6 +301,7 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
     ]),
     open.length > 0 ? el('p', { class: 'small muted', text: M.sort.openLeft(open.length) }) : null,
     primary ? el('div', { class: 'actions' }, [primary]) : null,
+    help(ctx.picture ? [M.slab.lead, M.slab.hint, M.sort.legend] : [M.sort.lead, M.sort.legend]),
   ]);
 }
 
@@ -440,5 +448,8 @@ export const matrixView = definePhaseView<MatrixState, MatrixSpiel>({
     const a = PROBABILITIES[Number(first)];
     const w = PROBABILITIES[Number(second)];
     return a && w ? M.sort.placeHereLabel(LEVELS[w], LEVELS[a]) : '';
+  },
+  spotGuide(spotId, state) {
+    return isFresh(state) && spotId.startsWith('field:');
   },
 });

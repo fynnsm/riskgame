@@ -14,6 +14,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
+import { guide, guideTarget, help } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -60,6 +61,10 @@ function contentOf(report: LeitstandReport, ctx: Ctx): ReportContent {
     riskId: null,
   };
 }
+
+/** K-01: nothing has been checked yet in the first week, so the first move is still to come. */
+const isFresh = (state: LeitstandState): boolean =>
+  state.step === 'woche' && state.week === 1 && state.reports.every((r) => !r.revealed);
 
 function actionLabel(action: LeitstandAction): string {
   if (action === 'beobachten') return L.actions.beobachten(Math.abs(B.watchCost.zeit));
@@ -119,6 +124,7 @@ function reportCard(
     check.setAttribute('aria-label', `${L.check}: ${content.meldung}`);
     // The keys 1 to 4 check a report, unless a decision is pending: then they decide.
     if (pendingId === null && state.checksLeft > 0) check.dataset.key = String(n);
+    guideTarget(check, isFresh(state) && index === 0);
     card.append(el('div', { class: 'actions' }, [check]));
     return card;
   }
@@ -213,7 +219,7 @@ function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
     [
       el('p', { class: 'eyebrow', text: ctx.picture ? L.site.title : T.project.game.heading }),
       heading((ctx.picture ? L.site.weekTitle : L.weekTitle)(state.week, B.weeks)),
-      state.week === 1 ? el('p', { text: ctx.picture ? L.site.lead : L.weekLead }) : null,
+      isFresh(state) ? guide(ctx.picture ? L.guide.site : L.guide.list, L.guide.goal) : null,
       occurredNotice(state, ctx),
       el('p', {
         class: 'phase-leitstand-checks',
@@ -242,6 +248,7 @@ function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
           disabled: pending !== null,
         }),
       ]),
+      help(ctx.picture ? [L.site.lead, L.weekLead] : [L.gameLead, L.weekLead]),
     ],
   );
 }
@@ -311,6 +318,10 @@ export const leitstandView = definePhaseView<LeitstandState, LeitstandSpiel>({
   spotName(spotId, state, ctx) {
     const report = state.reports.find((r) => `sign:${r.id}` === spotId);
     return report ? `${L.check}: ${contentOf(report, ctx).meldung}` : '';
+  },
+  spotGuide(spotId, state) {
+    const first = state.reports[0];
+    return isFresh(state) && first !== undefined && spotId === `sign:${first.id}`;
   },
   spotBadge(spotId, state) {
     const index = state.reports.findIndex((r) => `sign:${r.id}` === spotId);

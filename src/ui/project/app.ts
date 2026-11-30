@@ -498,6 +498,10 @@ export function createProjectApp(options: ProjectAppOptions): App {
         gameView().spotName?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
       marker.textContent =
         gameView().spotBadge?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
+      marker.classList.toggle(
+        'guide-target',
+        gameView().spotGuide?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? false,
+      );
       marker.style.left = `${spot.x}px`;
       marker.style.top = `${spot.y}px`;
     }
@@ -661,8 +665,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
       }
       return;
     }
-    // On a focused button or link, Enter already does the right thing natively.
-    if (event.key === 'Enter' && tag !== 'BUTTON' && tag !== 'A') {
+    // On a focused button, link or fold, Enter already does the right thing natively.
+    if (event.key === 'Enter' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'SUMMARY') {
       const primary = panel.querySelector<HTMLButtonElement>('button[data-primary]');
       if (primary) {
         event.preventDefault();

@@ -13,6 +13,7 @@ import {
 } from '../../core/phases/untersuchung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
+import { guide, guideTarget, help } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -50,10 +51,31 @@ const eyebrow = (ctx: Ctx, extra?: string) => {
 const progress = (ctx: Ctx, state: UntersuchungState) =>
   (ctx.picture ? X.site.progress : X.evidence.progress)(state.index + 1, state.evidenceIds.length);
 
-const next = (label: string, send: Send, input: PhaseInput) =>
+const next = (label: string, send: Send, input: PhaseInput, guided = false) =>
   el('div', { class: 'actions' }, [
-    button(label, () => send(input), { primary: true, testId: 'next' }),
+    guideTarget(
+      button(label, () => send(input), { primary: true, testId: 'next' }),
+      guided,
+    ),
   ]);
+
+/** K-02: the rules of the investigation in full, with the four verdicts. */
+function helpBlock(state: UntersuchungState, ctx: Ctx): HTMLElement {
+  return help([
+    ctx.picture ? X.site.lead : X.gameLead,
+    X.brief.task(state.evidenceIds.length),
+    el('h3', { text: X.brief.verdictsHeading }),
+    el(
+      'dl',
+      { class: 'phase-untersuchung-defs' },
+      VERDICTS.flatMap((verdict) => [
+        el('dt', { text: X.verdicts[verdict] }),
+        el('dd', { text: X.verdictHints[verdict] }),
+      ]),
+    ),
+    X.brief.checks(B.checks, -B.checkDelta.zeit),
+  ]);
+}
 
 /** One record of the case file, set the way its kind reads. */
 function record(piece: UntersuchungSpiel['beweisstuecke'][number]): HTMLElement {
@@ -84,24 +106,14 @@ function briefScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLElemen
   return screen(state, [
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
     heading(ctx.picture ? X.site.title : X.gameTitle),
-    el('p', { text: ctx.picture ? X.site.lead : X.gameLead }),
+    guide(X.guide.brief, X.guide.goal),
     el('section', { class: 'card', attrs: { 'data-testid': 'case' } }, [
       el('p', { class: 'eyebrow', text: X.brief.caseLabel }),
       el('h2', { text: fall.titel }),
       el('p', { text: fall.beschreibung }),
     ]),
-    el('p', { text: X.brief.task(state.evidenceIds.length) }),
-    el('h2', { text: X.brief.verdictsHeading }),
-    el(
-      'dl',
-      { class: 'phase-untersuchung-defs' },
-      VERDICTS.flatMap((verdict) => [
-        el('dt', { text: X.verdicts[verdict] }),
-        el('dd', { text: X.verdictHints[verdict] }),
-      ]),
-    ),
-    el('p', { text: X.brief.checks(B.checks, -B.checkDelta.zeit) }),
-    next(X.brief.open, send, { type: 'openCase' }),
+    next(X.brief.open, send, { type: 'openCase' }, true),
+    helpBlock(state, ctx),
   ]);
 }
 
@@ -128,6 +140,7 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
         ? el('p', { class: 'draft-badge', text: X.draft, attrs: { 'data-testid': 'draft' } })
         : null,
       heading(piece.titel),
+      state.records.length === 0 ? guide(X.guide.evidence, X.guide.goal) : null,
       record(piece),
       checked ? checkResult(piece.pruefung) : null,
       el('div', { class: 'actions' }, [check]),
@@ -135,30 +148,38 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
         ? el('p', { class: 'muted small', text: X.site.hint })
         : null,
       el('h2', { text: words.verdictHeading }),
-      el(
-        'div',
-        { class: 'options' },
-        VERDICTS.map((verdict, index) => {
-          const node = button('', () => send({ type: 'classify', evidenceId: piece.id, verdict }), {
-            class: 'option',
-            testId: `verdict-${verdict}`,
-          });
-          node.dataset.key = String(index + 1);
-          node.append(
-            el('span', {
-              class: 'option-key',
-              text: String(index + 1),
-              attrs: { 'aria-hidden': 'true' },
-            }),
-            el('span', { class: 'option-text' }, [
-              el('span', { class: 'phase-untersuchung-label', text: X.verdicts[verdict] }),
-              el('span', { class: 'phase-untersuchung-hint', text: X.verdictHints[verdict] }),
-            ]),
-          );
-          return node;
-        }),
+      guideTarget(
+        el(
+          'div',
+          { class: 'options' },
+          VERDICTS.map((verdict, index) => {
+            const node = button(
+              '',
+              () => send({ type: 'classify', evidenceId: piece.id, verdict }),
+              {
+                class: 'option',
+                testId: `verdict-${verdict}`,
+              },
+            );
+            node.dataset.key = String(index + 1);
+            node.append(
+              el('span', {
+                class: 'option-key',
+                text: String(index + 1),
+                attrs: { 'aria-hidden': 'true' },
+              }),
+              el('span', { class: 'option-text' }, [
+                el('span', { class: 'phase-untersuchung-label', text: X.verdicts[verdict] }),
+                el('span', { class: 'phase-untersuchung-hint', text: X.verdictHints[verdict] }),
+              ]),
+            );
+            return node;
+          }),
+        ),
+        state.records.length === 0,
       ),
       el('p', { class: 'muted small keyboard-hint', text: X.evidence.keyboardHint }),
+      helpBlock(state, ctx),
     ],
     { 'data-evidence': piece.id },
   );

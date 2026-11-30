@@ -1,0 +1,71 @@
+/* K-01: the guided first move. One sentence on signal yellow, the goal below it. */
+.guide {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: var(--edge-width) solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--signal);
+  color: var(--ink);
+}
+
+.guide p {
+  margin: 0;
+}
+
+.guide-hint {
+  font-weight: 700;
+}
+
+.guide-goal {
+  margin-top: 4px;
+  font-size: 0.9em;
+}
+
+/* K-01: what to tap first, in the card and in the picture. */
+.guide-target,
+.tour-marker.guide-target {
+  outline: 3px solid var(--warn);
+  outline-offset: 2px;
+  animation: guide-pulse 1.4s ease-in-out infinite;
+}
+
+.tour-marker.guide-target {
+  border-color: #ffffff;
+  border-style: solid;
+}
+
+@keyframes guide-pulse {
+  50% {
+    outline-offset: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-target,
+  .tour-marker.guide-target {
+    animation: none;
+  }
+}
+
+/* K-02: «Hilfe» looks like a small button and unfolds the rules below it. */
+.help {
+  margin-top: 12px;
+}
+
+.help-button {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.help[open] .help-button {
+  background: var(--card-muted);
+}
+
+.help p {
+  margin: 8px 0 0;
+}

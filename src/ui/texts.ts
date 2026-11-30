@@ -549,9 +549,20 @@ export const T = {
     placeholder: {
       note: 'Platzhalter: Die Spielart dieser Phase ist noch nicht gebaut. Mit «Weiter» trägt das Spiel ein, was du hier erarbeitet hättest.',
     },
+    /** K-01, K-02: shared by the guided first move of every game. */
+    guide: {
+      help: 'Hilfe',
+    },
     phases: {
       erkundung: {
         gameTitle: 'Erkundung',
+        // K-01: the first move, in one sentence, and what the game is after.
+        guide: {
+          site: 'Tippe im Bild auf die markierte Stelle, um den Hinweis dort zu untersuchen.',
+          overview: 'Wähle den markierten Ort und untersuche dort einen Hinweis.',
+          place: 'Untersuche den markierten Hinweis.',
+          goal: 'Ziel: Finde die echten Risiken und nimm sie ins Risikoregister auf.',
+        },
         gameLead:
           'Du besuchst die Orte des Projekts, sammelst Hinweise und entscheidest, was ins Risikoregister kommt.',
         rules:
@@ -672,6 +683,11 @@ export const T = {
       },
       matrix: {
         gameTitle: 'Risikomatrix',
+        guide: {
+          site: 'Tippe im Bild auf das Feld, in das dieses Risiko gehört.',
+          table: 'Setze diese Karte in der Matrix auf das Feld, in das sie gehört.',
+          goal: 'Ziel: Jedes Risiko liegt auf dem Feld, das zu seiner Wahrscheinlichkeit und Auswirkung passt.',
+        },
         gameLead:
           'Du setzt die Risiken aus deinem Register in die Matrix und wählst die fünf wichtigsten aus.',
         draft: 'Entwurf',
@@ -764,6 +780,12 @@ export const T = {
       },
       massnahmen: {
         gameTitle: 'Planen und Zeitraffer',
+        guide: {
+          proposal:
+            'Entscheide zuerst: Planst du jedes Risiko selbst, oder übernimmst du den Plan der AI?',
+          risk: 'Wähle für dieses Risiko eine der vier Strategien.',
+          goal: 'Ziel: Jedes wichtige Risiko hat eine passende Strategie, und dir bleibt eine Reserve.',
+        },
         gameLead:
           'Du wählst für die wichtigsten Risiken eine Strategie und siehst im Zeitraffer, was eintritt.',
         cost: (budget: number, zeit: number) => {
@@ -893,6 +915,11 @@ export const T = {
       },
       leitstand: {
         gameTitle: 'Leitstand',
+        guide: {
+          site: 'Tippe im Bild auf die markierte Meldung, um sie zu prüfen.',
+          list: 'Wähle bei der markierten Meldung «Prüfen».',
+          goal: 'Ziel: Erkenne echte Abweichungen und eskaliere, sobald die Schwelle überschritten ist.',
+        },
         gameLead:
           'Du überwachst das Projekt über sechs Wochen und entscheidest, welche Meldungen du prüfst.',
         weekTitle: (week: number, weeks: number) => `Leitstand: Woche ${week} von ${weeks}`,
@@ -988,6 +1015,11 @@ export const T = {
       },
       untersuchung: {
         gameTitle: 'Untersuchung',
+        guide: {
+          brief: 'Öffne das Dossier.',
+          evidence: 'Wähle den Befund, der zu diesem Beweisstück passt.',
+          goal: 'Ziel: Ordne jedes Beweisstück richtig ein und benenne am Schluss die Hauptursache.',
+        },
         gameLead:
           'Du prüfst die Beweisstücke eines gescheiterten Nachbarprojekts und benennst die Hauptursache.',
         draft: 'Entwurf',
