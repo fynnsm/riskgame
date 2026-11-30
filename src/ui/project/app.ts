@@ -671,12 +671,28 @@ export function createProjectApp(options: ProjectAppOptions): App {
    * what it would change. The cost comes from the page, so it is read like anything from
    * outside: only known gauges, only whole numbers.
    */
-  function showPreview(target: EventTarget | null): void {
+  // The pointer and the focus each point at a button of their own. Kept apart, so that the
+  // pointer leaving one (or the page shifting under a resting pointer) does not take away
+  // the preview of the button that holds the focus.
+  const pointed: { focus: Element | null; pointer: Element | null } = {
+    focus: null,
+    pointer: null,
+  };
+
+  function setPointed(source: 'focus' | 'pointer', target: EventTarget | null): void {
+    pointed[source] =
+      target instanceof Element ? target.closest<HTMLButtonElement>('[data-preview]') : null;
+    showPreview();
+  }
+
+  function showPreview(): void {
     const gauges = run?.gauges ?? null;
     if (!gauges) return;
-    const node =
-      target instanceof Element ? target.closest<HTMLButtonElement>('[data-preview]') : null;
-    if (!node || node.disabled) {
+    const node = [pointed.pointer, pointed.focus].find(
+      (candidate): candidate is HTMLButtonElement =>
+        candidate instanceof HTMLButtonElement && candidate.isConnected && !candidate.disabled,
+    );
+    if (!node) {
       previewGauges(hudHost, gauges, null);
       return;
     }
@@ -781,10 +797,10 @@ export function createProjectApp(options: ProjectAppOptions): App {
         window.setInterval(renderDebug, 500);
       }
       document.addEventListener('keydown', onKeyDown);
-      panel.addEventListener('focusin', (event) => showPreview(event.target));
-      panel.addEventListener('pointerover', (event) => showPreview(event.target));
-      panel.addEventListener('focusout', () => showPreview(null));
-      panel.addEventListener('pointerout', () => showPreview(null));
+      panel.addEventListener('focusin', (event) => setPointed('focus', event.target));
+      panel.addEventListener('pointerover', (event) => setPointed('pointer', event.target));
+      panel.addEventListener('focusout', () => setPointed('focus', null));
+      panel.addEventListener('pointerout', () => setPointed('pointer', null));
       logger.info('project.ready', {
         playable,
         errors: options.contentErrors.length,
