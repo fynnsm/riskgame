@@ -692,6 +692,21 @@ export const T = {
             'Einstufung: deutliche Schieflage. Mehreres ist falsch eingestuft.',
             'Einstufung: starke Schieflage. Vieles ist falsch eingestuft.',
           ],
+          // K-06: the same in few words, for the note in the picture.
+          short: {
+            level: [
+              'Alles stimmig',
+              'Leichte Schieflage',
+              'Deutliche Schieflage',
+              'Starke Schieflage',
+            ],
+            probabilityHigh: 'Wahrscheinlichkeit insgesamt zu hoch',
+            probabilityLow: 'Wahrscheinlichkeit insgesamt zu tief',
+            impactHigh: 'Auswirkung insgesamt zu hoch',
+            impactLow: 'Auswirkung insgesamt zu tief',
+            join: (level: string, bias: readonly string[]) =>
+              bias.length > 0 ? `${level}: ${bias.join(', ')} angesetzt.` : `${level}.`,
+          },
           probabilityHigh: 'Insgesamt ist die Wahrscheinlichkeit zu hoch angesetzt.',
           probabilityLow: 'Insgesamt ist die Wahrscheinlichkeit zu tief angesetzt.',
           impactHigh: 'Insgesamt ist die Auswirkung zu hoch angesetzt.',
@@ -702,6 +717,9 @@ export const T = {
           lead: 'Die Platte im Bild ist die Risikomatrix, jede Kiste eines deiner Risiken. Die AI hat sie vorsortiert und jede Einstufung begründet. Ein Teil liegt falsch: Dann neigt sich die Platte.',
           hint: 'Tippe im Bild auf eine Kiste, um das Risiko auszuwählen, und auf ein Feld, um es dort einzustufen. Grün vorne links ist tief, rot hinten rechts ist hoch.',
           table: 'Matrix als Tabelle',
+          // K-05: written on the two edges of the slab.
+          probability: 'Wahrscheinlichkeit',
+          impact: 'Auswirkung',
           strapHint: 'Tippe im Bild auf die Risiken, die du auswählst.',
         },
         sort: {

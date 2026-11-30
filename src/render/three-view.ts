@@ -223,7 +223,7 @@ interface LotVisual {
   /** P-75: rounds the drone had flown when the lot was last built. */
   droneRound: number;
   /** The pins of the tour in the lot's own coordinates; for the buttons of the interface. */
-  pins: { siteId: string; position: Vector3; selected: boolean }[];
+  pins: { siteId: string; position: Vector3; selected: boolean; label?: boolean }[];
   /** Where the drone hovers; it glides after the place that is open. */
   drone: Vector3;
   /** What the event in the picture is doing, and since when (M-28). Null without an event. */
@@ -1097,6 +1097,24 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
     const edge = pitch * 3 + S.joint;
     add(C.ink, edge, S.thickness, edge, 0, 0, 0);
     const top = S.thickness / 2;
+    // K-05: where the interface writes the names of the two axes and their three steps, and
+    // what the slab says as a whole. The words are HTML above the picture, not part of it.
+    const label = (siteId: string, lx: number, ly: number, lz: number) =>
+      visual.pins.push({
+        siteId,
+        position: new Vector3(home.x + lx, home.y + ly, home.z + lz),
+        selected: false,
+        label: true,
+      });
+    const rim = edge / 2;
+    for (let step = 0; step < 3; step++) {
+      label(`tick:a:${step}`, (step - 1) * pitch, top, rim + S.labelGap);
+      label(`tick:w:${step}`, -rim - S.labelGap, top, (1 - step) * pitch);
+    }
+    // The name of an axis stands with its middle step; the style sheet sets it above or below.
+    label('axis:a', 0, top, rim + S.labelGap);
+    label('axis:w', -rim - S.labelGap, top, 0);
+    label('note:strain', 0, top + S.noteLift, -rim);
     const FIELD = [C.green, C.green, C.amber, C.amber, C.vividOrange, C.vividOrange, C.vividRed];
     for (let col = 0; col < 3; col++) {
       for (let row = 0; row < 3; row++) {
@@ -2308,6 +2326,7 @@ export function createThreeView(host: HTMLElement, options: ThreeViewOptions): S
           siteId: pin.siteId,
           x: Math.round(((projected.x + 1) / 2) * width),
           y: Math.round(((1 - projected.y) / 2) * height),
+          ...(pin.label ? { label: true } : {}),
         });
       }
     }

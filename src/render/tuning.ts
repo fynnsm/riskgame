@@ -152,6 +152,9 @@ export const TUNING = {
       [0.5, 0.5],
     ],
     fieldButton: 0.55,
+    /** K-05: how far outside an edge its words stand, and how high above the slab its note. */
+    labelGap: 0.42,
+    noteLift: 0.9,
     /** What the camera shows of the scene while the slab is played on. */
     viewSpan: 8.4,
     viewSpanUpright: 7.2,

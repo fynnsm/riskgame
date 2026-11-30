@@ -135,6 +135,8 @@ export interface MarkerSpot {
   siteId: string;
   x: number;
   y: number;
+  /** K-05: a place that only carries words, such as the name of an axis; nothing to pick. */
+  label?: boolean;
 }
 
 export interface LotModel {

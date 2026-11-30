@@ -214,6 +214,8 @@ export function createProjectApp(options: ProjectAppOptions): App {
     root.style.setProperty('--sheet-now', `${Math.max(0, host.bottom - card.top)}px`);
     const bar = topBar.getBoundingClientRect();
     const top = Math.max(0, bar.bottom - host.top);
+    // K-06: on a phone the note of a game in the picture hangs right below the gauges.
+    root.style.setProperty('--bar-now', `${top}px`);
     // A panel that leaves most of the width free sits at the side; otherwise it is the bottom sheet.
     const atSide = card.left - host.left > host.width * 0.35;
     view.setInsets(
@@ -481,23 +483,34 @@ export function createProjectApp(options: ProjectAppOptions): App {
     }
     for (const spot of shown) {
       let marker = [...markerHost.children].find(
-        (node): node is HTMLButtonElement =>
-          node instanceof HTMLButtonElement && node.dataset.marker === spot.siteId,
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && node.dataset.marker === spot.siteId,
       );
       if (!marker) {
-        marker = el('button', {
-          class: 'tour-marker',
-          attrs: { type: 'button', tabindex: '-1', 'data-marker': spot.siteId },
-        });
+        // K-05: a label only carries words; everything else is a button to pick the place.
+        marker = spot.label
+          ? el('span', { class: 'site-label', attrs: { 'data-marker': spot.siteId } })
+          : el('button', {
+              class: 'tour-marker',
+              attrs: { type: 'button', tabindex: '-1', 'data-marker': spot.siteId },
+            });
         // «kind:id» names what kind of place it is; the style sheet sizes the button by it.
         if (spot.siteId.includes(':')) marker.dataset.kind = spot.siteId.split(':')[0] ?? '';
-        marker.addEventListener('click', () => pickSpot(spot.siteId));
+        if (!spot.label) marker.addEventListener('click', () => pickSpot(spot.siteId));
         markerHost.append(marker);
       }
-      marker.title =
-        gameView().spotName?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
-      marker.textContent =
-        gameView().spotBadge?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? '';
+      const game = (run as PhaseRun).game;
+      const badge = gameView().spotBadge?.(spot.siteId, game, gameContext()) ?? '';
+      if (spot.label) {
+        marker.textContent = badge;
+      } else {
+        marker.title = gameView().spotName?.(spot.siteId, game, gameContext()) ?? '';
+        // The badge lets taps through, so the button below it is what a finger hits.
+        marker.replaceChildren(
+          ...(badge ? [el('span', { class: 'marker-badge', text: badge })] : []),
+        );
+      }
+      marker.dataset.state = gameView().spotState?.(spot.siteId, game, gameContext()) ?? '';
       marker.classList.toggle(
         'guide-target',
         gameView().spotGuide?.(spot.siteId, (run as PhaseRun).game, gameContext()) ?? false,

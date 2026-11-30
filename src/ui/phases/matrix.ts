@@ -169,8 +169,8 @@ function ownRating(card: MatrixCard): HTMLElement | null {
   );
 }
 
-/** P-164: what the slab says about the whole matrix, in words. The same with and without picture. */
-function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
+/** P-164: what the matrix says as a whole: how far off it is, and in which direction. */
+function strainWords(state: MatrixState, ctx: Ctx) {
   const strain = matrixStrain(state, ctx.project);
   const S = M.strain;
   const bias = [
@@ -179,6 +179,23 @@ function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
     strain.impact > 0 ? S.impactHigh : null,
     strain.impact < 0 ? S.impactLow : null,
   ].filter((text) => text !== null);
+  const short = [
+    strain.probability > 0 ? S.short.probabilityHigh : null,
+    strain.probability < 0 ? S.short.probabilityLow : null,
+    strain.impact > 0 ? S.short.impactHigh : null,
+    strain.impact < 0 ? S.short.impactLow : null,
+  ].filter((text) => text !== null);
+  return {
+    level: strain.level,
+    headline: S.level[strain.level] ?? '',
+    detail: strain.level > 0 ? bias.join(' ') : '',
+    short: S.short.join(S.short.level[strain.level] ?? '', strain.level > 0 ? short : []),
+  };
+}
+
+/** P-164: the same in the card, with and without picture. K-06 also writes it into the picture. */
+function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
+  const strain = strainWords(state, ctx);
   return el(
     'p',
     {
@@ -189,10 +206,7 @@ function strainNote(state: MatrixState, ctx: Ctx): HTMLElement {
         'aria-live': 'polite',
       },
     },
-    [
-      el('strong', { text: S.level[strain.level] ?? '' }),
-      strain.level > 0 && bias.length > 0 ? ` ${bias.join(' ')}` : null,
-    ],
+    [el('strong', { text: strain.headline }), strain.detail ? ` ${strain.detail}` : null],
   );
 }
 
@@ -451,5 +465,31 @@ export const matrixView = definePhaseView<MatrixState, MatrixSpiel>({
   },
   spotGuide(spotId, state) {
     return isFresh(state) && spotId.startsWith('field:');
+  },
+  // K-05, K-06: the words in the picture: number of each card, the axes, and the strain.
+  spotBadge(spotId, state, ctx) {
+    const [kind, first, second] = spotId.split(':');
+    if (kind === 'crate') {
+      const index = state.cards.findIndex((c) => c.riskId === first);
+      const card = state.cards[index];
+      if (!card) return '';
+      return card.checked ? `${index + 1} ✓` : String(index + 1);
+    }
+    if (kind === 'axis') return first === 'a' ? M.slab.impact : M.slab.probability;
+    if (kind === 'tick') {
+      const level = PROBABILITIES[Number(second)];
+      return level ? LEVELS[level] : '';
+    }
+    if (kind === 'note') return strainWords(state, ctx).short;
+    return '';
+  },
+  spotState(spotId, state, ctx) {
+    const [kind, first] = spotId.split(':');
+    if (kind === 'note') return String(strainWords(state, ctx).level);
+    if (kind !== 'crate') return '';
+    const card = state.cards.find((c) => c.riskId === first);
+    if (!card) return '';
+    if (state.stage === 'sort' && card.riskId === state.focus) return 'current';
+    return chipState(card);
   },
 });
