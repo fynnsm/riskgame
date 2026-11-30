@@ -124,6 +124,37 @@ export function signed(value: number): string {
 /** D-06: a gauge is a bar of this many segments; how many are lit is decided in `core`. */
 const GAUGE_SEGMENTS = 10;
 
+/**
+ * K-11: shows on the gauges what a move would change, before it is made. `after` is what the
+ * gauges would read; null takes the preview away. The number says it, the hatched segments
+ * show it; the button itself names the cost for screen readers.
+ */
+export function previewGauges(host: Element, gauges: Gauges, after: Gauges | null): void {
+  for (const key of GAUGE_KEYS) {
+    const gauge = host.querySelector<HTMLElement>(`[data-testid="gauge-${key}"]`);
+    if (!gauge) continue;
+    gauge.querySelector('.gauge-preview')?.remove();
+    const segments = [...gauge.querySelectorAll('.gauge-seg')];
+    for (const segment of segments) segment.classList.remove('gauge-seg-loss', 'gauge-seg-gain');
+    delete gauge.dataset.preview;
+    const change = after ? after[key] - gauges[key] : 0;
+    if (!after || change === 0) continue;
+    gauge.dataset.preview = String(change);
+    const now = litSegments(gauges[key], GAUGE_SEGMENTS);
+    const then = litSegments(after[key], GAUGE_SEGMENTS);
+    for (let index = Math.min(now, then); index < Math.max(now, then); index++) {
+      segments[index]?.classList.add(change < 0 ? 'gauge-seg-loss' : 'gauge-seg-gain');
+    }
+    gauge.append(
+      el('span', {
+        class: `gauge-preview ${change > 0 ? 'gauge-preview-up' : 'gauge-preview-down'}`,
+        text: signed(change),
+        attrs: { 'aria-hidden': 'true', 'data-testid': `gauge-preview-${key}` },
+      }),
+    );
+  }
+}
+
 /** One chip per decision, like a site plan: done, current, still to come. */
 function stepper(run: LevelRun): HTMLElement {
   const total = run.situationIds.length;

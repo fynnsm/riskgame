@@ -1883,3 +1883,29 @@ h3,
   border-radius: 12px 12px 0 0;
   background: repeating-linear-gradient(-45deg, var(--signal) 0 12px, var(--edge) 12px 24px);
 }
+
+/* K-11: what a move would change, shown on the gauge before it is made. */
+.gauge-preview {
+  position: absolute;
+  top: -8px;
+  right: 4px;
+  padding: 0 6px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.gauge[data-preview] {
+  border-style: dashed;
+}
+
+/* Hatched, so the preview does not rest on colour alone. */
+.gauge .gauge-seg-loss {
+  background: repeating-linear-gradient(45deg, var(--risky-fill) 0 3px, var(--track) 3px 6px);
+}
+
+.gauge .gauge-seg-gain {
+  background: repeating-linear-gradient(45deg, var(--good-fill) 0 3px, var(--track) 3px 6px);
+}

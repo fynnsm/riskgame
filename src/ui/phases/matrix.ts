@@ -15,7 +15,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findRisk, rankedEntries } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
-import { guide, help } from './guide.ts';
+import { guide, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -290,10 +290,13 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
         1,
       ),
       keyed(
-        button(M.sort.check(COST), () => send({ type: 'check', riskId: focus.riskId }), {
-          testId: 'matrix-check',
-          disabled: focus.checked || state.checksLeft === 0,
-        }),
+        withPreview(
+          button(M.sort.check(COST), () => send({ type: 'check', riskId: focus.riskId }), {
+            testId: 'matrix-check',
+            disabled: focus.checked || state.checksLeft === 0,
+          }),
+          { zeit: -COST },
+        ),
         2,
       ),
     ]),

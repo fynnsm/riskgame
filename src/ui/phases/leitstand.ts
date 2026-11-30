@@ -16,7 +16,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help } from './guide.ts';
+import { guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading, signed } from '../screens.ts';
 import { GAUGE_KEYS } from '../../content/schema.ts';
 import { T } from '../texts.ts';
@@ -197,6 +197,11 @@ function reportCard(
             { testId: `decide-${n}-${action}` },
           );
           if (pendingId === report.id) node.dataset.key = String(i + 1);
+          // K-11: the gauges show the cost of the decision under the finger.
+          if (action === 'beobachten') withPreview(node, B.watchCost);
+          if (action === 'eskalieren') {
+            withPreview(node, escalationCost(state, report, { ...ctx, seed: 0 }));
+          }
           // K-09: what the button does and costs stands right below it.
           return el('div', { class: 'phase-leitstand-choice' }, [
             node,

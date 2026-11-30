@@ -16,6 +16,7 @@ import { formatDuration } from '../../logging/report.ts';
 import { button, el } from '../dom.ts';
 import { theoryGraphic } from '../graphics.ts';
 import type { ReportHandlers } from '../screens.ts';
+import { withPreview } from '../phases/guide.ts';
 import {
   aiOutput,
   deltaList,
@@ -188,10 +189,10 @@ export function startScreen(
 
 export function briefingScreen(
   phase: PhaseContent,
+  gauges: Gauges,
   messages: readonly string[],
   next: () => void,
 ): HTMLElement {
-  const { tranche } = BALANCE.project;
   const percent = Math.round(BALANCE.acceptance.minScoreRatio * 100);
   return screen('briefing', [
     eyebrow(phase),
@@ -206,8 +207,14 @@ export function briefingScreen(
     ),
     el('p', {
       class: 'muted',
-      text: phase.nummer > 1 ? P.briefing.tranche(tranche.budget, tranche.zeit) : P.briefing.gauges,
-      attrs: { 'data-testid': 'briefing-gauges' },
+      // K-12: what the phase starts with, tranche and floor included (P-20, P-21).
+      text:
+        phase.nummer > 1 ? P.briefing.startValues(gauges.budget, gauges.zeit) : P.briefing.gauges,
+      attrs: {
+        'data-testid': 'briefing-gauges',
+        'data-budget': String(gauges.budget),
+        'data-zeit': String(gauges.zeit),
+      },
     }),
     el('p', { class: 'muted', text: P.briefing.acceptance(percent) }),
     el('div', { class: 'actions' }, [
@@ -254,9 +261,12 @@ export function lateReportScreen(
                 text: P.late.added,
                 attrs: { 'data-testid': 'late-added' },
               })
-            : button(P.late.add(cost), () => handlers.add(riskId), {
-                testId: `late-add-${index + 1}`,
-              }),
+            : withPreview(
+                button(P.late.add(cost), () => handlers.add(riskId), {
+                  testId: `late-add-${index + 1}`,
+                }),
+                { zeit: -cost },
+              ),
         ]);
       }),
     ),

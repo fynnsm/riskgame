@@ -13,7 +13,7 @@ import {
 } from '../../core/phases/untersuchung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help } from './guide.ts';
+import { guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -130,6 +130,7 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
     disabled: checked || left <= 0,
   });
   check.dataset.left = String(left);
+  withPreview(check, B.checkDelta);
   return screen(
     state,
     [

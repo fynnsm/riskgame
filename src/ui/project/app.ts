@@ -6,7 +6,9 @@ import { phaseOptions, phaseSite, phaseSituation } from '../../core/project/flow
 import type { FlowEvent, PhaseGame, PhaseInput } from '../../core/project/phase.ts';
 import { projectSceneModel, towerFloors } from '../../core/project/scene.ts';
 import type { MarkerSpot, RenderStats, SceneView } from '../../core/scene.ts';
-import { criticalGauges } from '../../core/gauges.ts';
+import type { Gauges } from '../../core/gauges.ts';
+import { applyPoints, criticalGauges } from '../../core/gauges.ts';
+import { GAUGE_KEYS } from '../../content/schema.ts';
 import type { Sound } from '../../audio/sound.ts';
 import { TUNING } from '../../render/tuning.ts';
 import type { SettingsStore } from '../../storage/settings-store.ts';
@@ -33,7 +35,7 @@ import type { ProgressStore } from '../../storage/progress-store.ts';
 import type { App, AppEnvironment } from '../app.ts';
 import { button, clear, el, icon } from '../dom.ts';
 import type { PhaseView, PhaseViewContext } from '../phases/view.ts';
-import { errorScreen } from '../screens.ts';
+import { errorScreen, previewGauges } from '../screens.ts';
 import { T } from '../texts.ts';
 import {
   briefingScreen,
@@ -573,7 +575,7 @@ export function createProjectApp(options: ProjectAppOptions): App {
     const next = () => send({ type: 'continue' });
     switch (run.stage) {
       case 'briefing':
-        return briefingScreen(current, notices, next);
+        return briefingScreen(current, run.gauges, notices, next);
       case 'lateReport':
         return lateReportScreen(content.project, current, run, {
           add: (riskId) => send({ type: 'lateAdd', riskId }),
@@ -662,6 +664,30 @@ export function createProjectApp(options: ProjectAppOptions): App {
       logger.error('app.fatal.render', errorData(inner));
       panel.textContent = `${T.error.heading}. ${T.error.lead}`;
     }
+  }
+
+  /**
+   * K-11: while a button that names its cost has the focus or the pointer, the gauges show
+   * what it would change. The cost comes from the page, so it is read like anything from
+   * outside: only known gauges, only whole numbers.
+   */
+  function showPreview(target: EventTarget | null): void {
+    const gauges = run?.gauges ?? null;
+    if (!gauges) return;
+    const node =
+      target instanceof Element ? target.closest<HTMLButtonElement>('[data-preview]') : null;
+    if (!node || node.disabled) {
+      previewGauges(hudHost, gauges, null);
+      return;
+    }
+    let after: Gauges = gauges;
+    for (const part of (node.dataset.preview ?? '').split(',')) {
+      const [name, points] = part.split(':');
+      const key = GAUGE_KEYS.find((k) => k === name);
+      const value = Number(points);
+      if (key && Number.isInteger(value)) after = applyPoints(after, key, value).gauges;
+    }
+    previewGauges(hudHost, gauges, after);
   }
 
   /** N-104: keys 1 to 4 choose an option, Enter triggers the primary button. */
@@ -755,6 +781,10 @@ export function createProjectApp(options: ProjectAppOptions): App {
         window.setInterval(renderDebug, 500);
       }
       document.addEventListener('keydown', onKeyDown);
+      panel.addEventListener('focusin', (event) => showPreview(event.target));
+      panel.addEventListener('pointerover', (event) => showPreview(event.target));
+      panel.addEventListener('focusout', () => showPreview(null));
+      panel.addEventListener('pointerout', () => showPreview(null));
       logger.info('project.ready', {
         playable,
         errors: options.contentErrors.length,

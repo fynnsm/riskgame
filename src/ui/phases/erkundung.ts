@@ -10,7 +10,7 @@ import {
 } from '../../core/phases/erkundung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help } from './guide.ts';
+import { guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -133,9 +133,12 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
     ]),
     el('div', { class: 'actions' }, [
       canBuyStep(state)
-        ? button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
-            testId: 'erk-buy-step',
-          })
+        ? withPreview(
+            button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
+              testId: 'erk-buy-step',
+            }),
+            { zeit: -B.extraSteps.costTime },
+          )
         : null,
       // Enter must not end the exploration by accident: the button leads only once nothing is left to look at.
       button(X.finish, () => send({ type: 'finish' }), {
@@ -244,9 +247,12 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
             disabled: state.stepsLeft < cost,
           }),
       canBuyStep(state)
-        ? button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
-            testId: 'erk-buy-step',
-          })
+        ? withPreview(
+            button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
+              testId: 'erk-buy-step',
+            }),
+            { zeit: -B.extraSteps.costTime },
+          )
         : null,
       button(X.finish, () => send({ type: 'finish' }), {
         primary: empty || unseen === 0,

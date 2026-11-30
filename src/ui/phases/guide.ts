@@ -24,6 +24,22 @@ export function guideTarget<E extends HTMLElement>(node: E, on: boolean): E {
   return node;
 }
 
+/**
+ * K-11: says what a button costs, so the gauges can show it while the button has the focus
+ * or the pointer. Only for costs that stand on the button anyway; never for the answer to a
+ * situation, where it would give the solution away.
+ */
+export function withPreview<E extends HTMLElement>(
+  node: E,
+  cost: Partial<Record<'budget' | 'zeit' | 'stabilitaet', number>>,
+): E {
+  const parts = Object.entries(cost)
+    .filter(([, points]) => typeof points === 'number' && points !== 0)
+    .map(([key, points]) => `${key}:${points}`);
+  if (parts.length > 0) node.dataset.preview = parts.join(',');
+  return node;
+}
+
 /** K-02: the rules of the game in full, folded away. Closed again after every move. */
 export function help(paragraphs: readonly (string | Node | null)[]): HTMLElement {
   return el('details', { class: 'help', attrs: { 'data-testid': 'help' } }, [

@@ -21,7 +21,7 @@ import {
 import type { PhaseInput } from '../../core/project/phase.ts';
 import { findEntry, findRisk } from '../../core/project/register.ts';
 import { button, el } from '../dom.ts';
-import { guide, guideTarget, help } from './guide.ts';
+import { guide, guideTarget, help, withPreview } from './guide.ts';
 import { heading, signed } from '../screens.ts';
 import { T } from '../texts.ts';
 import type { PhaseViewContext } from './view.ts';
@@ -204,7 +204,8 @@ function strategyButton(
     ],
   );
   node.addEventListener('click', () => send({ type: 'plan', riskId, strategie: id }));
-  return node;
+  // K-11: the gauges show what the measure will cost once the plan is paid.
+  return withPreview(node, { budget: -cost.budget, zeit: -cost.zeit });
 }
 
 function wording(ctx: Ctx, riskId: string): HTMLElement {
@@ -404,11 +405,14 @@ function overviewScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLEleme
         })
       : null,
     el('div', { class: 'actions' }, [
-      button(M.overview.launch, () => send({ type: 'launch' }), {
-        primary: true,
-        testId: 'launch',
-        disabled: problem !== null,
-      }),
+      withPreview(
+        button(M.overview.launch, () => send({ type: 'launch' }), {
+          primary: true,
+          testId: 'launch',
+          disabled: problem !== null,
+        }),
+        { budget: -cost.budget, zeit: -cost.zeit },
+      ),
     ]),
     help(helpTexts(ctx)),
   ]);

@@ -427,8 +427,9 @@ export const T = {
     briefing: {
       goals: 'Das lernst du in dieser Phase',
       gauges: 'Budget, Zeit und Stabilität gelten für das ganze Projekt.',
-      tranche: (budget: number, zeit: number) =>
-        `Die Geschäftsleitung gibt eine Tranche frei: bis zu ${budget} Punkte Budget und ${zeit} Punkte Zeit.`,
+      /** K-12: the values the phase starts with, after the tranche of the client (P-20). */
+      startValues: (budget: number, zeit: number) =>
+        `Du startest diese Phase mit Budget ${budget} und Zeit ${zeit}.`,
       acceptance: (percent: number) =>
         `Abnahme der Phase: Du brauchst ${percent} % der möglichen Punkte. Fällt eine Anzeige auf null, beginnt die Phase neu, nicht das Projekt.`,
       begin: 'Phase beginnen',
@@ -823,7 +824,7 @@ export const T = {
         } satisfies Record<StrategyId, string>,
         proposal: {
           heading: 'Der Plan der AI',
-          lead: 'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Du kannst ihn als Ganzes übernehmen oder jedes Risiko selbst planen. Was eine Massnahme wirklich kostet, siehst du erst bei den einzelnen Risiken.',
+          lead: 'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Du kannst ihn als Ganzes übernehmen oder jedes Risiko selbst planen. Hier steht nur die Schätzung der AI; die tatsächlichen Kosten stehen bei jeder Strategie, sobald du ein Risiko selbst planst.',
           strategy: (name: string) => `Die AI schlägt vor: ${name}`,
           estimate: (text: string) => `Kostenschätzung der AI: ${text}`,
           own: 'Selbst planen',
@@ -885,7 +886,7 @@ export const T = {
         site: {
           // K-04: the picture shows building parts and a storm; the words stay those of the plan.
           proposalLead:
-            'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Übernimm ihn als Ganzes oder plane jedes Risiko selbst. Im Bild steht jede Strategie als Bauteil am Gebäude, und der Zeitraffer zieht als Sturm darüber.',
+            'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Übernimm ihn als Ganzes oder plane jedes Risiko selbst. Hier steht nur die Schätzung der AI; die tatsächlichen Kosten stehen bei jeder Strategie, sobald du ein Risiko selbst planst. Im Bild steht jede Strategie als Bauteil am Gebäude, und der Zeitraffer zieht als Sturm darüber.',
           parts:
             'Im Bild: Vermeiden ist ein Umbau, Vermindern ein Stützgerüst, Übertragen ein Versicherungsschild, Akzeptieren ein leerer Platz mit Fähnchen.',
           more: 'Formulierung, deine Bewertung und Vorschlag der AI',
