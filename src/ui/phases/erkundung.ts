@@ -221,13 +221,13 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
   const unseen = erkundungCounts(state).unexamined;
   const empty = state.stepsLeft === 0;
   return frame('site', [
-    heading(S.title),
+    heading(X.gameTitle),
     isFresh(state) ? guide(X.guide.site, X.guide.goal) : null,
     empty ? el('p', { text: S.empty }) : null,
     el('p', { class: 'phase-erkundung-status', attrs: { 'aria-live': 'polite' } }, [
       el('span', {
         class: 'phase-erkundung-chip',
-        text: S.battery(state.stepsLeft),
+        text: X.steps(state.stepsLeft),
         attrs: { 'data-testid': 'erk-steps', 'data-value': String(state.stepsLeft) },
       }),
       el('span', {
@@ -239,16 +239,16 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
     el('div', { class: 'actions' }, [
       state.brainstormed
         ? button(S.aiList(openSuggestions), () => send({ type: 'ai' }), { testId: 'erk-ai' })
-        : button(S.aiSend(cost), () => send({ type: 'brainstorm' }), {
+        : button(X.ai.start(cost), () => send({ type: 'brainstorm' }), {
             testId: 'erk-brainstorm',
             disabled: state.stepsLeft < cost,
           }),
       canBuyStep(state)
-        ? button(S.buy(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
+        ? button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
             testId: 'erk-buy-step',
           })
         : null,
-      button(S.finish, () => send({ type: 'finish' }), {
+      button(X.finish, () => send({ type: 'finish' }), {
         primary: empty || unseen === 0,
         testId: 'erk-finish',
       }),
@@ -301,7 +301,7 @@ function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
     heading(content?.titel ?? clue.clueId),
     el('p', { text: content?.text ?? '', attrs: { 'data-testid': 'erk-clue-text' } }),
     clue.unchecked && !clue.fixed ? el('p', { class: 'notice', text: X.adoptedNote }) : null,
-    el('h2', { text: ctx.picture ? X.site.crane : X.question }),
+    el('h2', { text: X.question }),
     el('p', {
       class: 'muted small',
       text: `${X.yourChoice}: ${stateText(clue)}`,

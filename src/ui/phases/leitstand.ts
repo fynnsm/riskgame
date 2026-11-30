@@ -97,9 +97,7 @@ function reportCard(
       el('p', {
         class: 'phase-leitstand-source',
         // P-267: in the picture the sign carries the same number.
-        text: ctx.picture
-          ? L.site.numbered(n, L.site.signs[report.quelle])
-          : L.sources[report.quelle],
+        text: ctx.picture ? L.site.numbered(n, L.sources[report.quelle]) : L.sources[report.quelle],
       }),
       ctx.showDraftLabels && content.draft
         ? el('p', { class: 'draft-badge', text: L.draft, attrs: { 'data-testid': 'draft' } })
@@ -217,8 +215,8 @@ function weekScreen(state: LeitstandState, ctx: Ctx, send: Send): HTMLElement {
       },
     },
     [
-      el('p', { class: 'eyebrow', text: ctx.picture ? L.site.title : T.project.game.heading }),
-      heading((ctx.picture ? L.site.weekTitle : L.weekTitle)(state.week, B.weeks)),
+      el('p', { class: 'eyebrow', text: T.project.game.heading }),
+      heading(L.weekTitle(state.week, B.weeks)),
       isFresh(state) ? guide(ctx.picture ? L.guide.site : L.guide.list, L.guide.goal) : null,
       occurredNotice(state, ctx),
       el('p', {

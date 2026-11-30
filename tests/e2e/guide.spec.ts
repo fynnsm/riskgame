@@ -121,3 +121,31 @@ test('marks the first place in the picture, and only before the first move (K-01
   await page.getByTestId('check-1').click();
   await expect(marked).toHaveCount(0);
 });
+
+test('calls a strategy by its name where it is a building part in the picture (K-04)', async ({
+  page,
+}) => {
+  await toGame(page, 3, '/');
+  await page.getByTestId('own-plan').click();
+  await expect(page.locator('.strategy-name')).toHaveText([
+    'Vermeiden',
+    'Vermindern',
+    'Übertragen',
+    'Akzeptieren',
+  ]);
+});
+
+test('calls a report by its source where it is a sign in the picture (K-04)', async ({ page }) => {
+  await toGame(page, 4, '/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Risiken überwachen: Woche 1/);
+  await expect(page.locator('.phase-leitstand-source').first()).toHaveText(
+    /^Meldung 1: (Kennzahl|Warnung der AI|Hinweis aus dem Team)$/,
+  );
+});
+
+test('calls the check «Nachprüfen» where it is a knock in the picture (K-04)', async ({ page }) => {
+  await toGame(page, 5, '/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Untersuchung');
+  await page.getByTestId('next').click();
+  await expect(page.getByTestId('check')).toHaveText(/^Nachprüfen/);
+});

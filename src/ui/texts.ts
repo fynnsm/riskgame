@@ -625,27 +625,19 @@ export const T = {
           seen: 'vor Ort untersucht',
         },
         site: {
-          title: 'Drohnenflug über die Baustelle',
-          lead: 'Tippe im Bild auf eine Stelle, und die Drohne fliegt hin. Der Akku reicht nicht für alle: Wähle, wo du hinschaust.',
+          // K-04: the picture shows a drone over the site; the words stay those of the method.
+          lead: 'Die markierten Stellen im Bild sind die Hinweise des Projekts. Tippe eine an, um sie zu untersuchen; die Drohne fliegt hin. Jede Untersuchung kostet einen Schritt, und du hast nicht genug Schritte für alle: Wähle, wo du hinschaust.',
           empty:
-            'Der Akku ist leer. Stellen, die du schon angeflogen hast, kannst du weiter ansehen und entscheiden.',
-          battery: (left: number) => (left === 1 ? 'Akku: 1 Anflug' : `Akku: ${left} Anflüge`),
+            'Du hast keine Schritte mehr. Hinweise, die du schon untersucht hast, kannst du weiter ansehen und entscheiden.',
           entries: (n: number) => `Im Register: ${n}`,
           legend: 'Helle Markierung: offen. Dunkle Markierung mit Strich: entschieden.',
           legendAi:
             'Orange mit Ausrufezeichen: von der AI markiert. Hell: offen. Dunkel mit Strich: entschieden.',
-          aiSend: (steps: number) =>
-            steps === 1
-              ? 'AI-Drohne vorausschicken (1 Anflug)'
-              : `AI-Drohne vorausschicken (${steps} Anflüge)`,
           aiList: (open: number) =>
-            open === 0 ? 'Liste der AI ansehen' : `Liste der AI ansehen (${open} offen)`,
-          buy: (cost: number) => `Ersatzakku holen (kostet ${cost} Zeit)`,
-          finish: 'Flug beenden',
-          finishHint: 'Nach dem Flug kannst du nichts mehr ändern.',
-          list: 'Alle Stellen als Liste',
-          back: 'Zurück zur Baustelle',
-          crane: 'Satzkran: Welche Tafel kommt ins Register?',
+            open === 0 ? 'Vorschläge der AI ansehen' : `Vorschläge der AI ansehen (${open} offen)`,
+          finishHint: 'Nach dem Abschluss kannst du nichts mehr ändern.',
+          list: 'Alle Hinweise als Liste',
+          back: 'Zurück zur Übersicht',
           spot: (place: string, title: string) => `${place}: ${title}`,
         },
         finish: 'Erkundung abschliessen',
@@ -695,10 +687,10 @@ export const T = {
           `Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
         strain: {
           level: [
-            'Statik: alles im Lot.',
-            'Statik: leichte Schieflage. Etwas ist falsch eingestuft.',
-            'Statik: deutliche Schieflage. Mehreres ist falsch eingestuft.',
-            'Statik: starke Schieflage. Vieles ist falsch eingestuft.',
+            'Einstufung: alles stimmig.',
+            'Einstufung: leichte Schieflage. Etwas ist falsch eingestuft.',
+            'Einstufung: deutliche Schieflage. Mehreres ist falsch eingestuft.',
+            'Einstufung: starke Schieflage. Vieles ist falsch eingestuft.',
           ],
           probabilityHigh: 'Insgesamt ist die Wahrscheinlichkeit zu hoch angesetzt.',
           probabilityLow: 'Insgesamt ist die Wahrscheinlichkeit zu tief angesetzt.',
@@ -706,11 +698,11 @@ export const T = {
           impactLow: 'Insgesamt ist die Auswirkung zu tief angesetzt.',
         },
         slab: {
-          title: 'Statik-Check',
-          lead: 'Jedes Risiko ist eine Kiste auf der Geschossplatte. Die AI hat sie verteilt, und ein Teil liegt falsch: Dann neigt sich die Platte.',
-          hint: 'Tippe im Bild auf eine Kiste, um sie in die Hand zu nehmen, und auf ein Feld, um sie dorthin zu schieben. Grün vorne links ist tief, rot hinten rechts ist hoch.',
-          table: 'Platte als Tabelle',
-          strapHint: 'Tippe im Bild auf die Kisten, die du mit Gurten sicherst.',
+          // K-04: the picture shows crates on a slab; the words stay those of the matrix.
+          lead: 'Die Platte im Bild ist die Risikomatrix, jede Kiste eines deiner Risiken. Die AI hat sie vorsortiert und jede Einstufung begründet. Ein Teil liegt falsch: Dann neigt sich die Platte.',
+          hint: 'Tippe im Bild auf eine Kiste, um das Risiko auszuwählen, und auf ein Feld, um es dort einzustufen. Grün vorne links ist tief, rot hinten rechts ist hoch.',
+          table: 'Matrix als Tabelle',
+          strapHint: 'Tippe im Bild auf die Risiken, die du auswählst.',
         },
         sort: {
           lead: 'Die AI hat deine Risiken vorsortiert und jede Einstufung begründet. Ein Teil davon ist falsch. Entscheide bei jeder Karte, wohin sie gehört.',
@@ -865,28 +857,18 @@ export const T = {
         },
         // P-213, P-215: the same game told on the building site.
         site: {
-          title: 'Bau vor dem Sturm',
+          // K-04: the picture shows building parts and a storm; the words stay those of the plan.
           proposalLead:
-            'Ein Sturm zieht auf. Die AI-Bauleitung schlägt für deine wichtigsten Risiken Bauteile vor. Übernimm den Plan als Ganzes oder setze jedes Bauteil selbst. Was ein Bauteil wirklich kostet, siehst du erst beim Setzen.',
-          parts: {
-            vermeiden: 'Umbau',
-            vermindern: 'Stützgerüst',
-            uebertragen: 'Versicherungsschild',
-            akzeptieren: 'Nichts bauen',
-          } satisfies Record<StrategyId, string>,
-          part: (part: string, strategy: string) => `${part} (${strategy})`,
-          question: 'Welches Bauteil setzt du an diese Stelle?',
+            'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Übernimm ihn als Ganzes oder plane jedes Risiko selbst. Im Bild steht jede Strategie als Bauteil am Gebäude, und der Zeitraffer zieht als Sturm darüber.',
+          parts:
+            'Im Bild: Vermeiden ist ein Umbau, Vermindern ein Stützgerüst, Übertragen ein Versicherungsschild, Akzeptieren ein leerer Platz mit Fähnchen.',
           more: 'Formulierung, deine Bewertung und Vorschlag der AI',
-          reserve: 'Reserve, wenn der Sturm kommt',
+          reserve: 'Reserve nach dem Start des Zeitraffers',
           overviewLead:
-            'Dein Gebäude ist ausgerüstet. Tippe ein Bauteil am Gebäude an, um es zu ändern. Bezahlt wird, wenn der Sturm kommt; was übrig bleibt, ist deine Reserve.',
-          launch: 'Sturm kommen lassen',
-          ready: 'Der Sturm ist da',
-          readyLead: (text: string, waves: number) =>
-            `Deine Bauteile sind bezahlt (${text}). Der Sturm zieht in ${waves} Wellen durch.`,
-          heading: (wave: number, total: number) => `Sturm: Welle ${wave} von ${total}`,
-          next: 'Nächste Welle',
-          earlier: 'Alle Wellen bisher',
+            'Dein Plan steht am Gebäude. Tippe im Bild eine Massnahme an, um sie zu ändern. Bezahlt wird beim Start des Zeitraffers; was übrig bleibt, ist deine Reserve für alles, was trotzdem eintritt.',
+          readyLead: (text: string, sections: number) =>
+            `Deine Massnahmen sind bezahlt (${text}). Jetzt läuft das Projekt in ${sections} Abschnitten weiter; im Bild zieht dazu ein Sturm durch.`,
+          earlier: 'Alle Abschnitte bisher',
         },
         review: {
           heading: 'Bilanz deines Plans',
@@ -914,7 +896,7 @@ export const T = {
         },
       },
       leitstand: {
-        gameTitle: 'Leitstand',
+        gameTitle: 'Überwachung',
         guide: {
           site: 'Tippe im Bild auf die markierte Meldung, um sie zu prüfen.',
           list: 'Wähle bei der markierten Meldung «Prüfen».',
@@ -922,24 +904,19 @@ export const T = {
         },
         gameLead:
           'Du überwachst das Projekt über sechs Wochen und entscheidest, welche Meldungen du prüfst.',
-        weekTitle: (week: number, weeks: number) => `Leitstand: Woche ${week} von ${weeks}`,
+        weekTitle: (week: number, weeks: number) =>
+          `Risiken überwachen: Woche ${week} von ${weeks}`,
         weekLead:
           'Du kannst nicht alles prüfen. Wähle, wo du nachschaust, und entscheide nach dem Befund: unter der Schwelle beobachten, über der Schwelle eskalieren.',
         checksLeft: (n: number) =>
           n === 1 ? 'Noch 1 Prüfung in dieser Woche' : `Noch ${n} Prüfungen in dieser Woche`,
         reportsHeading: 'Meldungen dieser Woche',
-        sources: { kennzahl: 'Kennzahl', ai: 'Warnung der AI', team: 'Aus dem Team' },
+        sources: { kennzahl: 'Kennzahl', ai: 'Warnung der AI', team: 'Hinweis aus dem Team' },
         // P-265 to P-267: the same game told on the building.
         site: {
-          title: 'Risswache',
-          weekTitle: (week: number, weeks: number) => `Woche ${week} von ${weeks}`,
-          lead: 'Am Gebäude zeigen sich Zeichen: Haarrisse, flackernde Lampen, die Sirene der AI. Du hast zwei Prüferinnen pro Woche. Tippe ein Zeichen an oder wähle «Prüfen», um eine hinzuschicken. Was echt ist, wächst von Woche zu Woche; ein Fehlalarm ist nach einer Woche weg.',
-          signs: {
-            kennzahl: 'Flackernde Lampe (Kennzahl)',
-            ai: 'Sirene (Warnung der AI)',
-            team: 'Haarriss (aus dem Team)',
-          },
-          numbered: (n: number, sign: string) => `Zeichen ${n}: ${sign}`,
+          // K-04: the picture shows signs on the building; the words stay those of the reports.
+          lead: 'Jede Meldung der Woche zeigt sich im Bild als Zeichen am Gebäude: eine Kennzahl als flackernde Lampe, eine Warnung der AI als Sirene, ein Hinweis aus dem Team als Haarriss. Du kannst pro Woche zwei Meldungen prüfen: Tippe ein Zeichen an oder wähle «Prüfen». Was echt ist, wächst von Woche zu Woche; ein Fehlalarm ist nach einer Woche weg.',
+          numbered: (n: number, source: string) => `Meldung ${n}: ${source}`,
           again: (weeks: number) => `Seit ${weeks} Wochen zeigt sich an dieser Stelle etwas.`,
         },
         check: 'Prüfen',
@@ -996,7 +973,7 @@ export const T = {
         endWeek: 'Woche abschliessen',
         lastWeek: 'Letzte Woche abschliessen',
         decideFirst: 'Entscheide zuerst bei jeder geprüften Meldung.',
-        summaryTitle: 'Leitstand: Bilanz',
+        summaryTitle: 'Überwachung: Bilanz',
         summaryLead:
           'Sechs Wochen sind vorbei. Was offen blieb, ist eingetreten. So sind die Abweichungen ausgegangen:',
         outcomes: {
@@ -1011,7 +988,7 @@ export const T = {
         noCases: 'In diesem Durchgang gab es keine Abweichung.',
         falseEscalations: (n: number) =>
           n === 1 ? '1 Fehlalarm eskaliert' : `${n} Fehlalarme eskaliert`,
-        summaryPoints: (points: number, max: number) => `Leitstand: ${points} von ${max} Punkten`,
+        summaryPoints: (points: number, max: number) => `Überwachung: ${points} von ${max} Punkten`,
       },
       untersuchung: {
         gameTitle: 'Untersuchung',
@@ -1025,16 +1002,10 @@ export const T = {
         draft: 'Entwurf',
         // P-310, P-312: the same game told as an inspection of the neighbouring building.
         site: {
-          title: 'Abnahme mit dem Hammer',
-          lead: 'Die Bauleitung der AI hat den Nachbarbau über Nacht hochgezogen. Jedes Beweisstück ist eines seiner Bauteile. Du nimmst sie einzeln ab: Was in Ordnung ist, bleibt stehen. Was du beanstandest und wirklich hohl ist, bröckelt.',
-          hint: 'Tippe das markierte Bauteil an, um es abzuklopfen.',
-          progress: (n: number, total: number) => `Bauteil ${n} von ${total}`,
-          check: (cost: number, left: number) =>
-            `Abklopfen (kostet ${cost} Zeit, noch ${left}-mal möglich)`,
-          checkUsedUp: 'Abklopfen (aufgebraucht)',
-          checkDone: 'Abgeklopft',
-          verdictHeading: 'Dein Urteil',
-          spot: (title: string) => `Abklopfen: ${title}`,
+          // K-04: the picture shows an annex and a hammer; the words stay those of the file.
+          lead: 'Der Nebenbau im Bild ist das gescheiterte Nachbarprojekt, jedes Bauteil eines seiner Beweisstücke. Du ordnest sie einzeln ein: Was in Ordnung ist, bleibt stehen. Was du zu Recht beanstandest, bröckelt.',
+          hint: 'Tippe das markierte Bauteil im Bild an, um dieses Beweisstück nachzuprüfen.',
+          spot: (title: string) => `Nachprüfen: ${title}`,
         },
         brief: {
           caseLabel: 'Der Fall',

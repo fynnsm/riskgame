@@ -42,14 +42,12 @@ function screen(state: UntersuchungState, children: Child[], attrs: Record<strin
   );
 }
 
-const eyebrow = (ctx: Ctx, extra?: string) => {
-  const title = ctx.picture ? X.site.title : X.gameTitle;
-  return el('p', { class: 'eyebrow', text: extra ? `${title} · ${extra}` : title });
-};
+const eyebrow = (_ctx: Ctx, extra?: string) =>
+  el('p', { class: 'eyebrow', text: extra ? `${X.gameTitle} · ${extra}` : X.gameTitle });
 
-/** P-310: at the building a piece of evidence is a part of it. */
-const progress = (ctx: Ctx, state: UntersuchungState) =>
-  (ctx.picture ? X.site.progress : X.evidence.progress)(state.index + 1, state.evidenceIds.length);
+/** K-04: a piece of evidence is called that, also where the picture shows it as a part. */
+const progress = (_ctx: Ctx, state: UntersuchungState) =>
+  X.evidence.progress(state.index + 1, state.evidenceIds.length);
 
 const next = (label: string, send: Send, input: PhaseInput, guided = false) =>
   el('div', { class: 'actions' }, [
@@ -105,7 +103,7 @@ function briefScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLElemen
   const { fall } = ctx.phase.spiel;
   return screen(state, [
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
-    heading(ctx.picture ? X.site.title : X.gameTitle),
+    heading(X.gameTitle),
     guide(X.guide.brief, X.guide.goal),
     el('section', { class: 'card', attrs: { 'data-testid': 'case' } }, [
       el('p', { class: 'eyebrow', text: X.brief.caseLabel }),
@@ -122,8 +120,8 @@ function evidenceScreen(state: UntersuchungState, ctx: Ctx, send: Send): HTMLEle
   if (!piece) throw new Error('The investigation has no piece of evidence to show');
   const checked = state.checked.includes(piece.id);
   const left = checksLeft(state);
-  // P-312: at the building the check is a knock with the hammer.
-  const words = ctx.picture ? X.site : X.evidence;
+  // K-04: the check is called «Nachprüfen», also where the picture shows a hammer.
+  const words = X.evidence;
   let checkLabel: string = words.check(-B.checkDelta.zeit, left);
   if (checked) checkLabel = words.checkDone;
   else if (left <= 0) checkLabel = words.checkUsedUp;

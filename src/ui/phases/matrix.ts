@@ -221,7 +221,7 @@ function sortScreen(state: MatrixState, ctx: Ctx, send: Send): HTMLElement {
 
   return screen('sort', [
     el('p', { class: 'eyebrow', text: T.project.game.heading }),
-    heading(ctx.picture ? M.slab.title : M.gameTitle),
+    heading(M.gameTitle),
     isFresh(state) ? guide(ctx.picture ? M.guide.site : M.guide.table, M.guide.goal) : null,
     strainNote(state, ctx),
     el('p', {
