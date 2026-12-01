@@ -306,6 +306,183 @@
     }
   ],
   "spiel": {
+    "tatsachen": [
+      {
+        "risiko": "R-01",
+        "wahrscheinlichkeit": "Im Lieferantenteam kennt nur sie die Architektur. Eine Stellvertretung gibt es nicht, von Abwerbung oder Krankheit ist aber nichts bekannt.",
+        "auswirkung": "Fällt sie aus, steht die Entwicklung, bis jemand eingearbeitet ist. Der Lieferant rechnet dafür mit mehreren Wochen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-02",
+        "wahrscheinlichkeit": "Der Betrieb hat Stichproben gezogen: In jedem fünften Datensatz fehlen Felder oder sie widersprechen sich.",
+        "auswirkung": "Ohne saubere Kundendaten kann das Portal nicht starten, und Rechnungen würden falsch angezeigt.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-03",
+        "wahrscheinlichkeit": "Der Hersteller hat das Update angekündigt. Was sich an der Schnittstelle ändert, ist noch offen.",
+        "auswirkung": "Der Betrieb rechnet im schlechten Fall mit einigen Tagen Anpassung an der Anbindung. Der Rest des Projekts läuft weiter.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-04",
+        "wahrscheinlichkeit": "Der Kundendienst hat in den ersten Wochen schon sechs neue Wünsche gemeldet. Der Umfang ist nirgends festgelegt.",
+        "auswirkung": "Jeder einzelne Wunsch ist klein. Zusammen kosten sie spürbar Aufwand, den Start gefährden sie nicht.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-05",
+        "wahrscheinlichkeit": "Das Projektbüro hat nachgefragt: Der Lieferant hat volle Auftragsbücher und zahlt Löhne und Rechnungen pünktlich.",
+        "auswirkung": "Stellt der Lieferant die Arbeit ein, ist der Code nicht zugänglich, und ein neuer Lieferant müsste von vorn beginnen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-06",
+        "wahrscheinlichkeit": "Auf die Testumgebung greifen auch Externe zu, und sie ist schwächer geschützt als der Betrieb. Bisher ist nichts abgeflossen.",
+        "auswirkung": "Fliessen Kundendaten ab, muss Talberg das melden, die Tests stoppen und den Kundinnen und Kunden Rechenschaft ablegen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-07",
+        "wahrscheinlichkeit": "Im Kundendienst ist die Stimmung abwartend, nicht ablehnend. Ein Teil sagt offen, er bleibe vorerst bei den alten Abläufen.",
+        "auswirkung": "Bleibt ein Teil beim Alten, fällt der Nutzen kleiner aus. Der Start des Portals hängt nicht davon ab.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-08",
+        "wahrscheinlichkeit": "Getestet wurde bisher nur mit einem Bruchteil der Herbstlast. Von selbst skaliert das Portal nicht, ein Lasttest ist geplant.",
+        "auswirkung": "Fällt das Portal am ersten Tag des Rechnungsversands aus, wird der Kundendienst überrannt, und der Start gilt als misslungen.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-09",
+        "wahrscheinlichkeit": "Die Geschäftsleitung zählt das Portal zu den strategischen Vorhaben und hat es von der letzten Sparrunde ausgenommen.",
+        "auswirkung": "Bei einer Kürzung müssten ganze Funktionen gestrichen oder auf später verschoben werden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-10",
+        "wahrscheinlichkeit": "Von einem Wechsel ist nichts bekannt. Die Auftraggeberin hat ihren Vertrag eben verlängert.",
+        "auswirkung": "Bei einem Wechsel blieben Entscheide einige Wochen liegen. Das Projekt liefe in dieser Zeit weiter.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-11",
+        "wahrscheinlichkeit": "Die Anmeldung wird vor dem Start von einer externen Stelle geprüft, und es kommt ein erprobter Baustein zum Einsatz.",
+        "auswirkung": "Gelingt ein Angriff auf Kundenkonten, muss das Portal vom Netz, und es drohen Haftung und Kosten.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-12",
+        "wahrscheinlichkeit": "Das Projektbüro hat das Fachkonzept quergelesen und auf wenigen Seiten drei Widersprüche gefunden.",
+        "auswirkung": "Die Nacharbeit betrifft einzelne Teile, die neu gebaut werden müssen, nicht das ganze Portal.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-13",
+        "wahrscheinlichkeit": "Das andere Vorhaben hat denselben Termin und mehr Gewicht. Die Einsatztage der IT sind zugesagt, aber nirgends festgehalten.",
+        "auswirkung": "Fehlen die Leute, verzögern sich Tests und Anbindungen um einige Wochen. Aufholen lässt sich ein Teil davon.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-14",
+        "wahrscheinlichkeit": "Der Kundendienst hat den Assistenten ausprobiert: Bei jeder zehnten Tariffrage war die Antwort falsch.",
+        "auswirkung": "Jeder Fall ist klein und lässt sich mit Kulanz lösen. Zusammen kosten sie Geld und Vertrauen in das Portal.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-15",
+        "wahrscheinlichkeit": "Der Lieferant sagt offen, er verstehe unter «fertig» etwas anderes als der Kundendienst. Kriterien stehen nicht im Vertrag.",
+        "auswirkung": "Ein Streit würde Schlusszahlung und Start einige Wochen aufhalten. Das Portal selbst wäre gebaut.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-16",
+        "wahrscheinlichkeit": "Die Leiterin Recht hat nachgefragt: Der Entwurf der Aufsicht ist umstritten und kommt frühestens im nächsten Jahr.",
+        "auswirkung": "Käme die Vorgabe doch, müsste die Rechnungsansicht umgebaut werden. Der Rest des Portals bliebe, wie er ist.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "R-17",
+        "wahrscheinlichkeit": "Die 5 000 Anfragen im Budget sind eine Annahme ohne Messung. Vergleichbare Portale melden teils deutlich mehr.",
+        "auswirkung": "Die Mehrkosten wären spürbar und müssten anderswo eingespart werden. Den Betrieb des Portals gefährden sie nicht.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-01",
+        "wahrscheinlichkeit": "Das Portal ist heute schon langsam. Das ist gemessen und allen bekannt, es ist nichts daran unsicher.",
+        "auswirkung": "Die Langsamkeit ist der Grund für das Projekt. Für das Projekt selbst folgt daraus kein Schaden.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-02",
+        "wahrscheinlichkeit": "Der Starttermin steht so im Auftrag. Er ist beschlossen und kein Ereignis, das eintreten kann oder nicht.",
+        "auswirkung": "Der Termin allein richtet nichts an. Was wegen ihm passieren kann, steht als eigenes Risiko im Register.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-03",
+        "wahrscheinlichkeit": "Fachleute erwarten solche Rechner frühestens in vielen Jahren. Das Projekt dauert neun Monate.",
+        "auswirkung": "In der Laufzeit des Projekts trifft das weder Budget noch Termin noch Stabilität.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-04",
+        "wahrscheinlichkeit": "Der Lieferant arbeitet seit Jahren in Sprints. Das ist seine Arbeitsweise und steht so im Vertrag.",
+        "auswirkung": "Aus der Arbeitsweise allein folgt kein Schaden. Ein Ereignis mit Ursache und Folge ist nicht genannt.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-05",
+        "wahrscheinlichkeit": "Das Budget ist bewilligt und bekannt. Dass es knapp ist, steht fest und ist kein unsicheres Ereignis.",
+        "auswirkung": "Die Knappheit ist eine Rahmenbedingung der Planung. Welches Ereignis das Budget sprengen könnte, sagt die Karte nicht.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-06",
+        "wahrscheinlichkeit": "Die Pensionierung Ende Mai steht fest. Der Nachfolger ist bestimmt und arbeitet seit Januar im Projekt mit.",
+        "auswirkung": "Die Übergabe ist geplant und läuft schon. Eine Lücke entsteht daraus nicht.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-07",
+        "wahrscheinlichkeit": "Der Vertrag mit dem Lieferanten lautet auf feste Preise in CHF. Eine Abrechnung in Euro gibt es nicht.",
+        "auswirkung": "Ein Wechselkurs kann einen Vertrag in CHF nicht verteuern.",
+        "autor": "CC",
+        "status": "entwurf"
+      },
+      {
+        "risiko": "SR-08",
+        "wahrscheinlichkeit": "Welches Ereignis den Termin gefährden soll, sagt das Mitglied der Geschäftsleitung nicht. Eine Ursache ist nicht genannt.",
+        "auswirkung": "Die Verspätung ist die Folge anderer Risiken. Diese stehen einzeln im Register und werden dort bewertet.",
+        "autor": "CC",
+        "status": "entwurf"
+      }
+    ],
     "teamAussagen": [
       {
         "risiko": "R-01",

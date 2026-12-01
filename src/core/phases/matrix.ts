@@ -26,9 +26,10 @@ import type { Rng } from '../rng.ts';
 import type { SlabCrate } from '../scene.ts';
 
 /**
- * Phase 2, «Sortierpuzzle» (P-150 ff.): every entry of the register is a card in a matrix of
- * three by three fields. The AI has sorted them already and is partly wrong. The player
- * decides each card, may have a few checked by the team, and then picks the most important.
+ * Phase 2, «Risikomatrix» (P-150 ff.): every entry of the register is a card for a matrix of
+ * three by three fields. The cards come one at a time. The player rates each with two
+ * answers, learns at once whether it was right, and at the end picks the most important.
+ * The AI proposes a field for every card and is partly wrong.
  */
 
 const B = BALANCE.project.phases.matrix;
@@ -41,15 +42,17 @@ export interface Cell {
 
 export interface MatrixCard {
   riskId: string;
-  /** Where the AI put the card (P-151). */
+  /** The field the AI proposes for the card (P-151). */
   ai: Cell;
-  /** Where the card lies now. */
+  /** Where the player put the card; the field of the AI until then. */
   cell: Cell;
-  /** False while the card still lies where the AI put it and nobody has decided on it. */
+  /** True once the card is set down. That is final (P-152). */
   decided: boolean;
-  /** The team has checked the card; it lies on its true field and stays there (P-153). */
+  /** The team has checked the card; it lies on its true field (P-153). */
   checked: boolean;
-  /** The check showed that this is no risk at all. Such a card cannot be picked (P-156). */
+  /** The player took the field of the AI without answering (P-152). */
+  accepted: boolean;
+  /** Set down and found to be no risk at all. Such a card cannot be picked (P-156). */
   noRisk: boolean;
   /** The entry already carried the AI mark when the phase began; this game never removes it. */
   flaggedBefore: boolean;
@@ -61,8 +64,14 @@ export interface MatrixState {
   stage: MatrixStage;
   /** One card per entry of the register, in its order. */
   cards: readonly MatrixCard[];
-  /** The card the player is looking at. Held here so that a reload returns to it (P-51). */
+  /** The one card in play: the open one, or the one whose answer is being shown (P-151). */
   focus: string | null;
+  /** The answers given for the open card so far; they can change until it is set down. */
+  aim: { w: RiskLevel | null; a: RiskLevel | null };
+  /** The card in play has been set down and its answer is on show (P-154). */
+  judged: boolean;
+  /** The card before the one in play, while it slides to its true field in the picture. */
+  settled: string | null;
   checksLeft: number;
   /** The cards chosen as the most important, in the order they were chosen. */
   picks: readonly string[];
@@ -86,6 +95,7 @@ export interface CardReview {
 }
 
 const LOWEST: Cell = { w: 'tief', a: 'tief' };
+const NO_AIM: MatrixState['aim'] = { w: null, a: null };
 
 const sameCell = (x: Cell, y: Cell): boolean => x.w === y.w && x.a === y.a;
 
@@ -136,19 +146,19 @@ function belongsToTop(state: MatrixState, project: Project, riskId: string): boo
   return trueScore(project, riskId) >= border;
 }
 
-function verdictOf(card: MatrixCard, project: Project): CardVerdict {
+export function verdictOf(card: MatrixCard, project: Project): CardVerdict {
   const distance = cellDistance(card.cell, trueCell(project, card.riskId));
   if (distance === 0) return 'richtig';
   return distance === 1 ? 'knapp' : 'daneben';
 }
 
-const VERDICT_POINTS: Record<CardVerdict, number> = {
+export const VERDICT_POINTS: Record<CardVerdict, number> = {
   richtig: B.points.exact,
   knapp: B.points.near,
   daneben: 0,
 };
 
-/** P-156: how many cards have to be picked. Cards the team found to be no risk do not count. */
+/** P-156: how many cards have to be picked. Cards found to be no risk do not count. */
 export function requiredPicks(state: MatrixState): number {
   return Math.min(BALANCE.project.topRisks, state.cards.filter((card) => !card.noRisk).length);
 }
@@ -170,7 +180,15 @@ export function reviewCards(state: MatrixState, project: Project): CardReview[] 
   }));
 }
 
-/** What the team says about a risk it has checked (P-160); null if the content has nothing. */
+/** P-160: what is known about a risk before it is rated; null if the content has nothing. */
+export function cardFacts(
+  phase: PhaseContent<MatrixSpiel>,
+  riskId: string,
+): NonNullable<MatrixSpiel['tatsachen']>[number] | null {
+  return phase.spiel.tatsachen?.find((f) => f.risiko === riskId) ?? null;
+}
+
+/** What the team says about a risk once it is resolved (P-160); null if the content has nothing. */
 export function teamStatement(
   phase: PhaseContent<MatrixSpiel>,
   riskId: string,
@@ -188,6 +206,7 @@ function start(ctx: MatrixContext, register: Register): MatrixState {
       cell: ai,
       decided: false,
       checked: false,
+      accepted: false,
       noRisk: false,
       flaggedBefore: entry.aiUngeprueft,
     };
@@ -197,6 +216,9 @@ function start(ctx: MatrixContext, register: Register): MatrixState {
     stage: cards.length === 0 ? 'done' : 'sort',
     cards,
     focus: cards[0]?.riskId ?? null,
+    aim: NO_AIM,
+    judged: false,
+    settled: null,
     checksLeft: B.teamChecks,
     picks: [],
   };
@@ -216,6 +238,16 @@ function cardOf(state: MatrixState, input: PhaseInput): MatrixCard {
   return card;
 }
 
+/** P-151: only the one open card can be rated, and only until it is set down. */
+function openCard(state: MatrixState, input: PhaseInput): MatrixCard {
+  expectStage(state, 'sort', input);
+  const card = cardOf(state, input);
+  if (card.riskId !== state.focus || state.judged) {
+    throw new GameError(`Matrix: ${card.riskId} is not the open card`);
+  }
+  return card;
+}
+
 function levelOf(input: PhaseInput, field: 'w' | 'a'): RiskLevel {
   const value = input[field];
   const level = PROBABILITIES.find((p) => p === value);
@@ -227,23 +259,73 @@ function withCard(state: MatrixState, card: MatrixCard): MatrixState {
   return { ...state, cards: state.cards.map((c) => (c.riskId === card.riskId ? card : c)) };
 }
 
-function place(state: MatrixState, input: PhaseInput, register: Register): GameStep<MatrixState> {
-  expectStage(state, 'sort', input);
-  const card = cardOf(state, input);
-  if (card.checked) {
-    throw new GameError(`Matrix: ${card.riskId} was checked by the team and stays where it is`);
+/** P-152: an answer to one of the two questions, or to both at once from the picture. */
+function aim(state: MatrixState, input: PhaseInput, register: Register): GameStep<MatrixState> {
+  const card = openCard(state, input);
+  if (input.w === undefined && input.a === undefined) {
+    throw new GameError('Matrix: «aim» needs «w» or «a»');
   }
-  const cell: Cell = { w: levelOf(input, 'w'), a: levelOf(input, 'a') };
-  const fromAi = sameCell(cell, card.ai);
+  const next = {
+    w: input.w === undefined ? state.aim.w : levelOf(input, 'w'),
+    a: input.a === undefined ? state.aim.a : levelOf(input, 'a'),
+  };
+  return {
+    state: { ...state, aim: next },
+    register,
+    events: [
+      {
+        event: 'phase.matrix.aim',
+        data: {
+          riskId: card.riskId,
+          w: next.w ? levelValue(next.w) : 0,
+          a: next.a ? levelValue(next.a) : 0,
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * P-154: a card is set down for good. The register takes the true rating, because the answer
+ * is shown right away; what the player chose stays on the card and decides the points.
+ */
+function settle(
+  state: MatrixState,
+  card: MatrixCard,
+  change: Pick<MatrixCard, 'cell' | 'checked' | 'accepted'>,
+  ctx: MatrixContext,
+  register: Register,
+): { state: MatrixState; register: Register } {
+  const truth = trueCell(ctx.project, card.riskId);
+  const noRisk = !isReal(ctx.project, card.riskId);
   const rated = rateEntry(register, card.riskId, {
-    wahrscheinlichkeit: cell.w,
-    auswirkung: cell.a,
-    geprueft: false,
+    wahrscheinlichkeit: truth.w,
+    auswirkung: truth.a,
+    geprueft: change.checked,
   });
   return {
-    state: withCard(state, { ...card, cell, decided: true }),
-    // P-154: whoever leaves a card on the field of the AI has taken over its rating unchecked.
-    register: flagAiUnchecked(rated, card.riskId, fromAi || card.flaggedBefore),
+    state: {
+      ...withCard(state, { ...card, ...change, decided: true, noRisk }),
+      aim: NO_AIM,
+      judged: true,
+      settled: null,
+    },
+    // P-154: whoever takes the field of the AI has taken over its rating unchecked.
+    register: flagAiUnchecked(rated, card.riskId, change.accepted || card.flaggedBefore),
+  };
+}
+
+function place(
+  state: MatrixState,
+  input: PhaseInput,
+  ctx: MatrixContext,
+  register: Register,
+): GameStep<MatrixState> {
+  const card = openCard(state, input);
+  const cell: Cell = { w: levelOf(input, 'w'), a: levelOf(input, 'a') };
+  const change = { cell, checked: false, accepted: false };
+  return {
+    ...settle(state, card, change, ctx, register),
     events: [
       {
         event: 'phase.matrix.place',
@@ -251,7 +333,29 @@ function place(state: MatrixState, input: PhaseInput, register: Register): GameS
           riskId: card.riskId,
           w: levelValue(cell.w),
           a: levelValue(cell.a),
-          fromAi,
+          distance: cellDistance(cell, trueCell(ctx.project, card.riskId)),
+        },
+      },
+    ],
+  };
+}
+
+function accept(
+  state: MatrixState,
+  input: PhaseInput,
+  ctx: MatrixContext,
+  register: Register,
+): GameStep<MatrixState> {
+  const card = openCard(state, input);
+  const change = { cell: card.ai, checked: false, accepted: true };
+  return {
+    ...settle(state, card, change, ctx, register),
+    events: [
+      {
+        event: 'phase.matrix.accept',
+        data: {
+          riskId: card.riskId,
+          distance: cellDistance(card.ai, trueCell(ctx.project, card.riskId)),
         },
       },
     ],
@@ -264,52 +368,40 @@ function check(
   ctx: MatrixContext,
   register: Register,
 ): GameStep<MatrixState> {
-  expectStage(state, 'sort', input);
-  const card = cardOf(state, input);
-  if (card.checked) throw new GameError(`Matrix: ${card.riskId} is already checked`);
+  const card = openCard(state, input);
   if (state.checksLeft <= 0) throw new GameError('Matrix: no team checks left');
   const cell = trueCell(ctx.project, card.riskId);
-  const noRisk = !isReal(ctx.project, card.riskId);
-  const rated = rateEntry(register, card.riskId, {
-    wahrscheinlichkeit: cell.w,
-    auswirkung: cell.a,
-    geprueft: true,
-  });
   const checksLeft = state.checksLeft - 1;
+  const settled = settle(state, card, { cell, checked: true, accepted: false }, ctx, register);
   return {
-    state: {
-      ...withCard(state, { ...card, cell, decided: true, checked: true, noRisk }),
-      checksLeft,
-    },
-    register: flagAiUnchecked(rated, card.riskId, card.flaggedBefore),
+    state: { ...settled.state, checksLeft },
+    register: settled.register,
     delta: { zeit: -B.checkCostTime },
     events: [
       {
         event: 'phase.matrix.check',
-        data: { riskId: card.riskId, noRisk, aiRight: sameCell(card.ai, cell), checksLeft },
+        data: {
+          riskId: card.riskId,
+          noRisk: !isReal(ctx.project, card.riskId),
+          aiRight: sameCell(card.ai, cell),
+          checksLeft,
+        },
       },
     ],
   };
 }
 
-function show(state: MatrixState, input: PhaseInput, register: Register): GameStep<MatrixState> {
+/** P-154, P-155: from the answer to the next card, or to the picks after the last one. */
+function next(state: MatrixState, input: PhaseInput, register: Register): GameStep<MatrixState> {
   expectStage(state, 'sort', input);
-  const card = cardOf(state, input);
+  if (!state.judged) throw new GameError('Matrix: the open card is not set down yet');
+  const following = state.cards.find((card) => !card.decided);
   return {
-    state: { ...state, focus: card.riskId },
+    state: following
+      ? { ...state, focus: following.riskId, judged: false, settled: state.focus }
+      : { ...state, stage: 'top', focus: null, judged: false, settled: state.focus },
     register,
-    events: [{ event: 'phase.matrix.show', data: { riskId: card.riskId } }],
-  };
-}
-
-function rank(state: MatrixState, input: PhaseInput, register: Register): GameStep<MatrixState> {
-  expectStage(state, 'sort', input);
-  const open = openCards(state).length;
-  if (open > 0) throw new GameError(`Matrix: ${open} cards are not decided yet`);
-  return {
-    state: { ...state, stage: 'top', focus: null },
-    register,
-    events: [{ event: 'phase.matrix.rank', data: { cards: state.cards.length } }],
+    events: [{ event: 'phase.matrix.next', data: { open: openCards(state).length } }],
   };
 }
 
@@ -336,7 +428,7 @@ function pick(state: MatrixState, input: PhaseInput, register: Register): GameSt
   };
 }
 
-/** P-156: the highest ranked cards by the player's own matrix, in the order of P-34. */
+/** P-156: the highest ranked cards by the matrix, in the order of P-34. */
 function pickRanked(
   state: MatrixState,
   input: PhaseInput,
@@ -401,14 +493,16 @@ function apply(
   register: Register,
 ): GameStep<MatrixState> {
   switch (input.type) {
+    case 'aim':
+      return aim(state, input, register);
     case 'place':
-      return place(state, input, register);
+      return place(state, input, ctx, register);
+    case 'accept':
+      return accept(state, input, ctx, register);
     case 'check':
       return check(state, input, ctx, register);
-    case 'show':
-      return show(state, input, register);
-    case 'rank':
-      return rank(state, input, register);
+    case 'next':
+      return next(state, input, register);
     case 'pick':
       return pick(state, input, register);
     case 'pickRanked':
@@ -423,60 +517,75 @@ function apply(
 }
 
 export interface MatrixStrain {
-  /** 0 = every crate lies right, up to 3. */
+  /** 0 = the crate just set down lies right, up to 3. */
   level: number;
-  /** -1: rated too low on the whole, 1: too high, 0: balanced. */
+  /** -1: rated too low, 1: too high, 0: right. */
   probability: -1 | 0 | 1;
   impact: -1 | 0 | 1;
 }
 
+const AT_REST: MatrixStrain = { level: 0, probability: 0, impact: 0 };
+
 /**
- * P-164: how wrongly the weight lies. The level counts the steps between every card and its
- * true field; the two signs say whether the player rates too high or too low on the whole.
- * That is all the slab gives away: which card is wrong, it does not say.
+ * P-164: how the slab takes the crate that was just set down. The level counts the steps to
+ * its true field; the two signs say on which axis it was rated too high or too low. With the
+ * next card the slab is at rest again.
  */
 export function matrixStrain(state: MatrixState, project: Project): MatrixStrain {
-  let steps = 0;
-  let w = 0;
-  let a = 0;
-  for (const card of state.cards) {
-    const truth = trueCell(project, card.riskId);
-    steps += cellDistance(card.cell, truth);
-    w += levelValue(card.cell.w) - levelValue(truth.w);
-    a += levelValue(card.cell.a) - levelValue(truth.a);
-  }
+  const card = state.judged ? state.cards.find((c) => c.riskId === state.focus) : undefined;
+  if (!card || state.stage !== 'sort') return AT_REST;
+  const truth = trueCell(project, card.riskId);
+  const steps = cellDistance(card.cell, truth);
   return {
     level: B.strain.filter((from) => steps >= from).length,
-    probability: Math.sign(w) as -1 | 0 | 1,
-    impact: Math.sign(a) as -1 | 0 | 1,
+    probability: Math.sign(levelValue(card.cell.w) - levelValue(truth.w)) as -1 | 0 | 1,
+    impact: Math.sign(levelValue(card.cell.a) - levelValue(truth.a)) as -1 | 0 | 1,
   };
 }
 
-/** P-165: the matrix as a slab on the building: one crate per card, on the field it lies on. */
+const fieldOf = (cell: Cell) => ({ col: levelValue(cell.a) - 1, row: levelValue(cell.w) - 1 });
+
+/**
+ * P-165: the matrix as a slab on the building. Only crates that are set down stand on it,
+ * each on its true field; the one whose answer is on show still stands where the player put
+ * it. The open card floats above the field once both questions are answered.
+ */
 function site(state: MatrixState, ctx: MatrixContext): PhaseSite {
   const strain = matrixStrain(state, ctx.project);
-  const reviewed = state.stage === 'review' || state.stage === 'done';
   const verdicts = { richtig: 'right', knapp: 'near', daneben: 'wrong' } as const;
-  const crates = state.cards.map((card): SlabCrate => {
-    let look: SlabCrate['look'] = card.decided ? 'placed' : 'open';
-    if (card.checked) look = 'checked';
-    const own = { col: levelValue(card.cell.a) - 1, row: levelValue(card.cell.w) - 1 };
-    // P-158: the inspection puts every crate where it belongs. The points were counted before.
-    const truth = trueCell(ctx.project, card.riskId);
-    const at = reviewed ? { col: levelValue(truth.a) - 1, row: levelValue(truth.w) - 1 } : own;
-    return {
+  const reviewed = state.stage === 'review' || state.stage === 'done';
+  const crates: SlabCrate[] = [];
+  for (const card of state.cards) {
+    const inPlay = state.stage === 'sort' && card.riskId === state.focus;
+    const own = fieldOf(card.cell);
+    if (!card.decided) {
+      const { w, a } = state.aim;
+      if (!inPlay || !w || !a) continue;
+      crates.push({
+        id: card.riskId,
+        ...fieldOf({ w, a }),
+        look: 'open',
+        selected: true,
+        strapped: false,
+        verdict: null,
+        from: null,
+      });
+      continue;
+    }
+    const truth = fieldOf(trueCell(ctx.project, card.riskId));
+    // P-154: while its answer is on show the crate stands where it was put, with its verdict.
+    const at = inPlay ? own : truth;
+    const moved = at.col !== own.col || at.row !== own.row;
+    crates.push({
       id: card.riskId,
       ...at,
-      look,
-      selected: state.stage === 'sort' && card.riskId === state.focus,
+      look: card.checked ? 'checked' : 'placed',
+      selected: false,
       strapped: state.picks.includes(card.riskId),
-      verdict: reviewed ? verdicts[verdictOf(card, ctx.project)] : null,
-      from: at.col === own.col && at.row === own.row ? null : own,
-    };
-  });
-  // With every crate where it belongs the slab comes to rest.
-  if (reviewed) {
-    return { slab: { crates, tilt: { x: 0, z: 0 }, strain: 0, movable: false } };
+      verdict: inPlay || reviewed ? verdicts[verdictOf(card, ctx.project)] : null,
+      // Only the crate that was resolved last slides; the others have long arrived.
+      from: moved && card.riskId === state.settled ? own : null,
+    });
   }
   // The slab sinks where too much weight was put: to the right for the impact, to the back
   // for the probability, as the matrix is drawn.
@@ -490,7 +599,7 @@ function site(state: MatrixState, ctx: MatrixContext): PhaseSite {
         z: (-strain.probability / length) * reach,
       },
       strain: strain.level,
-      movable: state.stage === 'sort',
+      movable: state.stage === 'sort' && !state.judged,
     },
   };
 }
@@ -523,29 +632,34 @@ const aiError = (card: MatrixCard, project: Project): number =>
   cellDistance(card.ai, trueCell(project, card.riskId));
 
 function sortMove(state: MatrixState, ctx: MatrixContext, style: PlayStyle, rng: Rng): PhaseInput {
+  if (state.judged) return { type: 'next' };
   const open = openCards(state);
-  const [first] = open;
-  if (!first) return { type: 'rank' };
+  const card = open.find((c) => c.riskId === state.focus);
+  if (!card) return { type: 'next' };
   if (style === 'zufall') {
-    const card = open[Math.floor(rng() * open.length)] ?? first;
     if (state.checksLeft > 0 && rng() < 0.25) return { type: 'check', riskId: card.riskId };
     const level = () => PROBABILITIES[Math.floor(rng() * PROBABILITIES.length)] ?? 'tief';
     return placeAt(card, { w: level(), a: level() });
   }
-  if (style === 'riskant') return placeAt(first, first.ai);
-  // The careful player spends every check where the AI is furthest off; the middling one
-  // only half of them, and only on gross errors.
-  const used = B.teamChecks - state.checksLeft;
-  const mayCheck =
-    style === 'sorgfaeltig' ? state.checksLeft > 0 : used < Math.floor(B.teamChecks / 2);
-  const worst = [...open].sort((x, y) => aiError(y, ctx.project) - aiError(x, ctx.project))[0];
-  const threshold = style === 'sorgfaeltig' ? 1 : 2;
-  if (mayCheck && worst && aiError(worst, ctx.project) >= threshold) {
-    return { type: 'check', riskId: worst.riskId };
+  if (style === 'riskant') return { type: 'accept', riskId: card.riskId };
+  const error = aiError(card, ctx.project);
+  if (style === 'sorgfaeltig') {
+    // The careful player spends the checks where the AI is furthest off among the cards
+    // still to come, and rates the rest rightly.
+    const worst = open
+      .map((c) => aiError(c, ctx.project))
+      .sort((x, y) => y - x)
+      .slice(0, state.checksLeft);
+    const worth = error >= 1 && worst.length > 0 && error >= (worst[worst.length - 1] ?? 0);
+    return worth
+      ? { type: 'check', riskId: card.riskId }
+      : placeAt(card, trueCell(ctx.project, card.riskId));
   }
-  return style === 'sorgfaeltig'
-    ? placeAt(first, trueCell(ctx.project, first.riskId))
-    : placeAt(first, first.ai);
+  // The middling player checks half of the possible times, and only gross errors.
+  const used = B.teamChecks - state.checksLeft;
+  return used < Math.floor(B.teamChecks / 2) && error >= 2
+    ? { type: 'check', riskId: card.riskId }
+    : { type: 'accept', riskId: card.riskId };
 }
 
 function topMove(state: MatrixState, ctx: MatrixContext, style: PlayStyle, rng: Rng): PhaseInput {
@@ -562,7 +676,10 @@ function topMove(state: MatrixState, ctx: MatrixContext, style: PlayStyle, rng: 
     )[0];
     return { type: 'pick', riskId: best?.riskId ?? '' };
   }
-  // Both others trust their own matrix. Should it have left picks over, they start again from it.
+  if (style === 'riskant') {
+    // P-161: the risky player does not look at the matrix and takes the first cards.
+    return { type: 'pick', riskId: free[0]?.riskId ?? '' };
+  }
   return { type: 'pickRanked' };
 }
 
