@@ -2,8 +2,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
 import type { ClueState } from '../../src/core/phases/erkundung.ts';
-import { CLEAN } from '../../src/core/phases/erkundung.ts';
-import { atExploration, erkundungState, exploreCarefully, play } from './support/erkundung.ts';
+import { CLEAN, isLocked } from '../../src/core/phases/erkundung.ts';
+import {
+  atExploration,
+  erkundungState,
+  exploreCarefully,
+  openAllPlaces,
+  play,
+} from './support/erkundung.ts';
 import { STORAGE_KEY } from './support/progress.ts';
 import type { Table } from './support/project.ts';
 import { CONTENT, projectAfter, send } from './support/project.ts';
@@ -28,8 +34,11 @@ async function toExploration(page: Page): Promise<Table> {
   return atExploration(projectAfter(0, SEED));
 }
 
+/** The clues of the places that are open, real or apparent. */
 const clues = (table: Table, real: boolean): ClueState[] =>
-  erkundungState(table).clues.filter((c) => c.real === real);
+  erkundungState(table).clues.filter(
+    (c) => c.real === real && !isLocked(erkundungState(table), c.ort),
+  );
 
 async function registerCount(page: Page): Promise<string | null> {
   await page.getByTestId('register-open').click();
@@ -42,9 +51,14 @@ test('explores every place carefully and fills the register (P-101, P-107)', asy
   const start = await toExploration(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Erkundung');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  // P-118: only the first place is open, and the AI and the extra step are not on offer yet.
+  const { route } = erkundungState(start);
   await expect(page.getByTestId('erk-places').locator('button')).toHaveCount(
-    CONTENT.project.orte.length,
+    CONTENT.project.orte.length - route.length + 1,
   );
+  await expect(page.getByTestId('erk-next-place')).toBeVisible();
+  await expect(page.getByTestId('erk-ai')).toHaveCount(0);
+  await expect(page.getByTestId('erk-buy-step')).toHaveCount(0);
   await expect(steps(page)).toHaveAttribute('data-value', String(B.steps));
 
   const done = await exploreCarefully(page, start.save);
@@ -57,7 +71,7 @@ test('explores every place carefully and fills the register (P-101, P-107)', asy
   );
 });
 
-test('examines a clue, enters it, changes the decision (P-102, P-103)', async ({ page }) => {
+test('examines a clue, enters it and gets the answer at once (P-102, P-103)', async ({ page }) => {
   let table = await toExploration(page);
   const clue = clues(table, true)[0] as ClueState;
   const content = CONTENT.phases[0]?.spiel as { hinweise: { id: string; text: string }[] };
@@ -75,27 +89,70 @@ test('examines a clue, enters it, changes the decision (P-102, P-103)', async ({
   await expect(page.getByTestId('erk-clue-text')).toHaveText(text);
   await expect(page.locator('.option')).toHaveCount(4);
   await expect(page.getByTestId('erk-decision')).toHaveAttribute('data-decision', 'offen');
+  await expect(page.getByTestId('erk-answer')).toHaveCount(0);
 
   const flawed = clue.options.findIndex((key) => key !== CLEAN);
   table = await play(page, table, { type: 'enter', clueId: clue.clueId, wording: flawed });
+  // The answer stands where the choice was: right, because the risk is real, and what the
+  // wording lacks.
+  await expect(view(page)).toHaveAttribute('data-view', 'clue');
+  await expect(page.getByTestId('erk-answer')).toHaveAttribute('data-verdict', 'right');
+  await expect(page.getByTestId('erk-answer')).toContainText('Das ist ein Risiko.');
+  await expect(page.getByTestId('erk-answer')).toContainText('Deine Formulierung');
+  await expect(page.locator('.option')).toHaveCount(0);
+  await expect(page.getByTestId('erk-back')).toHaveAttribute('data-primary', 'true');
+  expect(await registerCount(page)).toBe('1');
+
+  await page.getByTestId('erk-back').click();
   await expect(view(page)).toHaveAttribute('data-view', 'place');
   await expect(steps(page)).toHaveAttribute('data-value', String(B.steps - 1));
   await expect(entries(page)).toHaveAttribute('data-value', '1');
-  expect(await registerCount(page)).toBe('1');
 
-  // Looking again is free, and the decision can be taken back.
-  table = await play(page, table, { type: 'open', clueId: clue.clueId });
-  await expect(page.getByTestId(`erk-enter-${flawed}`)).toHaveAttribute('aria-pressed', 'true');
-  await play(page, table, { type: 'dismiss', clueId: clue.clueId });
+  // Looking again is free and shows the answer; the decision stays.
+  table = send(table, { type: 'visit', ort: clue.ort });
+  await play(page, table, { type: 'open', clueId: clue.clueId });
+  await expect(page.getByTestId('erk-answer')).toHaveAttribute('data-verdict', 'right');
+  await expect(page.getByTestId('erk-dismiss')).toHaveCount(0);
+  await page.getByTestId('erk-back').click();
   await expect(steps(page)).toHaveAttribute('data-value', String(B.steps - 1));
-  await expect(entries(page)).toHaveAttribute('data-value', '0');
+});
+
+test('says wrong when a real risk is left out, and opens the next place (P-103, P-118)', async ({
+  page,
+}) => {
+  let table = await toExploration(page);
+  const clue = clues(table, true)[0] as ClueState;
+  table = await play(
+    page,
+    table,
+    { type: 'visit', ort: clue.ort },
+    { type: 'examine', clueId: clue.clueId },
+    { type: 'dismiss', clueId: clue.clueId },
+  );
+  await expect(page.getByTestId('erk-answer')).toHaveAttribute('data-verdict', 'wrong');
+  await expect(page.getByTestId('erk-answer')).toContainText('Du hast es nicht aufgenommen.');
+  expect(await registerCount(page)).toBe('0');
+
+  const { route } = erkundungState(table);
+  const second = CONTENT.project.orte.find((o) => o.id === route[1]);
+  await expect(page.getByTestId(`erk-place-${route[1] ?? ''}`)).toHaveCount(0);
+  table = await play(page, table, { type: 'overview' });
+  await expect(page.getByTestId('erk-next-place')).toHaveText(`Weiter zu: ${second?.name ?? ''}`);
+  await play(page, table, { type: 'nextPlace' });
+  await expect(view(page)).toHaveAttribute('data-view', 'place');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(second?.name ?? '');
+  await page.getByTestId('erk-overview').click();
+  await expect(page.getByTestId(`erk-place-${route[1] ?? ''}`)).toBeVisible();
+  // From the second place on the AI can be asked (P-105).
+  await expect(page.getByTestId('erk-ai')).toBeVisible();
+  await expect(steps(page)).toHaveAttribute('data-value', String(B.steps - 1));
 });
 
 test('takes over the list of the AI unchecked and shows what that was worth (P-105, P-106)', async ({
   page,
 }) => {
   let table = await toExploration(page);
-  table = await play(page, table, { type: 'ai' });
+  table = await play(page, table, { type: 'nextPlace' }, { type: 'ai' });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('AI-Brainstorming');
   await expect(page.getByTestId('erk-suggestions')).toHaveCount(0);
   table = await play(page, table, { type: 'brainstorm' });
@@ -125,12 +182,11 @@ test('takes over the list of the AI unchecked and shows what that was worth (P-1
 });
 
 test('continues at the same clue after a reload (P-51)', async ({ page }) => {
-  const table = await toExploration(page);
+  let table = await openAllPlaces(page, await toExploration(page));
   const [one, two] = clues(table, true) as [ClueState, ClueState];
-  await play(
+  table = await play(
     page,
     table,
-    { type: 'buyStep' },
     { type: 'visit', ort: one.ort },
     { type: 'examine', clueId: one.clueId },
     { type: 'enter', clueId: one.clueId, wording: one.options.indexOf(CLEAN) },
@@ -146,8 +202,11 @@ test('continues at the same clue after a reload (P-51)', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title ?? '');
   await expect(page.getByTestId('gauge-zeit')).toHaveAttribute('data-value', zeit ?? '');
   await page.getByTestId('erk-back').click();
-  await expect(steps(page)).toHaveAttribute('data-value', String(B.steps + 1 - 2));
+  await expect(steps(page)).toHaveAttribute('data-value', String(B.steps - 2));
   await expect(entries(page)).toHaveAttribute('data-value', '1');
+  // The clue decided before the reload still shows its answer.
+  await play(page, table, { type: 'visit', ort: one.ort }, { type: 'open', clueId: one.clueId });
+  await expect(page.getByTestId('erk-answer')).toHaveAttribute('data-verdict', 'right');
   const stored = await page.evaluate((key) => {
     const raw = window.localStorage.getItem(key) ?? '{}';
     return (JSON.parse(raw) as { project: { inputs: { type: string }[] } }).project.inputs;
@@ -155,16 +214,15 @@ test('continues at the same clue after a reload (P-51)', async ({ page }) => {
   expect(stored.filter((i) => i.type === 'examine')).toHaveLength(2);
 });
 
-test('is played by keyboard and ends on Enter only when no step is left (P-112)', async ({
+test('is played by keyboard and ends on Enter only when nothing is left to look at (P-112)', async ({
   page,
 }) => {
   let table = await toExploration(page);
-  // With steps left, Enter on the overview does nothing.
+  // With a clue to examine, Enter on the overview does nothing.
   await page.keyboard.press('Enter');
   await expect(view(page)).toHaveAttribute('data-view', 'overview');
 
-  const state = erkundungState(table);
-  const first = state.clues[0] as ClueState;
+  const first = clues(table, true)[0] as ClueState;
   await page.getByTestId(`erk-place-${first.ort}`).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
@@ -172,38 +230,57 @@ test('is played by keyboard and ends on Enter only when no step is left (P-112)'
   await page.getByTestId(`erk-examine-${first.clueId}`).focus();
   await page.keyboard.press('Enter');
   await expect(view(page)).toHaveAttribute('data-view', 'clue');
-  // Keys 1 to 3 enter with a wording, 4 says «Kein Risiko».
-  await page.keyboard.press('4');
-  await expect(view(page)).toHaveAttribute('data-view', 'place');
-  await expect(entries(page)).toHaveAttribute('data-value', '0');
-  await page.getByTestId(`erk-open-${first.clueId}`).click();
+  table = send(table, { type: 'examine', clueId: first.clueId });
+  // Keys 1 to 3 enter with a wording, 4 says «Kein Risiko»; then the answer is there.
   await page.keyboard.press('2');
+  await expect(page.getByTestId('erk-answer')).toHaveAttribute('data-verdict', 'right');
+  table = send(table, { type: 'enter', clueId: first.clueId, wording: 1 });
+  // A second key changes nothing; Enter leads back to the place and from there to the overview.
+  await page.keyboard.press('4');
+  await expect(page.getByTestId('erk-answer')).toHaveAttribute('data-verdict', 'right');
+  await page.keyboard.press('Enter');
+  await expect(view(page)).toHaveAttribute('data-view', 'place');
   await expect(entries(page)).toHaveAttribute('data-value', '1');
-  // On a place, Enter leads back to the overview.
   await page.keyboard.press('Enter');
   await expect(view(page)).toHaveAttribute('data-view', 'overview');
 
-  // Use up the remaining steps; then nothing can be examined and Enter ends the exploration.
-  table = send(table, { type: 'examine', clueId: first.clueId });
-  table = send(table, { type: 'enter', clueId: first.clueId, wording: 1 });
-  const rest = state.clues.slice(1, B.steps);
+  // Examine and decide everything else. Once the steps are used up, the extra step is on offer.
+  table = await openAllPlaces(page, table);
+  const rest = erkundungState(table).clues.filter((c) => c.clueId !== first.clueId);
   for (const clue of rest) {
+    if (erkundungState(table).stepsLeft === 0) {
+      await play(page, table, { type: 'visit', ort: clue.ort });
+      await expect(page.getByTestId(`erk-examine-${clue.clueId}`)).toBeDisabled();
+      await expect(page.getByTestId(`erk-examine-${clue.clueId}`)).toHaveText(
+        'Keine Schritte mehr',
+      );
+      // With a clue still closed, Enter does not end the exploration.
+      await page.keyboard.press('Enter');
+      await expect(view(page)).toHaveAttribute('data-view', 'overview');
+      await page.keyboard.press('Enter');
+      await expect(view(page)).toHaveAttribute('data-view', 'overview');
+      table = await play(page, table, { type: 'buyStep' });
+    } else {
+      await play(page, table, { type: 'overview' });
+      await expect(page.getByTestId('erk-buy-step')).toHaveCount(0);
+    }
     table = await play(
       page,
       table,
       { type: 'visit', ort: clue.ort },
       { type: 'examine', clueId: clue.clueId },
     );
+    await page.keyboard.press('4');
+    await expect(page.getByTestId('erk-answer')).toHaveAttribute(
+      'data-verdict',
+      clue.real ? 'wrong' : 'right',
+    );
+    table = send(table, { type: 'dismiss', clueId: clue.clueId });
   }
-  await expect(page.getByTestId('erk-back')).toBeVisible();
-  await page.getByTestId('erk-back').click();
-  await expect(steps(page)).toHaveAttribute('data-value', '0');
-  const left = state.clues[B.steps] as ClueState;
-  await play(page, table, { type: 'visit', ort: left.ort });
-  await expect(page.getByTestId(`erk-examine-${left.clueId}`)).toBeDisabled();
-  await expect(page.getByTestId(`erk-examine-${left.clueId}`)).toHaveText('Keine Schritte mehr');
+  await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await expect(view(page)).toHaveAttribute('data-view', 'overview');
+  await expect(steps(page)).toHaveAttribute('data-value', '0');
   await page.keyboard.press('Enter');
   await expect(view(page)).toHaveAttribute('data-view', 'review');
   await page.keyboard.press('Enter');
@@ -223,7 +300,10 @@ test('fits the phone and the laptop without sideways scrolling', async ({ page }
   expect(await fits()).toBe(true);
   table = await play(page, table, { type: 'examine', clueId: clue.clueId });
   expect(await fits()).toBe(true);
-  table = await play(page, table, { type: 'overview' }, { type: 'ai' }, { type: 'brainstorm' });
+  table = await play(page, table, { type: 'enter', clueId: clue.clueId, wording: 0 });
+  await expect(page.getByTestId('erk-answer')).toBeVisible();
+  expect(await fits()).toBe(true);
+  table = await play(page, table, { type: 'nextPlace' }, { type: 'ai' }, { type: 'brainstorm' });
   expect(await fits()).toBe(true);
   await play(page, table, { type: 'finish' });
   expect(await fits()).toBe(true);

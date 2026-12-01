@@ -9,7 +9,13 @@ import {
   canBuyStep,
   erkundungCounts,
   erkundungGame,
+  canBrainstorm,
+  canExamine,
+  clueVerdict,
   erkundungReview,
+  isLocked,
+  nextPlace,
+  reviewOf,
   wordingOf,
 } from '../../../src/core/phases/erkundung.ts';
 import { PHASE_GAMES } from '../../../src/core/phases/index.ts';
@@ -51,9 +57,17 @@ interface Table {
   events: string[];
 }
 
-function begin(register: Register = emptyRegister(), gauges: Gauges = FULL, seed = 7): Table {
+/** The exploration as it starts: only the first place is open (P-118). */
+function fresh(register: Register = emptyRegister(), gauges: Gauges = FULL, seed = 7): Table {
   const ctx = context(seed);
   return { ctx, state: game.start(ctx, register, gauges), register, gauges, events: [] };
+}
+
+/** The exploration with every place open, for the rules that are not about the order of places. */
+function begin(register: Register = emptyRegister(), gauges: Gauges = FULL, seed = 7): Table {
+  let table = fresh(register, gauges, seed);
+  while (nextPlace(table.state) !== null) table = send(table, { type: 'nextPlace' });
+  return { ...send(table, { type: 'overview' }), events: [] };
 }
 
 function send(table: Table, ...inputs: PhaseInput[]): Table {
@@ -291,7 +305,8 @@ describe('deciding about a clue (P-103, P-104)', () => {
       clean: true,
       wording: cleanIndex(clue),
     });
-    expect(done.state.where).toEqual({ kind: 'place', ort: clue.ort });
+    // The clue stays open: it now shows the answer (P-103).
+    expect(done.state.where).toEqual({ kind: 'clue', clueId: clue.clueId });
     expect(done.events.at(-1)).toBe('phase.erkundung.enter');
   });
 
@@ -311,30 +326,60 @@ describe('deciding about a clue (P-103, P-104)', () => {
     expect(erkundungCounts(done.state)).toMatchObject({ found: 0, apparent: 1 });
   });
 
-  it('lets the decision be changed until the end', () => {
+  it('takes one decision per clue and answers at once (P-103)', () => {
     const start = begin();
     const clue = realClue(start);
-    const entered = enter(start, clue, flawedIndex(clue));
-    const reopened = send(entered, { type: 'open', clueId: clue.clueId });
-    const reworded = send(reopened, {
+    const seen = examine(start, clue);
+    expect(clueVerdict(clueOf(seen, (c) => c.clueId === clue.clueId))).toBeNull();
+    const entered = send(seen, {
       type: 'enter',
       clueId: clue.clueId,
-      wording: cleanIndex(clue),
+      wording: flawedIndex(clue),
     });
-    expect(reworded.register.entries).toHaveLength(1);
-    expect(findEntry(reworded.register, clue.riskId)?.sauberFormuliert).toBe(true);
-    const dismissed = send(
-      reworded,
-      { type: 'open', clueId: clue.clueId },
-      { type: 'dismiss', clueId: clue.clueId },
+    const decided = clueOf(entered, (c) => c.clueId === clue.clueId);
+    expect(decided.judged).toBe(true);
+    expect(clueVerdict(decided)).toBe('right');
+    expect(reviewOf(decided, entered.ctx)).toMatchObject({
+      entered: true,
+      correct: true,
+      clean: false,
+      flaw: wordingOf(entered.ctx, decided, flawedIndex(clue)).flaw,
+    });
+    // The decision is final: neither a better wording nor a way out.
+    expect(() =>
+      send(entered, { type: 'enter', clueId: clue.clueId, wording: cleanIndex(clue) }),
+    ).toThrow(/already decided/);
+    expect(() => send(entered, { type: 'dismiss', clueId: clue.clueId })).toThrow(
+      /already decided/,
     );
-    expect(dismissed.register).toEqual(emptyRegister());
-    expect(clueOf(dismissed, (c) => c.clueId === clue.clueId)).toMatchObject({
+    const reopened = send(entered, { type: 'overview' }, { type: 'open', clueId: clue.clueId });
+    expect(() => send(reopened, { type: 'dismiss', clueId: clue.clueId })).toThrow(
+      /already decided/,
+    );
+    expect(findEntry(reopened.register, clue.riskId)?.sauberFormuliert).toBe(false);
+  });
+
+  it('calls a real risk left out wrong, and an apparent one left out right', () => {
+    const start = begin();
+    const real = realClue(start);
+    const apparent = apparentClue(start);
+    const done = send(
+      examine(start, real),
+      { type: 'dismiss', clueId: real.clueId },
+      { type: 'visit', ort: apparent.ort },
+      { type: 'examine', clueId: apparent.clueId },
+      { type: 'dismiss', clueId: apparent.clueId },
+    );
+    expect(clueVerdict(clueOf(done, (c) => c.clueId === real.clueId))).toBe('wrong');
+    expect(clueVerdict(clueOf(done, (c) => c.clueId === apparent.clueId))).toBe('right');
+    expect(done.register).toEqual(emptyRegister());
+    expect(clueOf(done, (c) => c.clueId === real.clueId)).toMatchObject({
       decision: 'verworfen',
       wording: null,
       clean: false,
     });
-    expect(dismissed.events.at(-1)).toBe('phase.erkundung.dismiss');
+    const entered = enter(start, apparent);
+    expect(clueVerdict(clueOf(entered, (c) => c.clueId === apparent.clueId))).toBe('wrong');
   });
 
   it('refuses a decision about a clue that is not open, and a wording that does not exist', () => {
@@ -439,6 +484,75 @@ describe('the brainstorming of the AI (P-105)', () => {
     });
     expect(clueOf(checked, (c) => c.riskId === riskId).unchecked).toBe(false);
     expect(checked.register.entries).toHaveLength(1);
+  });
+});
+
+describe('place by place (P-118)', () => {
+  it('starts with the first place that has a clue and opens the others in order', () => {
+    const start = fresh();
+    const { route } = start.state;
+    expect(route).toEqual(
+      project.orte.map((o) => o.id).filter((ort) => start.state.clues.some((c) => c.ort === ort)),
+    );
+    expect(route.length).toBeGreaterThan(1);
+    expect(start.state.opened).toBe(1);
+    expect(nextPlace(start.state)).toBe(route[1]);
+    expect(isLocked(start.state, route[0] as string)).toBe(false);
+    expect(isLocked(start.state, route[1] as string)).toBe(true);
+    const next = send(start, { type: 'nextPlace' });
+    expect(next.state.opened).toBe(2);
+    expect(next.state.where).toEqual({ kind: 'place', ort: route[1] });
+    expect(next.state.stepsLeft).toBe(B.steps);
+    expect(next.events).toEqual(['phase.erkundung.place']);
+    expect(isLocked(next.state, route[1] as string)).toBe(false);
+  });
+
+  it('refuses a clue or a visit at a place that is not open yet', () => {
+    const start = fresh();
+    const far = clueOf(start, (c) => isLocked(start.state, c.ort));
+    const near = clueOf(start, (c) => !isLocked(start.state, c.ort));
+    expect(canExamine(start.state, far)).toBe(false);
+    expect(canExamine(start.state, near)).toBe(true);
+    expect(() => send(start, { type: 'visit', ort: far.ort })).toThrow(/not open yet/);
+    expect(() => send(start, { type: 'fly', clueId: far.clueId })).toThrow(/not open yet/);
+    expect(send(start, { type: 'fly', clueId: near.clueId }).state.stepsLeft).toBe(B.steps - 1);
+  });
+
+  it('has no next place once all are open', () => {
+    const all = begin();
+    expect(nextPlace(all.state)).toBeNull();
+    expect(() => send(all, { type: 'nextPlace' })).toThrow(/Every place is open/);
+  });
+
+  it('asks the AI only after the first place (P-105)', () => {
+    const start = fresh();
+    expect(canBrainstorm(start.state)).toBe(false);
+    expect(() => send(start, { type: 'brainstorm' })).toThrow(/after the first place/);
+    const second = send(start, { type: 'nextPlace' });
+    expect(canBrainstorm(second.state)).toBe(true);
+    const asked = send(second, { type: 'brainstorm' });
+    expect(asked.state.brainstormed).toBe(true);
+    expect(canBrainstorm(asked.state)).toBe(false);
+  });
+
+  it('asks the AI at once if there is only one place to explore', () => {
+    // Everything but the clues of one place is in the register already.
+    const probe = fresh();
+    const keep = probe.state.route[0] as string;
+    let register = emptyRegister();
+    for (const clue of probe.state.clues.filter((c) => c.ort !== keep)) {
+      register = addEntry(register, { riskId: clue.riskId, origin: 'erkundung', phase: 1 });
+    }
+    const single = fresh(register);
+    expect(single.state.route).toEqual([keep]);
+    expect(nextPlace(single.state)).toBeNull();
+    expect(canBrainstorm(single.state)).toBe(true);
+    for (const clue of probe.state.clues.filter((c) => c.ort === keep)) {
+      register = addEntry(register, { riskId: clue.riskId, origin: 'erkundung', phase: 1 });
+    }
+    const full = fresh(register);
+    expect(full.state).toMatchObject({ route: [], opened: 0 });
+    expect(canBrainstorm(full.state)).toBe(true);
   });
 });
 
@@ -579,13 +693,31 @@ describe('ways of playing (P-111)', () => {
     expect(erkundungCounts(done.state).apparent).toBe(0);
   });
 
-  it('careful play corrects what was adopted or decided badly before', () => {
-    let table = send(begin(), { type: 'ai' }, { type: 'brainstorm' }, { type: 'adoptAll' });
-    const wrong = clueOf(table, (c) => c.real && !table.state.suggestions.includes(c.riskId));
-    table = send(examine(table, wrong), { type: 'dismiss', clueId: wrong.clueId });
+  it('careful play checks what was adopted from the AI and decides it on the spot', () => {
+    const table = send(begin(), { type: 'ai' }, { type: 'brainstorm' }, { type: 'adoptAll' });
+    expect(erkundungCounts(table.state).unchecked).toBeGreaterThan(0);
     const done = autoplay('sorgfaeltig', table);
     expect(erkundungCounts(done.state)).toMatchObject({ apparent: 0, unchecked: 0 });
-    expect(findEntry(done.register, wrong.riskId)?.sauberFormuliert).toBe(true);
+    for (const riskId of table.state.suggestions.filter((id) => id.startsWith('R-'))) {
+      expect(findEntry(done.register, riskId)?.sauberFormuliert).toBe(true);
+    }
+  });
+
+  it('every way of playing walks through the places in their order', () => {
+    for (const style of PLAY_STYLES) {
+      const done = autoplay(style, fresh());
+      expect(game.isDone(done.state)).toBe(true);
+    }
+    const careful = autoplay('sorgfaeltig', fresh());
+    expect(careful.state.opened).toBe(careful.state.route.length);
+    expect(careful.events.filter((e) => e === 'phase.erkundung.place')).toHaveLength(
+      careful.state.route.length - 1,
+    );
+    // The AI is not ready before the second place, so a hasty player opens it first.
+    const hasty = fresh();
+    expect(game.autoplay(hasty.state, hasty.ctx, hasty.register, 'riskant', createRng(1))).toEqual({
+      type: 'nextPlace',
+    });
   });
 
   it('careful play throws out an apparent risk of the AI unseen if no step is left', () => {
@@ -717,7 +849,7 @@ describe('the drone flight in the picture (P-114, P-115)', () => {
     expect(() => send(known, { type: 'fly', clueId: fixed.clueId })).toThrow(GameError);
   });
 
-  it('puts every clue on the site, grouped by its place, and gives nothing away', () => {
+  it('puts every clue of the open places on the site, grouped by its place', () => {
     const table = begin();
     const { tour, droneRound } = site(table);
     expect(tour.map((m) => m.siteId).sort()).toEqual(table.state.clues.map((c) => c.clueId).sort());
@@ -749,11 +881,52 @@ describe('the drone flight in the picture (P-114, P-115)', () => {
     table = send(table, { type: 'dismiss', clueId: clue.clueId });
     const pin = site(table).tour.find((m) => m.siteId === clue.clueId);
     expect(pin?.judged).toBe(true);
-    expect(pin?.selected).toBe(false);
-    expect(pin?.verdict).toBeNull();
+    // The answer is on the card, so the pin stays the selected one and shows right or wrong.
+    expect(pin?.selected).toBe(true);
+    expect(pin?.verdict).toBe(clue.real ? 'wrong' : 'right');
+    expect(site(send(table, { type: 'overview' })).tour.some((m) => m.selected)).toBe(false);
   });
 
-  it('shows right and wrong only in the review, and only for what the player touched', () => {
+  it('resolves a pin at once when decided on the spot, and an adopted one only in the review', () => {
+    let table = send(begin(), { type: 'brainstorm' }, { type: 'adoptAll' });
+    const adopted = clueOf(table, (c) => c.unchecked);
+    const own = clueOf(table, (c) => c.real && !c.unchecked);
+    table = send(
+      table,
+      { type: 'fly', clueId: own.clueId },
+      { type: 'enter', clueId: own.clueId, wording: cleanIndex(own) },
+    );
+    const pinOf = (t: Table, id: string) => site(t).tour.find((m) => m.siteId === id);
+    expect(pinOf(table, own.clueId)?.verdict).toBe('right');
+    expect(pinOf(table, adopted.clueId)).toMatchObject({ judged: true, verdict: null });
+    const reviewed = send(table, { type: 'finish' });
+    expect(pinOf(reviewed, adopted.clueId)?.verdict).toBe(adopted.real ? 'right' : 'wrong');
+  });
+
+  it('shows only the pins of the places that are open (P-118)', () => {
+    let table = fresh();
+    const first = table.state.route[0] as string;
+    const here = table.state.clues.filter((c) => c.ort === first).map((c) => c.clueId);
+    expect(
+      site(table)
+        .tour.map((m) => m.siteId)
+        .sort(),
+    ).toEqual([...here].sort());
+    const before = site(table).tour.map((m) => m.at);
+    table = send(table, { type: 'nextPlace' });
+    const after = site(table).tour;
+    expect(after.length).toBeGreaterThan(here.length);
+    // A pin does not move when another place opens.
+    expect(after.filter((m) => here.includes(m.siteId)).map((m) => m.at)).toEqual(before);
+    // What was adopted at a place still closed shows up in the review.
+    let early = send(fresh(), { type: 'nextPlace' }, { type: 'brainstorm' }, { type: 'adoptAll' });
+    const hidden = clueOf(early, (c) => c.unchecked && isLocked(early.state, c.ort));
+    expect(site(early).tour.some((m) => m.siteId === hidden.clueId)).toBe(false);
+    early = send(early, { type: 'finish' });
+    expect(site(early).tour.some((m) => m.siteId === hidden.clueId)).toBe(true);
+  });
+
+  it('shows right and wrong in the review only for what the player touched', () => {
     let table = begin();
     const real = clueOf(table, (c) => c.real);
     const apparent = clueOf(table, (c) => !c.real);

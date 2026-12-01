@@ -90,9 +90,10 @@ test('phase 1: Enter does not walk away from a hint that is not decided (K-14)',
   await expect(page.getByTestId('erk-back')).not.toHaveAttribute('data-primary', 'true');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-view="clue"]')).toBeVisible();
-  // The digit decides, and the game leads on by itself.
+  // The digit decides, and the answer takes the place of the choice (P-103).
   await page.keyboard.press('1');
-  await expect(page.locator('[data-view="clue"]')).toHaveCount(0);
+  await expect(page.getByTestId('erk-answer')).toBeVisible();
+  await expect(page.locator('[data-view="clue"]')).toBeVisible();
 });
 
 test('phase 1: at a hint that is decided, the way back is the primary button (K-14)', async ({
@@ -102,8 +103,13 @@ test('phase 1: at a hint that is decided, the way back is the primary button (K-
   await page.locator('[data-screen="game"] [data-guide-target]').click();
   await page.locator('[data-screen="game"] [data-guide-target]').click();
   await page.keyboard.press('1');
+  await expect(page.getByTestId('erk-answer')).toBeVisible();
+  await expect(page.getByTestId('erk-back')).toHaveAttribute('data-primary', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-view="clue"]')).toHaveCount(0);
+  // Looking at it again shows the same: the answer, and the way back as the step that leads on.
   await page.locator('[data-testid^="erk-open-"]').first().click();
-  await expect(page.locator('[data-view="clue"]')).toBeVisible();
+  await expect(page.getByTestId('erk-answer')).toBeVisible();
   await expect(page.getByTestId('erk-back')).toHaveAttribute('data-primary', 'true');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-view="clue"]')).toHaveCount(0);

@@ -568,7 +568,13 @@ export const T = {
         gameLead:
           'Du besuchst die Orte des Projekts, sammelst Hinweise und entscheidest, was ins Risikoregister kommt.',
         rules:
-          'Einen Hinweis untersuchen kostet einen Schritt. Du hast nicht genug Schritte für alles: Wähle, wo du hinschaust.',
+          'Du gehst Ort für Ort. Einen Hinweis untersuchen kostet einen Schritt, und die Schritte reichen nicht für alles. Pro Hinweis entscheidest du einmal und siehst sofort, ob es stimmt.',
+        nextPlace: (name: string) => `Weiter zu: ${name}`,
+        placesLeft: (n: number) =>
+          n === 1
+            ? '1 weiterer Ort ist noch nicht offen.'
+            : `${n} weitere Orte sind noch nicht offen.`,
+        answerBack: 'Weiter',
         steps: (left: number) => (left === 1 ? 'Noch 1 Schritt' : `Noch ${left} Schritte`),
         entries: (n: number) =>
           n === 1 ? '1 Eintrag im Risikoregister' : `${n} Einträge im Risikoregister`,
@@ -599,7 +605,8 @@ export const T = {
           rejected: 'ungeprüft verworfen',
           fixed: 'stand schon im Risikoregister',
         },
-        question: 'Gehört das ins Risikoregister? Wenn ja: Mit welcher Formulierung?',
+        question:
+          'Gehört das ins Risikoregister? Wenn ja: Mit welcher Formulierung? Dein Entscheid gilt.',
         enterAs: (wording: string) => `Aufnehmen als: «${wording}»`,
         dismiss: 'Kein Risiko',
         yourChoice: 'Dein Entscheid bisher',
@@ -621,6 +628,8 @@ export const T = {
           done: (open: number) =>
             open === 0 ? 'alle Vorschläge entschieden' : `${open} Vorschläge offen`,
           place: (name: string) => `Ort: ${name}`,
+          placeLocked: (name: string) => `Ort: ${name} (noch nicht offen)`,
+          later: 'Erst nach dem ersten Ort',
           adopt: 'Ungeprüft übernehmen',
           reject: 'Verwerfen',
           adoptAll: 'Alle offenen übernehmen',
@@ -628,16 +637,17 @@ export const T = {
         },
         site: {
           // K-04: the picture shows a drone over the site; the words stay those of the method.
-          lead: 'Die markierten Stellen im Bild sind die Hinweise des Projekts. Tippe eine an, um sie zu untersuchen; die Drohne fliegt hin. Jede Untersuchung kostet einen Schritt, und du hast nicht genug Schritte für alle: Wähle, wo du hinschaust.',
+          lead: 'Du gehst Ort für Ort. Die markierten Stellen im Bild sind die Hinweise des offenen Orts. Tippe eine an, um sie zu untersuchen; die Drohne fliegt hin. Jede Untersuchung kostet einen Schritt, und die Schritte reichen nicht für alle. Pro Hinweis entscheidest du einmal und siehst sofort, ob es stimmt.',
+          place: (n: number, total: number, name: string) => `Ort ${n} von ${total}: ${name}`,
           empty:
             'Du hast keine Schritte mehr. Hinweise, die du schon untersucht hast, kannst du weiter ansehen und entscheiden.',
           entries: (n: number) => `Im Register: ${n}`,
-          legend: 'Helle Markierung: offen. Dunkle Markierung mit Strich: entschieden.',
+          legend: 'Helle Markierung: offen. Grün: richtig entschieden. Rot: falsch entschieden.',
           legendAi:
-            'Orange mit Ausrufezeichen: von der AI markiert. Hell: offen. Dunkel mit Strich: entschieden.',
+            'Orange mit Ausrufezeichen: von der AI markiert. Hell: offen. Grün oder rot: am Hinweis entschieden. Dunkel mit Strich: ungeprüft übernommen oder verworfen.',
           aiList: (open: number) =>
             open === 0 ? 'Vorschläge der AI ansehen' : `Vorschläge der AI ansehen (${open} offen)`,
-          finishHint: 'Nach dem Abschluss kannst du nichts mehr ändern.',
+          finishHint: 'Nach dem Abschluss kannst du nichts mehr untersuchen.',
           list: 'Alle Hinweise als Liste',
           back: 'Zurück zur Übersicht',
           spot: (place: string, title: string) => `${place}: ${title}`,
@@ -645,8 +655,8 @@ export const T = {
         finish: 'Erkundung abschliessen',
         finishHint: (steps: number, unseen: number) =>
           steps > 0 && unseen > 0
-            ? `Du hast noch ${steps === 1 ? '1 Schritt' : `${steps} Schritte`}. Nach dem Abschluss kannst du nichts mehr ändern.`
-            : 'Nach dem Abschluss kannst du nichts mehr ändern.',
+            ? `Du hast noch ${steps === 1 ? '1 Schritt' : `${steps} Schritte`}. Nach dem Abschluss kannst du nichts mehr untersuchen.`
+            : 'Nach dem Abschluss kannst du nichts mehr untersuchen.',
         review: {
           title: 'Auswertung der Erkundung',
           points: (points: number, max: number) => `${points} von ${max} Punkten für die Abnahme`,

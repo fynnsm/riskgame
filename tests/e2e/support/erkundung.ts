@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import type { ErkundungState } from '../../../src/core/phases/erkundung.ts';
+import { nextPlace } from '../../../src/core/phases/erkundung.ts';
 import type { PhaseInput } from '../../../src/core/project/phase.ts';
 import type { ProjectSave } from '../../../src/core/project/project.ts';
 import type { Table } from './project.ts';
@@ -38,6 +39,9 @@ export async function click(page: Page, input: PhaseInput): Promise<void> {
     case 'visit':
       await toOverview(page);
       return page.getByTestId(`erk-place-${String(input.ort)}`).click();
+    case 'nextPlace':
+      await toOverview(page);
+      return page.getByTestId('erk-next-place').click();
     case 'ai':
       await toOverview(page);
       return page.getByTestId('erk-ai').click();
@@ -78,6 +82,15 @@ export async function play(page: Page, table: Table, ...inputs: PhaseInput[]): P
   for (const input of inputs) {
     await click(page, input);
     current = send(current, input);
+  }
+  return current;
+}
+
+/** Opens every place (P-118), on the page and in the rules. */
+export async function openAllPlaces(page: Page, table: Table): Promise<Table> {
+  let current = table;
+  while (nextPlace(erkundungState(current)) !== null) {
+    current = await play(page, current, { type: 'nextPlace' });
   }
   return current;
 }

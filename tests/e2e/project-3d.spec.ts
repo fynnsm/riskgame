@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { BALANCE } from '../../src/core/balance.ts';
+import type { ErkundungState } from '../../src/core/phases/erkundung.ts';
+import { isLocked } from '../../src/core/phases/erkundung.ts';
 import type { LeitstandState } from '../../src/core/phases/leitstand.ts';
 import type { MatrixState } from '../../src/core/phases/matrix.ts';
 import type { MassnahmenState } from '../../src/core/phases/massnahmen.ts';
@@ -251,14 +252,21 @@ test('plays the exploration on the building site: a place is picked in the pictu
   const game = screen(page, 'game');
   await expect(game).toHaveAttribute('data-view', 'site');
   await expect(app(page)).toHaveAttribute('data-site', 'true');
-  // One pin per risk drawn, each with its button.
-  const drawn = BALANCE.project.draw.echt + BALANCE.project.draw.schein;
+  // P-118: one pin per clue of the first place, each with its button.
+  const exploration = table.run.game as ErkundungState;
+  const drawn = exploration.clues.filter((c) => !isLocked(exploration, c.ort)).length;
+  expect(drawn).toBeGreaterThan(1);
+  expect(drawn).toBeLessThan(exploration.clues.length);
   await expect(page.locator('.tour-marker')).toHaveCount(drawn);
+  await expect(page.getByTestId('erk-place')).toHaveAttribute('data-opened', '1');
   const steps = Number(await page.getByTestId('erk-steps').getAttribute('data-value'));
 
   const picked = await clickFreeMarker(page);
   await expect(game).toHaveAttribute('data-view', 'clue');
   await page.getByTestId('erk-enter-0').click();
+  // P-103: the answer stands on the card, and Enter leads back to the site.
+  await expect(page.getByTestId('erk-answer')).toHaveAttribute('data-verdict', /right|wrong/);
+  await page.keyboard.press('Enter');
   await expect(game).toHaveAttribute('data-view', 'site');
   await expect(page.getByTestId('erk-steps')).toHaveAttribute('data-value', String(steps - 1));
   await expect(page.getByTestId('erk-entries')).toHaveAttribute('data-value', '1');
@@ -278,6 +286,10 @@ test('plays the exploration on the building site: a place is picked in the pictu
   await expect(page.locator('.tour-marker')).toHaveCount(drawn);
   await page.getByTestId('erk-back').click();
   await expect(page.getByTestId('erk-steps')).toHaveAttribute('data-value', String(steps - 2));
+  // The next place brings its pins; those already there stay.
+  await page.getByTestId('erk-next-place').click();
+  await expect(page.getByTestId('erk-place')).toHaveAttribute('data-opened', '2');
+  await expect.poll(() => page.locator('.tour-marker').count()).toBeGreaterThan(drawn);
   await expect(screen(page, 'error')).toHaveCount(0);
 });
 
