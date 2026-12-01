@@ -315,6 +315,26 @@ function settle(
   };
 }
 
+/** P-164: how hard a crate on `cell` strains the slab: 0 on its true field, up to 3. */
+const strainLevel = (cell: Cell, truth: Cell): number =>
+  B.strain.filter((from) => cellDistance(cell, truth) >= from).length;
+
+/** P-164: what setting a card down on `cell` costs in stability. */
+export function strainCost(project: Project, riskId: string, cell: Cell): number {
+  const level = strainLevel(cell, trueCell(project, riskId));
+  return level > 0 ? (B.strainCost[level - 1] ?? 0) : 0;
+}
+
+/** The stability a card set down wrongly takes; nothing for one that lies right. */
+function strainDelta(
+  project: Project,
+  riskId: string,
+  cell: Cell,
+): Pick<GameStep<MatrixState>, 'delta'> {
+  const cost = strainCost(project, riskId, cell);
+  return cost > 0 ? { delta: { stabilitaet: -cost } } : {};
+}
+
 function place(
   state: MatrixState,
   input: PhaseInput,
@@ -326,6 +346,7 @@ function place(
   const change = { cell, checked: false, accepted: false };
   return {
     ...settle(state, card, change, ctx, register),
+    ...strainDelta(ctx.project, card.riskId, cell),
     events: [
       {
         event: 'phase.matrix.place',
@@ -334,6 +355,7 @@ function place(
           w: levelValue(cell.w),
           a: levelValue(cell.a),
           distance: cellDistance(cell, trueCell(ctx.project, card.riskId)),
+          stabilitaet: -strainCost(ctx.project, card.riskId, cell),
         },
       },
     ],
@@ -350,12 +372,14 @@ function accept(
   const change = { cell: card.ai, checked: false, accepted: true };
   return {
     ...settle(state, card, change, ctx, register),
+    ...strainDelta(ctx.project, card.riskId, card.ai),
     events: [
       {
         event: 'phase.matrix.accept',
         data: {
           riskId: card.riskId,
           distance: cellDistance(card.ai, trueCell(ctx.project, card.riskId)),
+          stabilitaet: -strainCost(ctx.project, card.riskId, card.ai),
         },
       },
     ],
@@ -535,9 +559,8 @@ export function matrixStrain(state: MatrixState, project: Project): MatrixStrain
   const card = state.judged ? state.cards.find((c) => c.riskId === state.focus) : undefined;
   if (!card || state.stage !== 'sort') return AT_REST;
   const truth = trueCell(project, card.riskId);
-  const steps = cellDistance(card.cell, truth);
   return {
-    level: B.strain.filter((from) => steps >= from).length,
+    level: strainLevel(card.cell, truth),
     probability: Math.sign(levelValue(card.cell.w) - levelValue(truth.w)) as -1 | 0 | 1,
     impact: Math.sign(levelValue(card.cell.a) - levelValue(truth.a)) as -1 | 0 | 1,
   };

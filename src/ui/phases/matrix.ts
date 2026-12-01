@@ -11,6 +11,7 @@ import {
   requiredPicks,
   reviewCards,
   teamStatement,
+  strainCost,
   trueCell,
   VERDICT_POINTS,
   verdictOf,
@@ -334,6 +335,8 @@ function answerScreen(state: MatrixState, ctx: Ctx, send: Send, card: MatrixCard
   const aiRight = card.ai.w === truth.w && card.ai.a === truth.a;
   const last = state.cards.every((c) => c.decided);
   const moved = verdict !== 'richtig';
+  // P-164: what the tilt took from the stability; nothing for a card on its true field.
+  const cost = strainCost(ctx.project, card.riskId, card.cell);
   return screen(state, [
     gameName('matrix', M.sort.cardOf(state.cards.indexOf(card) + 1, state.cards.length)),
     heading(card.checked ? A.checked : A.heading[verdict]),
@@ -366,7 +369,16 @@ function answerScreen(state: MatrixState, ctx: Ctx, send: Send, card: MatrixCard
             class: 'phase-matrix-strain',
             attrs: { 'data-testid': 'matrix-strain', 'data-level': String(strain.level) },
           },
-          [el('strong', { text: strain.headline }), strain.detail ? ` ${strain.detail}` : null],
+          [
+            el('strong', { text: strain.headline }),
+            strain.detail ? ` ${strain.detail}` : null,
+            cost > 0
+              ? el('strong', {
+                  text: ` ${M.strain.cost(cost)}`,
+                  attrs: { 'data-testid': 'matrix-strain-cost', 'data-cost': String(cost) },
+                })
+              : null,
+          ],
         ),
         card.noRisk ? el('p', { text: A.noRisk }) : null,
         card.noRisk && risk.art === 'schein' ? el('p', { text: risk.erklaerung }) : null,

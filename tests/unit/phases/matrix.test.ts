@@ -13,6 +13,7 @@ import {
   cellDistance,
   matrixGame,
   matrixStrain,
+  strainCost,
   openCards,
   requiredPicks,
   reviewCards,
@@ -595,6 +596,85 @@ describe('matrix: the slab and how it takes each crate (P-164, P-165)', () => {
         from: null,
       },
     ]);
+  });
+
+  it('takes stability for a card set down wrongly: 5, 10 or 20 by how far off it is', () => {
+    const table = open(found);
+    const riskId = table.state.cards[0]?.riskId ?? '';
+    const truth = trueCell(project, riskId);
+    const order = ['tief', 'mittel', 'hoch'] as const;
+    const cost = (cell: { w: string; a: string }) => {
+      const steps =
+        Math.abs(order.indexOf(truth.w) - order.indexOf(cell.w as 'tief')) +
+        Math.abs(order.indexOf(truth.a) - order.indexOf(cell.a as 'tief'));
+      return [0, ...B.strainCost][Math.min(3, steps)] ?? 0;
+    };
+    expect(B.strainCost).toEqual([5, 10, 20]);
+    const seen = new Set<number>();
+    for (const w of order) {
+      for (const a of order) {
+        const step = game.apply(
+          table.state,
+          { type: 'place', riskId, w, a },
+          ctx,
+          table.register,
+          gauges,
+        );
+        const expected = cost({ w, a });
+        seen.add(expected);
+        expect(strainCost(project, riskId, { w, a })).toBe(expected);
+        // Only stability pays, and a card on its true field pays nothing at all.
+        expect(step.delta).toEqual(expected > 0 ? { stabilitaet: -expected } : undefined);
+        expect(step.events?.[0]?.data).toMatchObject({ stabilitaet: -expected });
+      }
+    }
+    expect(seen.has(0)).toBe(true);
+    expect(seen.has(5)).toBe(true);
+    expect(seen.has(10)).toBe(true);
+    // Three steps or more cost the most, and no more than that: an apparent risk in the top field.
+    expect(strainCost(project, 'SR-01', { w: 'hoch', a: 'hoch' })).toBe(20);
+    expect(strainCost(project, 'SR-01', { w: 'tief', a: 'tief' })).toBe(0);
+  });
+
+  it('charges the proposal of the AI like any other field, and a check by the team only time', () => {
+    const table = open(found);
+    for (const card of table.state.cards) {
+      const at = upTo(found, card.riskId);
+      const accepted = game.apply(
+        at.state,
+        { type: 'accept', riskId: card.riskId },
+        ctx,
+        at.register,
+        gauges,
+      );
+      const cost = strainCost(project, card.riskId, card.ai);
+      expect(accepted.delta).toEqual(cost > 0 ? { stabilitaet: -cost } : undefined);
+    }
+    const first = table.state.cards[0]?.riskId ?? '';
+    const checked = game.apply(
+      table.state,
+      { type: 'check', riskId: first },
+      ctx,
+      table.register,
+      gauges,
+    );
+    expect(checked.delta).toEqual({ zeit: -B.checkCostTime });
+  });
+
+  it('never costs a careful player stability, whatever the seed', () => {
+    for (const seed of [1, 7, 2026]) {
+      const rng = createRng(seed);
+      let state = start(withApparent);
+      let register = withApparent;
+      for (let i = 0; !game.isDone(state); i++) {
+        if (i > 500) throw new Error('game does not end');
+        const input = game.autoplay(state, ctx, register, 'sorgfaeltig', rng);
+        const step = game.apply(state, input, ctx, register, gauges);
+        expect(step.delta?.stabilitaet).toBeUndefined();
+        state = step.state as MatrixState;
+        register = step.register;
+      }
+    }
   });
 
   it('stays at rest under a crate on its true field', () => {

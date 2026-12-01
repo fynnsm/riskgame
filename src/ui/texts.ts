@@ -689,15 +689,17 @@ export const T = {
         gameTitle: 'Risikomatrix',
         guide: {
           hint: 'Lies die Karte und beantworte die zwei Fragen darunter.',
-          goal: 'Ziel: Stufe jedes Risiko nach Wahrscheinlichkeit und Auswirkung richtig ein.',
+          goal: 'Ziel: Stufe jedes Risiko richtig ein. Jede falsch gesetzte Karte kostet Stabilität.',
         },
         gameLead:
-          'Du stufst die Risiken aus deinem Register einzeln ein und wählst danach die fünf wichtigsten aus.',
+          'Du stufst die Risiken aus deinem Register einzeln ein und wählst danach die fünf wichtigsten aus. Eine falsch gesetzte Karte bringt die Platte in Schieflage und kostet Stabilität: je weiter daneben, desto mehr. Fällt die Stabilität auf null, stürzt der Turm ein.',
         draft: 'Entwurf',
         rating: (probability: string, impact: string) =>
           `Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
         // P-164: how the slab takes the card that was just set down.
         strain: {
+          // P-164: what the tilt takes from the stability of the tower.
+          cost: (points: number) => `Stabilität −${points}.`,
           level: [
             'Die Platte bleibt gerade.',
             'Die Platte neigt sich leicht.',

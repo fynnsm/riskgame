@@ -19,8 +19,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # The end-to-end tests render in software here and take eight to ten minutes.
-    timeout-minutes: 25
+    # The end-to-end tests render in software here. The suite has grown to about 24 minutes,
+    # so the old limit of 25 cut the job off before it could report.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
