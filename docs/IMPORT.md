@@ -555,7 +555,7 @@ Für die Situationen gelten alle Regeln aus «Regeln, die geprüft werden» oben
 | Phase | Spielart | Block `spiel` |
 |---|---|---|
 | 1 | Erkundung | `hinweise`: ein Hinweis pro Risiko des Projekts, siehe «Block `spiel` der Phase 1» |
-| 2 | Sortierpuzzle | `teamAussagen`, siehe «Block `spiel` der Phase 2» unten |
+| 2 | Risikomatrix | `tatsachen`, `teamAussagen`, siehe «Block `spiel` der Phase 2» unten |
 | 3 | Planen und Zeitraffer | `plaene`: pro Risiko ein Massnahmenplan, siehe «Block `spiel` der Phase 3» |
 | 4 | Leitstand | `abweichungen` und `fehlalarme`, siehe «Block `spiel` der Phase 4» unten |
 | 5 | Untersuchung | `fall`, `beweisstuecke`, `hauptursachen`; siehe «Block `spiel` der Phase 5» unten |
@@ -638,13 +638,19 @@ Beispiel mit einem echten Risiko und einem Scheinrisiko:
         { "text": "Das alte Portal sollte schneller gemacht werden.", "mangel": "Das ist eine Massnahme, kein Risiko." }
       ],
 
-### Block `spiel` der Phase 2 (Sortierpuzzle)
+### Block `spiel` der Phase 2 (Risikomatrix)
 
-Die Karten des Sortierpuzzles sind die Risiken aus `projekt.json`: Das wahre Feld kommt aus `wahrscheinlichkeit` und `auswirkung`, der Vorschlag der AI aus `aiSchaetzung`. Der Block `spiel` ergänzt nur, was das Team sagt, wenn eine Karte «im Team geprüft» wird (P-160).
+Die Karten der Risikomatrix sind die Risiken aus `projekt.json`: Das wahre Feld kommt aus `wahrscheinlichkeit` und `auswirkung`, der Vorschlag der AI aus `aiSchaetzung`. Der Block `spiel` ergänzt zwei Dinge (P-160): die Tatsachen, die auf der Karte stehen, bevor man einstuft, und was das Team sagt, wenn die Karte aufgelöst oder «im Team geprüft» wird.
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
-| `teamAussagen` | nein | Liste von Aussagen. Fehlt sie, zeigt die Prüfung nur die wahre Einstufung |
+| `tatsachen` | nein | Liste von Einträgen, je einer pro Risiko. Fehlt ein Eintrag, zeigt die Karte nur die Formulierung des Risikos |
+| `tatsachen[].risiko` | ja | `id` eines Risikos aus `projekt.json`, echt oder Schein. Pro Risiko höchstens ein Eintrag |
+| `tatsachen[].wahrscheinlichkeit` | ja | Eine Beobachtung aus dem Projekt, aus der sich die Wahrscheinlichkeit ablesen lässt, max. 200 Zeichen. Die Stufe selbst (tief, mittel, hoch) nicht nennen |
+| `tatsachen[].auswirkung` | ja | Eine Beobachtung, aus der sich die Auswirkung ablesen lässt, max. 200 Zeichen. Die Stufe selbst nicht nennen |
+| `tatsachen[].autor` | ja | Kürzel, max. 10 Zeichen |
+| `tatsachen[].status` | ja | `"entwurf"` oder `"freigegeben"`. Entwürfe erscheinen im veröffentlichten Build nicht (F-906) |
+| `teamAussagen` | nein | Liste von Aussagen. Fehlt sie, zeigt die Rückmeldung nur die wahre Einstufung |
 | `teamAussagen[].risiko` | ja | `id` eines **echten** Risikos aus `projekt.json`. Pro Risiko höchstens eine Aussage |
 | `teamAussagen[].text` | ja | Was das Team beobachtet hat und warum die Einstufung so ist, max. 240 Zeichen. Die Stufen selbst (tief, mittel, hoch) nicht nennen; das Spiel zeigt sie |
 | `teamAussagen[].autor` | ja | Kürzel, max. 10 Zeichen |
@@ -656,9 +662,19 @@ Regeln, die geprüft werden:
 - `risiko` nennt ein Risiko des Projekts.
 - `risiko` nennt kein Scheinrisiko. Für Scheinrisiken zeigt die Prüfung die `erklaerung` aus `projekt.json`.
 - Kein Risiko hat zwei Aussagen.
+- `tatsachen[].risiko` nennt ein Risiko des Projekts, und kein Risiko hat zwei Einträge.
 
 ```json
 "spiel": {
+  "tatsachen": [
+    {
+      "risiko": "R-02",
+      "wahrscheinlichkeit": "In der Stichprobe des Betriebs fehlten in jedem fünften Datensatz Felder.",
+      "auswirkung": "Ohne vollständige Kundendaten kann das Portal nicht starten.",
+      "autor": "CC",
+      "status": "entwurf"
+    }
+  ],
   "teamAussagen": [
     {
       "risiko": "R-02",
