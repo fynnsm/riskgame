@@ -467,7 +467,9 @@ function ratingText(entry: RegisterEntry): string {
   if (!entry.bewertung) return P.register.notRated;
   const { wahrscheinlichkeit, auswirkung, geprueft } = entry.bewertung;
   const rating = P.register.rating(P.levels[wahrscheinlichkeit], P.levels[auswirkung]);
-  return `${rating} (${geprueft ? P.register.checked : P.register.unchecked})`;
+  if (geprueft) return `${rating} (${P.register.checked})`;
+  // P-154: only a rating taken over from the AI carries that mark, not every unchecked one.
+  return `${rating} (${entry.aiUngeprueft ? P.register.unchecked : P.register.own})`;
 }
 
 /** P-11: the register as the player has filled it. It never reveals what is true about a risk. */

@@ -110,3 +110,26 @@
 .phase-erkundung-crane .option:first-child::before {
   height: 16px;
 }
+
+/* P-116: which place the exploration has reached. */
+.phase-erkundung-place {
+  margin: 4px 0 2px;
+  font-weight: 700;
+}
+
+/* P-103: the answer to a decision, where the choice was. */
+.phase-erkundung-answer {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 6px solid #3d9a47;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.phase-erkundung-answer-wrong {
+  border-left-color: #c8372f;
+}
+
+.phase-erkundung-answer p {
+  margin: 4px 0;
+}

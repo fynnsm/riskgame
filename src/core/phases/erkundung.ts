@@ -53,6 +53,8 @@ export interface ClueState {
   unchecked: boolean;
   /** Was in the register before the exploration began; stays as it is (P-108). */
   fixed: boolean;
+  /** Decided at the clue. That is final, and from then on the answer is shown (P-103). */
+  judged: boolean;
 }
 
 /** Where the player stands. Part of the state so that a reload leads back to the same view. */
@@ -72,6 +74,10 @@ export interface ErkundungState {
   /** The risks the AI will name, fixed at the start (M-03). */
   suggestions: string[];
   brainstormed: boolean;
+  /** P-118: the places that have something to examine, in the order they open. */
+  route: string[];
+  /** P-118: how many places of `route` are open. */
+  opened: number;
   stage: 'erkunden' | 'auswertung' | 'fertig';
 }
 
@@ -100,6 +106,7 @@ function start(ctx: Ctx, register: Register, gauges: Gauges): ErkundungState {
       clean: entry?.sauberFormuliert ?? false,
       unchecked: entry?.aiUngeprueft ?? false,
       fixed: entry !== null,
+      judged: false,
     };
   });
   const mixed = shuffle(clues, rng).map((clue) => ({
@@ -114,6 +121,9 @@ function start(ctx: Ctx, register: Register, gauges: Gauges): ErkundungState {
     ],
     rng,
   ).map((c) => c.riskId);
+  const route = ctx.project.orte
+    .map((o) => o.id)
+    .filter((ort) => mixed.some((c) => c.ort === ort && !c.fixed));
   return {
     clues: mixed,
     where: { kind: 'overview' },
@@ -122,8 +132,41 @@ function start(ctx: Ctx, register: Register, gauges: Gauges): ErkundungState {
     zeit: gauges.zeit,
     suggestions,
     brainstormed: false,
+    route,
+    opened: Math.min(1, route.length),
     stage: 'erkunden',
   };
+}
+
+/** P-118: a place is locked while the exploration has not reached it yet. */
+export function isLocked(state: ErkundungState, ort: string): boolean {
+  return state.route.indexOf(ort) >= state.opened;
+}
+
+/** P-118: the place that opens next; null once all are open. */
+export function nextPlace(state: ErkundungState): string | null {
+  return state.route[state.opened] ?? null;
+}
+
+/** P-118: a clue that can still be examined at an open place. */
+export function canExamine(state: ErkundungState, clue: ClueState): boolean {
+  return !clue.seen && !clue.fixed && !isLocked(state, clue.ort);
+}
+
+/** P-105: the AI is asked once, and only after the first place. */
+export function canBrainstorm(state: ErkundungState): boolean {
+  return (
+    state.stage === 'erkunden' &&
+    !state.brainstormed &&
+    state.stepsLeft >= B.brainstorm.costSteps &&
+    (state.opened > 1 || state.route.length <= 1)
+  );
+}
+
+/** P-103: whether the decision at the clue was right; null before it is made. */
+export function clueVerdict(clue: ClueState): 'right' | 'wrong' | null {
+  if (!clue.judged) return null;
+  return clue.real === (clue.decision === 'aufgenommen') ? 'right' : 'wrong';
 }
 
 export interface ErkundungCounts {
@@ -221,25 +264,28 @@ export interface ErkundungReview {
   score: GameScore;
 }
 
+/** What there is to say about one clue: in its answer (P-103) and in the review (P-106). */
+export function reviewOf(c: ClueState, ctx: ContentCtx): ReviewItem {
+  const entered = c.decision === 'aufgenommen';
+  const chosen = entered && c.wording !== null ? wordingOf(ctx, c, c.wording) : null;
+  return {
+    clue: clueContent(ctx, c.clueId),
+    risk: findRisk(ctx.project, c.riskId),
+    state: c,
+    entered,
+    correct: c.real === entered,
+    clean: entered && c.clean,
+    unchecked: entered && c.unchecked,
+    wording: chosen?.text ?? null,
+    flaw: chosen?.flaw ?? null,
+  };
+}
+
 /** P-106: what the exploration shows once it is finished. */
 export function erkundungReview(state: ErkundungState, ctx: ContentCtx): ErkundungReview {
   const items = state.clues
     .filter((c) => c.seen || c.decision !== 'offen')
-    .map((c): ReviewItem => {
-      const entered = c.decision === 'aufgenommen';
-      const chosen = entered && c.wording !== null ? wordingOf(ctx, c, c.wording) : null;
-      return {
-        clue: clueContent(ctx, c.clueId),
-        risk: findRisk(ctx.project, c.riskId),
-        state: c,
-        entered,
-        correct: c.real === entered,
-        clean: entered && c.clean,
-        unchecked: entered && c.unchecked,
-        wording: chosen?.text ?? null,
-        flaw: chosen?.flaw ?? null,
-      };
-    });
+    .map((c) => reviewOf(c, ctx));
   const counts = erkundungCounts(state);
   return { items, unexamined: counts.unexamined, counts, score: score(state) };
 }
@@ -262,12 +308,13 @@ function withClue(state: ErkundungState, clueId: string, change: Partial<ClueSta
   return state.clues.map((c) => (c.clueId === clueId ? { ...c, ...change } : c));
 }
 
-/** The clue the player is looking at, for a decision about it (P-103). */
+/** The clue the player is looking at, for the one decision about it (P-103). */
 function openClue(state: ErkundungState, input: PhaseInput): ClueState {
   const clue = clueById(state, text(input, 'clueId'));
   if (state.where.kind !== 'clue' || state.where.clueId !== clue.clueId) {
     throw new GameError(`Clue ${clue.clueId} is not open`);
   }
+  if (clue.judged) throw new GameError(`Clue ${clue.clueId} is already decided`);
   return clue;
 }
 
@@ -331,10 +378,21 @@ function apply(
     case 'visit': {
       const ort = text(input, 'ort');
       if (!ctx.project.orte.some((o) => o.id === ort)) throw new GameError(`Unknown place ${ort}`);
+      if (isLocked(state, ort)) throw new GameError(`Place ${ort} is not open yet`);
       return {
         state: { ...state, where: { kind: 'place', ort } },
         register,
         events: event('visit', { ort }),
+      };
+    }
+    case 'nextPlace': {
+      const ort = nextPlace(state);
+      if (ort === null) throw new GameError('Every place is open already');
+      const opened = state.opened + 1;
+      return {
+        state: { ...state, opened, where: { kind: 'place', ort } },
+        register,
+        events: event('place', { ort, opened }),
       };
     }
     case 'open': {
@@ -369,6 +427,7 @@ function apply(
       if (clue.fixed) throw new GameError(`Risk ${clue.riskId} is already in the register`);
       const where: Where = { kind: 'clue', clueId: clue.clueId };
       if (clue.seen) return { state: { ...state, where }, register };
+      if (isLocked(state, clue.ort)) throw new GameError(`Place ${clue.ort} is not open yet`);
       if (state.stepsLeft < 1) throw new GameError('No steps left to examine a clue');
       const stepsLeft = state.stepsLeft - 1;
       return {
@@ -395,11 +454,16 @@ function apply(
             wording: index,
             clean,
             unchecked: false,
+            judged: true,
           }),
-          where: { kind: 'place', ort: clue.ort },
         },
         register: entered,
-        events: event('enter', { clueId: clue.clueId, riskId: clue.riskId, clean }),
+        events: event('enter', {
+          clueId: clue.clueId,
+          riskId: clue.riskId,
+          clean,
+          right: clue.real,
+        }),
       };
     }
     case 'dismiss': {
@@ -412,15 +476,18 @@ function apply(
             wording: null,
             clean: false,
             unchecked: false,
+            judged: true,
           }),
-          where: { kind: 'place', ort: clue.ort },
         },
         register: without(register, clue.riskId),
-        events: event('dismiss', { clueId: clue.clueId, riskId: clue.riskId }),
+        events: event('dismiss', { clueId: clue.clueId, riskId: clue.riskId, right: !clue.real }),
       };
     }
     case 'brainstorm': {
       if (state.brainstormed) throw new GameError('The brainstorming of the AI has already run');
+      if (state.opened <= 1 && state.route.length > 1) {
+        throw new GameError('The brainstorming of the AI opens after the first place');
+      }
       if (state.stepsLeft < B.brainstorm.costSteps) {
         throw new GameError('No steps left for the brainstorming');
       }
@@ -529,7 +596,7 @@ function decide(state: ErkundungState, clue: ClueState, wording: number | null):
 
 /** The next clue to examine: one at the place the player is at, if there is any. */
 function nextUnseen(state: ErkundungState, also: (c: ClueState) => boolean): ClueState | null {
-  const open = state.clues.filter((c) => !c.seen && !c.fixed && also(c));
+  const open = state.clues.filter((c) => canExamine(state, c) && also(c));
   const here = state.where.kind === 'place' ? state.where.ort : null;
   return open.find((c) => c.ort === here) ?? open[0] ?? null;
 }
@@ -537,6 +604,8 @@ function nextUnseen(state: ErkundungState, also: (c: ClueState) => boolean): Clu
 function brainstormFirst(state: ErkundungState): PhaseInput | null {
   if (!state.brainstormed) {
     if (state.stepsLeft < B.brainstorm.costSteps) return null;
+    // The AI is ready only after the first place (P-105).
+    if (!canBrainstorm(state)) return { type: 'nextPlace' };
     return state.where.kind === 'ai' ? { type: 'brainstorm' } : { type: 'ai' };
   }
   const open = state.clues.some(
@@ -547,20 +616,16 @@ function brainstormFirst(state: ErkundungState): PhaseInput | null {
 
 /** As well as the rules allow: every clue examined, every real risk entered cleanly. */
 function careful(state: ErkundungState): PhaseInput {
-  if (canBuyStep(state)) return { type: 'buyStep' };
-  const wrong = state.clues.find(
-    (c) =>
-      c.seen &&
-      !c.fixed &&
-      (c.real
-        ? c.decision !== 'aufgenommen' || !c.clean || c.unchecked
-        : c.decision !== 'verworfen'),
-  );
-  if (wrong) return decide(state, wrong, wrong.real ? wrong.options.indexOf(CLEAN) : null);
+  const open = state.clues.find((c) => c.seen && !c.fixed && !c.judged);
+  if (open) return decide(state, open, open.real ? open.options.indexOf(CLEAN) : null);
   if (state.stepsLeft > 0) {
     // What was taken over from the AI unseen is checked first.
     const next = nextUnseen(state, (c) => c.unchecked) ?? nextUnseen(state, () => true);
     if (next) return towards(state, next);
+    if (nextPlace(state) !== null) return { type: 'nextPlace' };
+  } else if (canBuyStep(state) && state.clues.some((c) => !c.seen && !c.fixed)) {
+    // An extra step is on offer only once the steps are used up (P-102).
+    return { type: 'buyStep' };
   }
   // Without a step left, an apparent risk the AI slipped in can still be thrown out unseen.
   const slipped = state.clues.find((c) => !c.seen && !c.fixed && c.unchecked && !c.real);
@@ -571,14 +636,18 @@ function careful(state: ErkundungState): PhaseInput {
 function middling(state: ErkundungState): PhaseInput {
   const ai = brainstormFirst(state);
   if (ai) return ai;
-  const undecided = state.clues.find((c) => c.seen && !c.fixed && c.decision === 'offen');
+  const undecided = state.clues.find((c) => c.seen && !c.fixed && !c.judged);
   if (undecided) {
     const sloppy = state.clues.indexOf(undecided) % 2 === 1;
     const wording = undecided.options.findIndex((key) => (key === CLEAN) !== sloppy);
     return decide(state, undecided, undecided.real ? wording : null);
   }
-  const next = state.stepsLeft > 0 ? nextUnseen(state, (c) => c.decision === 'offen') : null;
-  return next ? towards(state, next) : { type: 'finish' };
+  if (state.stepsLeft > 0) {
+    const next = nextUnseen(state, (c) => c.decision === 'offen');
+    if (next) return towards(state, next);
+    if (nextPlace(state) !== null) return { type: 'nextPlace' };
+  }
+  return { type: 'finish' };
 }
 
 /** Takes over what the AI lists and leaves. */
@@ -588,16 +657,15 @@ function reckless(state: ErkundungState): PhaseInput {
 
 function random(state: ErkundungState, rng: Rng): PhaseInput {
   const pick = <T>(items: readonly T[]): T => items[Math.floor(rng() * items.length)] as T;
-  const undecided = state.clues.find((c) => c.seen && !c.fixed && c.decision === 'offen');
+  const undecided = state.clues.find((c) => c.seen && !c.fixed && !c.judged);
   if (undecided) {
     const wording = rng() < 0.5 ? null : Math.floor(rng() * undecided.options.length);
     return decide(state, undecided, wording);
   }
   const moves: PhaseInput[] = [{ type: 'finish' }];
   if (canBuyStep(state)) moves.push({ type: 'buyStep' });
-  if (!state.brainstormed && state.stepsLeft >= B.brainstorm.costSteps) {
-    moves.push({ type: 'brainstorm' });
-  }
+  if (canBrainstorm(state)) moves.push({ type: 'brainstorm' });
+  if (nextPlace(state) !== null) moves.push({ type: 'nextPlace' });
   const suggested = state.brainstormed
     ? state.clues.find(
         (c) => state.suggestions.includes(c.riskId) && !c.seen && c.decision === 'offen',
@@ -606,7 +674,7 @@ function random(state: ErkundungState, rng: Rng): PhaseInput {
   if (suggested) {
     moves.push({ type: pick(['adopt', 'reject']), riskId: suggested.riskId });
   }
-  const unseen = state.clues.filter((c) => !c.seen && !c.fixed);
+  const unseen = state.clues.filter((c) => canExamine(state, c));
   if (state.stepsLeft > 0 && unseen.length > 0) {
     // Twice, so that a random player looks around more often than it leaves.
     const clue = pick(unseen);
@@ -634,8 +702,9 @@ const PLACE_PROPS: readonly TourPlace[] = ['baubuero', 'team', 'technik', 'conta
 
 /**
  * P-115: the exploration on the building site. Every clue is a place with a pin, grouped by
- * the place of the project it belongs to. A pin never says whether its risk is real before
- * the review does (P-106).
+ * the place of the project it belongs to. Only the places that are open show their pins
+ * (P-118). A pin turns green or red as soon as its clue is decided on the spot (P-103); what
+ * was taken over unseen stays unresolved until the review (P-106).
  */
 function site(state: ErkundungState, ctx: Ctx): PhaseSite {
   const orte = ctx.project.orte.map((o) => o.id);
@@ -644,18 +713,22 @@ function site(state: ErkundungState, ctx: Ctx): PhaseSite {
   const reviewed = state.stage !== 'erkunden';
   const open = state.where.kind === 'clue' ? state.where.clueId : null;
   const tour = groups.flatMap((group, g) =>
-    group.map((clue, i): TourMarker => {
+    group.flatMap((clue, i): TourMarker[] => {
       const touched = clue.seen || clue.decision !== 'offen';
+      // The slots are laid out for all clues, so a pin does not move when a place opens.
+      if (isLocked(state, clue.ort) && !(reviewed && touched)) return [];
       const right = clue.real === (clue.decision === 'aufgenommen');
-      return {
-        siteId: clue.clueId,
-        ort: PLACE_PROPS[g % PLACE_PROPS.length] as TourPlace,
-        marked: state.brainstormed && state.suggestions.includes(clue.riskId),
-        judged: clue.fixed || clue.decision !== 'offen',
-        verdict: reviewed && touched ? (right ? 'right' : 'wrong') : null,
-        selected: !reviewed && clue.clueId === open,
-        at: (slots[g] as SiteSlot[])[i] as SiteSlot,
-      };
+      return [
+        {
+          siteId: clue.clueId,
+          ort: PLACE_PROPS[g % PLACE_PROPS.length] as TourPlace,
+          marked: state.brainstormed && state.suggestions.includes(clue.riskId),
+          judged: clue.fixed || clue.decision !== 'offen',
+          verdict: (reviewed && touched) || clue.judged ? (right ? 'right' : 'wrong') : null,
+          selected: !reviewed && clue.clueId === open,
+          at: (slots[g] as SiteSlot[])[i] as SiteSlot,
+        },
+      ];
     }),
   );
   return { tour, droneRound: state.brainstormed ? 1 : 0 };

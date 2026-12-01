@@ -63,25 +63,22 @@ test('phase 1 leads to the first clue and lets go once it is examined (K-01, K-0
   await expect(target(page)).toHaveCount(0);
 });
 
-test('phase 2 leads to the first field of the matrix (K-01, K-02)', async ({ page }) => {
+test('phase 2 leads to the first question about the card (K-01, K-02)', async ({ page }) => {
   await toGame(page, 2);
-  await expect(guide(page)).toBeVisible();
-  await expect(page.locator('.phase-matrix-guided')).toHaveCount(1);
+  await expectGuided(page);
+  await expect(target(page)).toHaveAttribute('data-testid', 'matrix-question-w');
   await expectHelp(page);
-  await page.getByTestId('matrix-accept').click();
+  await page.getByTestId('matrix-w-mittel').click();
   await expect(guide(page)).toHaveCount(0);
-  await expect(page.locator('.phase-matrix-guided')).toHaveCount(0);
+  await expect(target(page)).toHaveCount(0);
   await expect(helpFold(page)).toHaveCount(1);
 });
 
-test('phase 3 leads to the choice of plan and to the first strategy (K-01, K-02)', async ({
-  page,
-}) => {
+test('phase 3 leads straight to the first strategy (K-01, K-02)', async ({ page }) => {
   await toGame(page, 3);
+  await expect(page.locator('[data-stage="risiko"]')).toBeVisible();
   await expectGuided(page);
   await expectHelp(page);
-  await page.getByTestId('own-plan').click();
-  await expectGuided(page);
   await page.getByTestId('strategy-akzeptieren').click();
   await expect(guide(page)).toHaveCount(0);
   await expect(target(page)).toHaveCount(0);
@@ -126,7 +123,6 @@ test('calls a strategy by its name where it is a building part in the picture (K
   page,
 }) => {
   await toGame(page, 3, '/');
-  await page.getByTestId('own-plan').click();
   await expect(page.locator('.strategy-name')).toHaveText([
     'Vermeiden',
     'Vermindern',

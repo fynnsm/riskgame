@@ -46,8 +46,7 @@ type Ctx = PhaseContext<MassnahmenSpiel>;
  * Where the game stands (P-201): the AI's plan on the table, one risk being planned, the
  * overview of the whole plan, the time-lapse, its evaluation, and over.
  */
-export type MassnahmenStage =
-  'vorschlag' | 'risiko' | 'uebersicht' | 'zeitraffer' | 'bilanz' | 'fertig';
+export type MassnahmenStage = 'risiko' | 'uebersicht' | 'zeitraffer' | 'bilanz' | 'fertig';
 
 export interface PlanChoice {
   strategie: StrategyId;
@@ -200,8 +199,8 @@ function start(ctx: Ctx, register: Register, gauges: Gauges): MassnahmenState {
   // Fails here, at the start, if the content has a gap, and not in the middle of a plan.
   for (const riskId of top) planOf(ctx, riskId);
   return {
-    // Without a single risk to plan for there is nothing to propose: straight to the launch.
-    stage: top.length > 0 ? 'vorschlag' : 'uebersicht',
+    // P-201: planning starts with the first risk. Without one, straight to the launch.
+    stage: top.length > 0 ? 'risiko' : 'uebersicht',
     top,
     cursor: 0,
     revising: false,
@@ -331,23 +330,19 @@ function apply(
   gauges: Gauges,
 ): GameStep<MassnahmenState> {
   switch (input.type) {
-    case 'ownPlan':
-      need(state, input, 'vorschlag');
-      return {
-        state: { ...state, stage: 'risiko', cursor: 0 },
-        register,
-        events: [{ event: 'phase.massnahmen.plan.own' }],
-      };
     case 'adoptAi': {
-      need(state, input, 'vorschlag');
-      const choices: Record<string, PlanChoice> = {};
-      for (const riskId of state.top) {
+      // P-208: the AI's proposal for every risk that has no strategy yet, in one move.
+      need(state, input, 'risiko');
+      if (state.revising) throw new GameError('The plan is complete: nothing left to adopt');
+      const open = state.top.filter((riskId) => !state.choices[riskId]);
+      const choices = { ...state.choices };
+      for (const riskId of open) {
         choices[riskId] = { strategie: planOf(ctx, riskId).aiVorschlag.strategie, vonAi: true };
       }
       return {
-        state: { ...state, stage: 'uebersicht', choices },
+        state: { ...state, stage: 'uebersicht', cursor: 0, choices },
         register,
-        events: [{ event: 'phase.massnahmen.ai.adopt', data: { measures: state.top.length } }],
+        events: [{ event: 'phase.massnahmen.ai.adopt', data: { measures: open.length } }],
       };
     }
     case 'plan': {
@@ -558,10 +553,9 @@ export const massnahmenGame = definePhaseGame<MassnahmenState, MassnahmenSpiel>(
   site,
   autoplay(state, ctx, _register, style, rng): PhaseInput {
     switch (state.stage) {
-      case 'vorschlag':
-        // The middling player is the one who takes the AI's plan as it comes (P-208).
-        return { type: style === 'vertretbar' ? 'adoptAi' : 'ownPlan' };
       case 'risiko':
+        // The middling player is the one who takes the AI's plan as it comes (P-208).
+        if (style === 'vertretbar' && !state.revising) return { type: 'adoptAi' };
         return {
           type: 'plan',
           riskId: state.top[state.cursor] ?? '',

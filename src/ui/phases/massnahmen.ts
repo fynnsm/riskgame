@@ -126,45 +126,12 @@ const helpTexts = (ctx: Ctx): string[] =>
     ? [M.site.proposalLead, M.site.parts, M.proposal.adoptHint, M.site.overviewLead]
     : [M.gameLead, M.proposal.lead, M.proposal.adoptHint, M.overview.lead];
 
-function keyed(node: HTMLButtonElement, key: number): HTMLButtonElement {
-  node.dataset.key = String(key);
-  return node;
-}
-
-function proposalScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
-  return screen('vorschlag', [
-    gameName('massnahmen'),
-    heading(M.proposal.heading),
-    guide(M.guide.proposal, M.guide.goal),
-    el(
-      'ol',
-      { class: 'phase-massnahmen-list', attrs: { 'data-testid': 'ai-plan' } },
-      state.top.map((riskId) =>
-        el('li', { class: 'card' }, [
-          el('h2', { text: riskTitle(ctx, riskId) }),
-          draftBadge(ctx, riskId),
-          aiProposal(ctx, riskId, ctx.picture),
-        ]),
-      ),
-    ),
-    el('div', { class: 'actions' }, [
-      // K-14: the two ways on answer to 1 and 2, like every choice in the games.
-      keyed(
-        button(M.proposal.adopt, () => send({ type: 'adoptAi' }), { testId: 'adopt-ai' }),
-        1,
-      ),
-      guideTarget(
-        keyed(
-          button(M.proposal.own, () => send({ type: 'ownPlan' }), {
-            primary: true,
-            testId: 'own-plan',
-          }),
-          2,
-        ),
-        true,
-      ),
-    ]),
-    help(helpTexts(ctx)),
+/** P-208: the way to take the AI's proposal for everything not planned yet. */
+function adoptRest(state: MassnahmenState, send: Send): HTMLElement | null {
+  if (state.revising) return null;
+  return el('div', { class: 'phase-massnahmen-adopt' }, [
+    button(M.proposal.adopt, () => send({ type: 'adoptAi' }), { testId: 'adopt-ai' }),
+    el('p', { class: 'small muted', text: M.proposal.adoptHint }),
   ]);
 }
 
@@ -179,6 +146,7 @@ function strategyButton(
   const plan = planOf(rules(ctx), riskId);
   const chosen = state.choices[riskId]?.strategie === id;
   const cost = strategyCost(rules(ctx), riskId, id);
+  const proposed = plan.aiVorschlag.strategie === id;
   const node = el(
     'button',
     {
@@ -188,6 +156,7 @@ function strategyButton(
         'data-testid': `strategy-${id}`,
         'data-strategy': id,
         'data-key': String(key),
+        'data-ai': proposed ? 'true' : 'false',
         'aria-pressed': chosen ? 'true' : 'false',
       },
     },
@@ -212,6 +181,14 @@ function strategyButton(
           text: M.costs(costText(cost)),
         }),
         el('span', { class: 'strategy-effect', text: M.effect[id] }),
+        // P-208: the AI's proposal is a label on its strategy, with what the AI thinks it costs.
+        proposed
+          ? el('span', {
+              class: 'phase-massnahmen-ai-badge',
+              attrs: { 'data-testid': 'ai-badge' },
+              text: M.proposal.badge(costText(aiEstimate(rules(ctx), riskId))),
+            })
+          : null,
       ]),
     ],
   );
@@ -263,6 +240,7 @@ function plotCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   const riskId = state.top[state.cursor] ?? '';
   const risk = findRisk(ctx.project, riskId);
   return screen('risiko', [
+    gameName('massnahmen'),
     el('p', {
       class: 'eyebrow',
       text: M.risk.progress(state.cursor + 1, state.top.length),
@@ -282,6 +260,7 @@ function plotCard(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
       ),
       isFresh(state),
     ),
+    adoptRest(state, send),
     el('details', { class: 'phase-massnahmen-fold', attrs: { 'data-testid': 'massnahmen-fold' } }, [
       el('summary', { text: M.site.more }),
       el('div', { attrs: { 'data-testid': 'risk', 'data-risk': riskId } }, [
@@ -298,6 +277,7 @@ function riskScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
   if (ctx.picture) return plotCard(state, ctx, send);
   const riskId = state.top[state.cursor] ?? '';
   return screen('risiko', [
+    gameName('massnahmen'),
     el('p', {
       class: 'eyebrow',
       text: M.risk.progress(state.cursor + 1, state.top.length),
@@ -322,6 +302,7 @@ function riskScreen(state: MassnahmenState, ctx: Ctx, send: Send): HTMLElement {
       ),
       isFresh(state),
     ),
+    adoptRest(state, send),
     el('p', {
       class: 'small muted',
       attrs: { 'data-testid': 'planned' },
@@ -620,8 +601,6 @@ export const massnahmenView = definePhaseView<MassnahmenState, MassnahmenSpiel>(
   id: 'massnahmen',
   render(state, ctx, send) {
     switch (state.stage) {
-      case 'vorschlag':
-        return proposalScreen(state, ctx, send);
       case 'risiko':
         return riskScreen(state, ctx, send);
       case 'uebersicht':

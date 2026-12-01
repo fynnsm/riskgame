@@ -4,7 +4,7 @@ import { STATUSES, text } from '../schema.ts';
 import { PROJECT_MAX_LENGTH } from '../project-schema.ts';
 import type { PhaseContentModule } from './module.ts';
 
-export const MATRIX_MAX_LENGTH = { teamAussage: 240 } as const;
+export const MATRIX_MAX_LENGTH = { teamAussage: 240, tatsache: 200 } as const;
 
 /** What the team says about a real risk when the player has it checked (P-160). */
 const statementSchema = z.strictObject({
@@ -15,11 +15,24 @@ const statementSchema = z.strictObject({
 });
 
 /**
+ * What is known in the project about a risk before it is rated (P-160): one observation the
+ * probability can be read from and one for the impact. Without them a card could only be guessed.
+ */
+const factSchema = z.strictObject({
+  risiko: z.string(),
+  wahrscheinlichkeit: text(MATRIX_MAX_LENGTH.tatsache),
+  auswirkung: text(MATRIX_MAX_LENGTH.tatsache),
+  autor: text(PROJECT_MAX_LENGTH.autor),
+  status: z.enum(STATUSES),
+});
+
+/**
  * Phase 2 needs little of its own: the cards, their true ratings and what the AI says about
- * them are the risks of the project. The block only adds the voice of the team. It may be
- * missing; a check then shows the rating without a reason.
+ * them are the risks of the project. The block adds the facts on a card and the voice of the
+ * team. Both may be missing; the card then shows the wording only, the answer the rating only.
  */
 export const matrixSpielSchema = z.strictObject({
+  tatsachen: z.array(factSchema).optional(),
   teamAussagen: z.array(statementSchema).optional(),
 });
 export type MatrixSpiel = z.infer<typeof matrixSpielSchema>;
@@ -55,13 +68,37 @@ export const matrixContent: PhaseContentModule<MatrixSpiel> = {
       }
       seen.add(statement.risiko);
     });
+    const withFacts = new Set<string>();
+    (phase.spiel.tatsachen ?? []).forEach((fact, i) => {
+      const path = `spiel.tatsachen[${i}].risiko`;
+      if (!project.risiken.some((r) => r.id === fact.risiko)) {
+        issues.push({
+          path,
+          message: `«${fact.risiko}» ist kein Risiko des Projekts`,
+          severity: 'error',
+        });
+      }
+      if (withFacts.has(fact.risiko)) {
+        issues.push({
+          path,
+          message: `für «${fact.risiko}» gibt es schon Tatsachen`,
+          severity: 'error',
+        });
+      }
+      withFacts.add(fact.risiko);
+    });
     return issues;
   },
-  // P-64: a draft statement is hidden; the check then shows the rating without a reason,
-  // so the phase stays playable whatever is left.
+  // P-64: drafts are hidden; a card then shows the wording only and the answer the rating
+  // without a reason, so the phase stays playable whatever is left.
   selectReleased(spiel) {
-    if (!spiel.teamAussagen) return { spiel, available: true };
-    const teamAussagen = spiel.teamAussagen.filter((s) => s.status === 'freigegeben');
-    return { spiel: { ...spiel, teamAussagen }, available: true };
+    const released: MatrixSpiel = {};
+    if (spiel.tatsachen) {
+      released.tatsachen = spiel.tatsachen.filter((f) => f.status === 'freigegeben');
+    }
+    if (spiel.teamAussagen) {
+      released.teamAussagen = spiel.teamAussagen.filter((s) => s.status === 'freigegeben');
+    }
+    return { spiel: released, available: true };
   },
 };

@@ -3,9 +3,15 @@ import type { ErkundungSpiel } from '../../content/phases/erkundung.ts';
 import { BALANCE } from '../../core/balance.ts';
 import type { ClueState, ErkundungState, ReviewItem } from '../../core/phases/erkundung.ts';
 import {
+  canBrainstorm,
   canBuyStep,
+  canExamine,
+  clueVerdict,
   erkundungCounts,
   erkundungReview,
+  isLocked,
+  nextPlace,
+  reviewOf,
   wordingOf,
 } from '../../core/phases/erkundung.ts';
 import type { PhaseInput } from '../../core/project/phase.ts';
@@ -57,7 +63,49 @@ const isFresh = (state: ErkundungState): boolean =>
 
 /** K-01: the clue the guide points at: the first one that can be examined. */
 const firstClue = (state: ErkundungState): ClueState | undefined =>
-  state.clues.find((c) => !c.fixed && !c.seen);
+  state.clues.find((c) => canExamine(state, c));
+
+/** What is left to do at the open places, and so which button leads on (K-14). */
+function progress(state: ErkundungState) {
+  const toExamine = state.clues.filter((c) => canExamine(state, c)).length;
+  const toDecide = state.clues.filter((c) => c.seen && !c.fixed && !c.judged).length;
+  const next = nextPlace(state);
+  const empty = state.stepsLeft === 0;
+  const cleared = toExamine === 0 && toDecide === 0;
+  return {
+    next,
+    empty,
+    /** The open places are done and there is battery for more: on to the next place. */
+    leadOn: cleared && next !== null && !empty,
+    /** Nothing more can be looked at: the exploration is ready to be closed. */
+    leadOut: (cleared && next === null) || (empty && toDecide === 0 && !canBuyStep(state)),
+  };
+}
+
+/** P-102: an extra step is offered only once the steps are used up. */
+const offersStep = (state: ErkundungState): boolean => state.stepsLeft === 0 && canBuyStep(state);
+
+/** P-105: the AI shows up once it can be asked, and stays once it has answered. */
+const offersAi = (state: ErkundungState): boolean => state.brainstormed || canBrainstorm(state);
+
+function nextPlaceButton(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement | null {
+  const { next, leadOn } = progress(state);
+  if (next === null) return null;
+  return button(X.nextPlace(placeName(ctx, next)), () => send({ type: 'nextPlace' }), {
+    primary: leadOn,
+    testId: 'erk-next-place',
+  });
+}
+
+function buyStepButton(state: ErkundungState, send: Send): HTMLElement | null {
+  if (!offersStep(state)) return null;
+  return withPreview(
+    button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
+      testId: 'erk-buy-step',
+    }),
+    { zeit: -B.extraSteps.costTime },
+  );
+}
 
 /** K-02: the rules of the exploration in full. */
 const helpTexts = (ctx: Ctx, state: ErkundungState): string[] =>
@@ -99,7 +147,7 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
     (c) => isSuggested(state, c) && !c.seen && c.decision === 'offen',
   ).length;
   const unseen = erkundungCounts(state).unexamined;
-  const nothingLeft = state.stepsLeft === 0 || unseen === 0;
+  const { leadOut } = progress(state);
   return frame('overview', [
     heading(X.gameTitle),
     isFresh(state) ? guide(X.guide.overview, X.guide.goal) : null,
@@ -108,45 +156,43 @@ function overview(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
     el(
       'div',
       { class: 'phase-erkundung-list', attrs: { 'data-testid': 'erk-places' } },
-      ctx.project.orte.map((place) => {
-        const here = state.clues.filter((c) => c.ort === place.id);
-        const seen = here.filter((c) => c.seen || c.fixed).length;
-        return guideTarget(
-          row(
-            place.name,
-            X.placeProgress(seen, here.length),
-            () => send({ type: 'visit', ort: place.id }),
-            `erk-place-${place.id}`,
-          ),
-          isFresh(state) && firstClue(state)?.ort === place.id,
-        );
-      }),
+      ctx.project.orte
+        .filter((place) => !isLocked(state, place.id))
+        .map((place) => {
+          const here = state.clues.filter((c) => c.ort === place.id);
+          const seen = here.filter((c) => c.seen || c.fixed).length;
+          return guideTarget(
+            row(
+              place.name,
+              X.placeProgress(seen, here.length),
+              () => send({ type: 'visit', ort: place.id }),
+              `erk-place-${place.id}`,
+            ),
+            isFresh(state) && firstClue(state)?.ort === place.id,
+          );
+        }),
     ),
-    el('h2', { text: X.ai.title }),
-    el('div', { class: 'phase-erkundung-list' }, [
-      row(
-        X.ai.open,
-        state.brainstormed ? X.ai.done(openSuggestions) : X.ai.notRun,
-        () => send({ type: 'ai' }),
-        'erk-ai',
-      ),
-    ]),
+    state.route.length > state.opened
+      ? el('p', { class: 'muted small', text: X.placesLeft(state.route.length - state.opened) })
+      : null,
+    offersAi(state) ? el('h2', { text: X.ai.title }) : null,
+    offersAi(state)
+      ? el('div', { class: 'phase-erkundung-list' }, [
+          row(
+            X.ai.open,
+            state.brainstormed ? X.ai.done(openSuggestions) : X.ai.notRun,
+            () => send({ type: 'ai' }),
+            'erk-ai',
+          ),
+        ])
+      : null,
     el('div', { class: 'actions' }, [
-      canBuyStep(state)
-        ? withPreview(
-            button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
-              testId: 'erk-buy-step',
-            }),
-            { zeit: -B.extraSteps.costTime },
-          )
-        : null,
+      buyStepButton(state, send),
       // Enter must not end the exploration by accident: the button leads only once nothing is left to look at.
-      button(X.finish, () => send({ type: 'finish' }), {
-        primary: nothingLeft,
-        testId: 'erk-finish',
-      }),
+      button(X.finish, () => send({ type: 'finish' }), { primary: leadOut, testId: 'erk-finish' }),
+      nextPlaceButton(state, ctx, send),
     ]),
-    canBuyStep(state)
+    offersStep(state)
       ? el('p', {
           class: 'muted small',
           text: X.buyStepLeft(B.extraSteps.max - state.extraBought),
@@ -221,10 +267,18 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
   const openSuggestions = state.clues.filter(
     (c) => isSuggested(state, c) && !c.seen && c.decision === 'offen',
   ).length;
-  const unseen = erkundungCounts(state).unexamined;
-  const empty = state.stepsLeft === 0;
+  const { empty, leadOut } = progress(state);
+  const current = ctx.project.orte.find((o) => o.id === state.route[state.opened - 1]);
   return frame('site', [
     heading(X.gameTitle),
+    current
+      ? el('p', {
+          class: 'phase-erkundung-place',
+          text: S.place(state.opened, state.route.length, current.name),
+          attrs: { 'data-testid': 'erk-place', 'data-opened': String(state.opened) },
+        })
+      : null,
+    current ? el('p', { class: 'muted small', text: current.beschreibung }) : null,
     isFresh(state) ? guide(X.guide.site, X.guide.goal) : null,
     empty ? el('p', { text: S.empty }) : null,
     el('p', { class: 'phase-erkundung-status', attrs: { 'aria-live': 'polite' } }, [
@@ -242,28 +296,20 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
     el('div', { class: 'actions' }, [
       state.brainstormed
         ? button(S.aiList(openSuggestions), () => send({ type: 'ai' }), { testId: 'erk-ai' })
-        : button(X.ai.start(cost), () => send({ type: 'brainstorm' }), {
-            testId: 'erk-brainstorm',
-            disabled: state.stepsLeft < cost,
-          }),
-      canBuyStep(state)
-        ? withPreview(
-            button(X.buyStep(B.extraSteps.costTime), () => send({ type: 'buyStep' }), {
-              testId: 'erk-buy-step',
-            }),
-            { zeit: -B.extraSteps.costTime },
-          )
-        : null,
-      button(X.finish, () => send({ type: 'finish' }), {
-        primary: empty || unseen === 0,
-        testId: 'erk-finish',
-      }),
+        : canBrainstorm(state)
+          ? button(X.ai.start(cost), () => send({ type: 'brainstorm' }), {
+              testId: 'erk-brainstorm',
+            })
+          : null,
+      buyStepButton(state, send),
+      button(X.finish, () => send({ type: 'finish' }), { primary: leadOut, testId: 'erk-finish' }),
+      nextPlaceButton(state, ctx, send),
     ]),
     el('details', { class: 'phase-erkundung-all', attrs: { 'data-testid': 'erk-all' } }, [
       el('summary', { text: S.list }),
       ...ctx.project.orte.map((place) => {
         const here = state.clues.filter((c) => c.ort === place.id && !c.fixed);
-        if (here.length === 0) return null;
+        if (here.length === 0 || isLocked(state, place.id)) return null;
         return el('div', { class: 'phase-erkundung-list' }, [
           el('h3', { text: place.name }),
           ...here.map((clue) =>
@@ -282,15 +328,40 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
   ]);
 }
 
+/** What there is to say about a decided clue: in its answer (P-103) and in the review (P-106). */
+function verdictLines(item: ReviewItem): HTMLElement[] {
+  const R = X.review;
+  const { risk } = item;
+  let wording: string | null = null;
+  if (item.unchecked) wording = R.uncheckedWording;
+  else if (item.entered && item.clean) wording = R.cleanWording;
+  else if (item.wording !== null && item.flaw !== null) {
+    wording = R.flawedWording(item.wording, item.flaw);
+  }
+  return [
+    el('p', {}, [
+      el('span', {
+        class: `rating ${item.correct ? 'rating-gut' : 'rating-riskant'}`,
+        text: item.correct ? R.right : R.wrong,
+      }),
+      ` ${risk.art === 'echt' ? R.truth.real : R.truth.apparent} ${item.entered ? R.yours.entered : R.yours.left}`,
+    ]),
+    el('p', {
+      text: risk.art === 'echt' ? R.risk(risk.ursache, risk.ereignis, risk.folge) : risk.erklaerung,
+    }),
+    ...(wording ? [el('p', { class: 'muted small', text: wording })] : []),
+  ];
+}
+
 function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
   const content = clueContent(ctx, clue);
-  const chosen = clue.decision === 'aufgenommen' ? clue.wording : null;
-  // K-14: once the hint is decided, the way back is the step that leads on (Enter).
-  const decided = clue.decision !== 'offen';
-  const option = (key: number, label: string, onClick: () => void, testId: string, on: boolean) => {
+  // P-103: one decision per clue. Once it is made, the answer stands where the choice was,
+  // and the way back is the step that leads on (K-14, Enter).
+  const decided = clue.judged;
+  const verdict = clueVerdict(clue);
+  const option = (key: number, label: string, onClick: () => void, testId: string) => {
     const node = button('', onClick, { class: 'option', testId });
     node.dataset.key = String(key);
-    node.setAttribute('aria-pressed', String(on));
     node.append(
       el('span', { class: 'option-key', text: String(key), attrs: { 'aria-hidden': 'true' } }),
       el('span', { class: 'option-text', text: label }),
@@ -309,37 +380,48 @@ function clueView(ctx: Ctx, send: Send, clue: ClueState): HTMLElement {
     heading(content?.titel ?? clue.clueId),
     el('p', { text: content?.text ?? '', attrs: { 'data-testid': 'erk-clue-text' } }),
     clue.unchecked && !clue.fixed ? el('p', { class: 'notice', text: X.adoptedNote }) : null,
-    el('h2', { text: X.question }),
+    decided ? null : el('h2', { text: X.question }),
     el('p', {
       class: 'muted small',
       text: `${X.yourChoice}: ${stateText(clue)}`,
       attrs: { 'data-testid': 'erk-decision', 'data-decision': clue.decision },
     }),
-    // P-116: beside the picture the wordings hang from the jib of a crane.
-    el('div', { class: ctx.picture ? 'options phase-erkundung-crane' : 'options' }, [
-      // P-104: numbered by position and all alike; nothing shows which wording is the clean one.
-      ...clue.options.map((_, index) =>
-        option(
-          index + 1,
-          ctx.picture
-            ? wordingOf(ctx, clue, index).text
-            : X.enterAs(wordingOf(ctx, clue, index).text),
-          () => send({ type: 'enter', clueId: clue.clueId, wording: index }),
-          `erk-enter-${index}`,
-          chosen === index,
-        ),
-      ),
-      option(
-        clue.options.length + 1,
-        X.dismiss,
-        () => send({ type: 'dismiss', clueId: clue.clueId }),
-        'erk-dismiss',
-        clue.decision === 'verworfen',
-      ),
-    ]),
+    decided
+      ? el(
+          'div',
+          {
+            class: `phase-erkundung-answer phase-erkundung-answer-${verdict ?? 'right'}`,
+            attrs: {
+              'data-testid': 'erk-answer',
+              'data-verdict': verdict ?? '',
+              'aria-live': 'polite',
+            },
+          },
+          verdictLines(reviewOf(clue, ctx)),
+        )
+      : // P-116: beside the picture the wordings hang from the jib of a crane.
+        el('div', { class: ctx.picture ? 'options phase-erkundung-crane' : 'options' }, [
+          // P-104: numbered by position and all alike; nothing shows which wording is the clean one.
+          ...clue.options.map((_, index) =>
+            option(
+              index + 1,
+              ctx.picture
+                ? wordingOf(ctx, clue, index).text
+                : X.enterAs(wordingOf(ctx, clue, index).text),
+              () => send({ type: 'enter', clueId: clue.clueId, wording: index }),
+              `erk-enter-${index}`,
+            ),
+          ),
+          option(
+            clue.options.length + 1,
+            X.dismiss,
+            () => send({ type: 'dismiss', clueId: clue.clueId }),
+            'erk-dismiss',
+          ),
+        ]),
     el('div', { class: 'actions' }, [
       ctx.picture
-        ? button(X.site.back, () => send({ type: 'overview' }), {
+        ? button(decided ? X.answerBack : X.site.back, () => send({ type: 'overview' }), {
             testId: 'erk-back',
             primary: decided,
           })
@@ -366,9 +448,13 @@ function aiView(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
       ? el('p', { text: X.ai.result })
       : el('div', { class: 'actions' }, [
           button(
-            state.stepsLeft >= cost ? X.ai.start(cost) : X.noSteps,
+            canBrainstorm(state)
+              ? X.ai.start(cost)
+              : state.stepsLeft < cost
+                ? X.noSteps
+                : X.ai.later,
             () => send({ type: 'brainstorm' }),
-            { testId: 'erk-brainstorm', disabled: state.stepsLeft < cost },
+            { testId: 'erk-brainstorm', disabled: !canBrainstorm(state) },
           ),
         ]),
     state.brainstormed
@@ -383,7 +469,12 @@ function aiView(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
               [
                 el('h3', { text: risk?.titel ?? clue.riskId }),
                 el('p', { text: risk?.aiSchaetzung.begruendung ?? '' }),
-                el('p', { class: 'muted small', text: X.ai.place(placeName(ctx, clue.ort)) }),
+                el('p', {
+                  class: 'muted small',
+                  text: isLocked(state, clue.ort)
+                    ? X.ai.placeLocked(placeName(ctx, clue.ort))
+                    : X.ai.place(placeName(ctx, clue.ort)),
+                }),
                 el('p', {
                   class: 'muted small',
                   text: clue.seen ? `${X.ai.seen}: ${stateText(clue)}` : stateText(clue),
@@ -417,35 +508,13 @@ function aiView(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
 }
 
 function reviewItem(item: ReviewItem): HTMLElement {
-  const R = X.review;
-  const { risk } = item;
-  let wording: string | null = null;
-  if (item.unchecked) wording = R.uncheckedWording;
-  else if (item.entered && item.clean) wording = R.cleanWording;
-  else if (item.wording !== null && item.flaw !== null) {
-    wording = R.flawedWording(item.wording, item.flaw);
-  }
   return el(
     'li',
     {
       class: 'card',
       attrs: { 'data-clue': item.clue.id, 'data-correct': String(item.correct) },
     },
-    [
-      el('h3', { text: risk.titel }),
-      el('p', {}, [
-        el('span', {
-          class: `rating ${item.correct ? 'rating-gut' : 'rating-riskant'}`,
-          text: item.correct ? R.right : R.wrong,
-        }),
-        ` ${risk.art === 'echt' ? R.truth.real : R.truth.apparent} ${item.entered ? R.yours.entered : R.yours.left}`,
-      ]),
-      el('p', {
-        text:
-          risk.art === 'echt' ? R.risk(risk.ursache, risk.ereignis, risk.folge) : risk.erklaerung,
-      }),
-      wording ? el('p', { class: 'muted small', text: wording }) : null,
-    ],
+    [el('h3', { text: item.risk.titel }), ...verdictLines(item)],
   );
 }
 
@@ -504,7 +573,7 @@ export const erkundungView = definePhaseView<ErkundungState, ErkundungSpiel>({
   pick(spotId, state, _ctx, send) {
     const clue = state.clues.find((c) => c.clueId === spotId);
     if (state.stage !== 'erkunden' || !clue || clue.fixed) return;
-    if (!clue.seen && state.stepsLeft === 0) return;
+    if (!clue.seen && (state.stepsLeft === 0 || isLocked(state, clue.ort))) return;
     send({ type: 'fly', clueId: clue.clueId });
   },
   spotName(spotId, state, ctx) {

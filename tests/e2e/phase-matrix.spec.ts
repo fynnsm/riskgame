@@ -3,11 +3,21 @@ import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
 import { trueCell } from '../../src/core/phases/matrix.ts';
 import { addEntry } from '../../src/core/project/register.ts';
-import { card, game, next, screen, sortMatrix } from './support/phase-matrix.ts';
+import {
+  answer,
+  card,
+  game,
+  next,
+  onward,
+  openRisk,
+  rate,
+  screen,
+  sortMatrix,
+} from './support/phase-matrix.ts';
 import { openWith, STORAGE_KEY } from './support/progress.ts';
 import { CONTENT, progressWith, projectAfter, withCheckpoint } from './support/project.ts';
 
-/** Phase 2, «Sortierpuzzle» (P-150 ff.), played in the text mode of the project. */
+/** Phase 2, «Risikomatrix» (P-150 ff.), played in the text mode of the project. */
 const PROJECT = '/?renderer=none';
 const B = BALANCE.project.phases.matrix;
 
@@ -41,85 +51,189 @@ function registerOf(save = projectAfter(1)) {
   return { ids, wrong };
 }
 
-test('shows every card of the register where the AI put it (P-151)', async ({ page }) => {
+/** A field that is as far from the true one as the matrix allows on both axes. */
+function farFrom(riskId: string) {
+  const truth = trueCell(CONTENT.project, riskId);
+  return {
+    truth,
+    far: {
+      w: truth.w === 'hoch' ? ('tief' as const) : ('hoch' as const),
+      a: truth.a === 'hoch' ? ('tief' as const) : ('hoch' as const),
+    },
+  };
+}
+
+/** P-164: how hard a card set down on `cell` strains the slab: one level per step, at most three. */
+function strainLevel(riskId: string, cell: { w: string; a: string }): number {
+  const order = ['tief', 'mittel', 'hoch'];
+  const truth = trueCell(CONTENT.project, riskId);
+  const steps =
+    Math.abs(order.indexOf(truth.w) - order.indexOf(cell.w)) +
+    Math.abs(order.indexOf(truth.a) - order.indexOf(cell.a));
+  return Math.min(3, steps);
+}
+
+const facts = (riskId: string) =>
+  (
+    CONTENT.phases[1]?.spiel as {
+      tatsachen?: { risiko: string; wahrscheinlichkeit: string; auswirkung: string }[];
+    }
+  ).tatsachen?.find((f) => f.risiko === riskId);
+
+test('shows one card with what is known about it, and an empty matrix (P-151)', async ({
+  page,
+}) => {
   const { ids } = registerOf();
   await toGame(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Risikomatrix');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  await expect(page.locator('.phase-matrix-chip')).toHaveCount(ids.length);
-  await expect(page.locator('.phase-matrix-chip-open')).toHaveCount(ids.length);
-  await expect(page.getByTestId('matrix-decided')).toHaveAttribute('data-open', String(ids.length));
+  await expect(page.getByTestId('game-name')).toContainText(`Karte 1 von ${ids.length}`);
+  await expect(page.locator('.phase-matrix-chip')).toHaveCount(0);
   await expect(page.getByTestId('matrix-checks')).toHaveAttribute(
     'data-left',
     String(B.teamChecks),
   );
-  // The first card is in view, on the field the AI proposed.
   const first = CONTENT.project.risiken.find((r) => r.id === ids[0]);
   await expect(card(page)).toHaveAttribute('data-risk', ids[0] ?? '');
   await expect(card(page)).toContainText(first?.titel ?? '');
-  await expect(card(page)).toContainText(first?.aiSchaetzung.begruendung ?? '');
-  const ai = first?.aiSchaetzung;
-  await expect(
-    page.getByTestId(`matrix-cell-${ai?.wahrscheinlichkeit}-${ai?.auswirkung}`),
-  ).toContainClass('phase-matrix-cell-current');
-  // Nothing can be closed while cards are open.
+  const known = facts(ids[0] ?? '');
+  expect(known).toBeDefined();
+  await expect(page.getByTestId('matrix-facts')).toContainText(known?.wahrscheinlichkeit ?? '');
+  await expect(page.getByTestId('matrix-facts')).toContainText(known?.auswirkung ?? '');
+  await expect(page.getByTestId('matrix-ai')).toContainText(first?.aiSchaetzung.begruendung ?? '');
+  // Nothing can be set down before both questions are answered, and nothing skipped.
+  await expect(page.getByTestId('matrix-place')).toBeDisabled();
   await expect(page.getByTestId('next')).toHaveCount(0);
+  await expect(page.getByTestId('matrix-next')).toHaveCount(0);
+});
+
+test('takes two answers, sets the card down and says at once what was wrong (P-152, P-154, P-164)', async ({
+  page,
+}) => {
+  const { ids } = registerOf();
+  const riskId = ids[0] ?? '';
+  const { truth, far } = farFrom(riskId);
+  await toGame(page);
+  await page.getByTestId(`matrix-w-${truth.w}`).click();
+  await expect(page.getByTestId(`matrix-w-${truth.w}`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('matrix-place')).toBeDisabled();
+  // An answer can be changed until the card is set down.
+  await page.getByTestId(`matrix-w-${far.w}`).click();
+  await expect(page.getByTestId(`matrix-w-${truth.w}`)).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId(`matrix-a-${far.a}`).click();
+  await expect(page.getByTestId(`matrix-cell-${far.w}-${far.a}`)).toHaveAttribute(
+    'data-count',
+    '1',
+  );
+  await page.getByTestId('matrix-place').click();
+
+  await expect(answer(page)).toHaveAttribute('data-verdict', 'daneben');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Falsch eingestuft');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await expect(page.getByTestId('matrix-truth')).toHaveAttribute(
+    'data-truth',
+    `${truth.w}-${truth.a}`,
+  );
+  await expect(answer(page)).toContainText('Deine Einstufung:');
+  // Which card comes first depends on the register; the strain follows from how far off it is.
+  expect(strainLevel(riskId, far)).toBeGreaterThanOrEqual(2);
+  await expect(page.getByTestId('matrix-strain')).toHaveAttribute(
+    'data-level',
+    String(strainLevel(riskId, far)),
+  );
+  await expect(page.getByTestId('matrix-card-points')).toContainText('0 von 2');
+  // While the answer is on show the card stands where it was put.
+  await expect(page.getByTestId(`matrix-cell-${far.w}-${far.a}`)).toHaveAttribute(
+    'data-count',
+    '1',
+  );
+  // The questions are gone: the card is set down for good.
+  await expect(page.getByTestId('matrix-place')).toHaveCount(0);
+
+  await onward(page);
+  await expect(card(page)).toHaveAttribute('data-risk', ids[1] ?? '');
+  await expect(page.getByTestId('game-name')).toContainText(`Karte 2 von ${ids.length}`);
+  // With the next card the first one lies on its true field.
+  await expect(page.getByTestId(`matrix-cell-${truth.w}-${truth.a}`)).toHaveAttribute(
+    'data-count',
+    '1',
+  );
+  await page.getByTestId('register-open').click();
+  // Rated by the player alone: the register does not call that taken over from the AI.
+  await expect(screen(page, 'register')).toContainText('selbst eingestuft');
+  await expect(screen(page, 'register')).not.toContainText('ungeprüft von der AI übernommen');
+});
+
+test('leaves the matrix at rest for a card that is rated rightly (P-154, P-164)', async ({
+  page,
+}) => {
+  await toGame(page);
+  await rate(page, 'truth');
+  await expect(answer(page)).toHaveAttribute('data-verdict', 'richtig');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Richtig eingestuft');
+  await expect(page.getByTestId('matrix-strain')).toHaveAttribute('data-level', '0');
+  await expect(page.getByTestId('matrix-card-points')).toContainText('2 von 2');
+  await expect(answer(page)).not.toContainText('Deine Einstufung:');
+  await expect(page.locator('.tour-marker')).toHaveCount(0);
 });
 
 test('lets the team check a card: true field, time gone, entry marked (P-153, P-154)', async ({
   page,
 }) => {
-  const { wrong } = registerOf();
+  const { ids, wrong } = registerOf();
   await toGame(page);
-  await page.getByTestId(`matrix-chip-${wrong}`).click();
+  for (const riskId of ids.slice(0, ids.indexOf(wrong))) {
+    expect(await rate(page, 'truth')).toBe(riskId);
+    await onward(page);
+  }
   await expect(card(page)).toHaveAttribute('data-risk', wrong);
   const before = await zeit(page);
-  await page.getByTestId('matrix-check').click();
+  await rate(page, 'team');
 
   const truth = trueCell(CONTENT.project, wrong);
-  await expect(page.getByTestId('matrix-team')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Im Team geprüft');
+  await expect(answer(page)).toHaveAttribute('data-checked', 'true');
   const statement = CONTENT.phases[1]?.spiel as {
     teamAussagen?: { risiko: string; text: string }[];
   };
   const text = statement.teamAussagen?.find((s) => s.risiko === wrong)?.text ?? '';
   expect(text).not.toBe('');
   await expect(page.getByTestId('matrix-team')).toContainText(text);
-  await expect(page.getByTestId(`matrix-cell-${truth.w}-${truth.a}`)).toContainClass(
-    'phase-matrix-cell-current',
+  await expect(page.getByTestId('matrix-truth')).toHaveAttribute(
+    'data-truth',
+    `${truth.w}-${truth.a}`,
   );
+  await expect(answer(page)).toContainText('Der Vorschlag der AI war falsch.');
+  await expect(page.getByTestId(`matrix-chip-${wrong}`)).toContainClass('phase-matrix-chip-judged');
   expect(await zeit(page)).toBe(before - B.checkCostTime);
-  await expect(page.getByTestId('matrix-checks')).toHaveAttribute(
-    'data-left',
-    String(B.teamChecks - 1),
-  );
-  // A checked card stays where it is.
-  await expect(page.getByTestId('matrix-check')).toBeDisabled();
-  await expect(page.getByTestId('matrix-accept')).toBeDisabled();
-  await expect(page.getByTestId('matrix-place-tief-tief')).toBeDisabled();
 
   await page.getByTestId('register-open').click();
   await expect(screen(page, 'register')).toContainText('im Team geprüft');
   await page.getByTestId('register-close').click();
   await expect(game(page, 'sort')).toBeVisible();
+  if (await onward(page)) {
+    await expect(page.getByTestId('matrix-checks')).toHaveAttribute(
+      'data-left',
+      String(B.teamChecks - 1),
+    );
+    await expect(page.getByTestId(`matrix-chip-${wrong}`)).toContainClass(
+      'phase-matrix-chip-checked',
+    );
+  }
 });
 
 test('allows only as many checks as the balance gives (P-153)', async ({ page }) => {
-  const { ids } = registerOf();
   await toGame(page);
-  for (const riskId of ids.slice(0, B.teamChecks)) {
-    await page.getByTestId(`matrix-chip-${riskId}`).click();
-    await expect(card(page)).toHaveAttribute('data-risk', riskId);
-    await page.getByTestId('matrix-check').click();
-    await expect(page.getByTestId('matrix-team')).toBeVisible();
+  for (let i = 0; i < B.teamChecks; i++) {
+    await rate(page, 'team');
+    await onward(page);
   }
   await expect(page.getByTestId('matrix-checks')).toHaveAttribute('data-left', '0');
-  await page.getByTestId(`matrix-chip-${ids[B.teamChecks]}`).click();
-  await expect(card(page)).toHaveAttribute('data-risk', ids[B.teamChecks] ?? '');
   await expect(page.getByTestId('matrix-check')).toBeDisabled();
   await expect(page.getByTestId('matrix-accept')).toBeEnabled();
 });
 
-test('plays the whole game with a matrix of one’s own and gets full points (P-152 to P-158)', async ({
+test('plays the whole game with ratings of one’s own and gets full points (P-152 to P-158)', async ({
   page,
 }) => {
   const { ids } = registerOf();
@@ -177,7 +291,7 @@ test('shows where blind trust in the AI went wrong (P-154, P-158)', async ({ pag
   await expect(screen(page, 'register')).toContainText('ungeprüft von der AI übernommen');
 });
 
-test('unmasks an apparent risk in the team check; it cannot be picked (P-153, P-156)', async ({
+test('finds an apparent risk out once it is set down; it cannot be picked (P-153, P-156)', async ({
   page,
 }) => {
   const base = projectAfter(1);
@@ -191,60 +305,63 @@ test('unmasks an apparent risk in the team check; it cannot be picked (P-153, P-
     }),
   });
   await toGame(page, save);
-  await page.getByTestId(`matrix-chip-${apparent.id}`).click();
-  await expect(card(page)).toHaveAttribute('data-risk', apparent.id);
-  await page.getByTestId('matrix-check').click();
-  await expect(page.getByTestId('matrix-team')).toContainText('Das ist kein Risiko');
-  await expect(page.getByTestId('matrix-team')).toContainText(apparent.erklaerung);
-  await expect(page.getByTestId('matrix-cell-tief-tief')).toContainClass(
-    'phase-matrix-cell-current',
-  );
-  await page.getByTestId('matrix-next-open').click();
+  // The apparent risk is the last card; it looks like any other.
+  for (let guard = 0; (await openRisk(page)) !== apparent.id; guard++) {
+    if (guard > 40) throw new Error('the apparent risk never comes up');
+    await rate(page, 'truth');
+    await onward(page);
+  }
+  await expect(page.getByTestId('matrix-facts')).toBeVisible();
+  await rate(page, 'team');
+  await expect(answer(page)).toContainText('Das ist kein Risiko');
+  await expect(answer(page)).toContainText(apparent.erklaerung);
+  await expect(page.getByTestId('matrix-truth')).toHaveAttribute('data-truth', 'tief-tief');
   await sortMatrix(page, 'truth');
   await expect(page.getByTestId(`matrix-pick-${apparent.id}`)).toBeDisabled();
 });
 
-test('returns to the same card and matrix after a reload (P-51)', async ({ page }) => {
+test('returns to the same card, answers and verdict after a reload (P-51)', async ({ page }) => {
   const { ids } = registerOf();
   await toGame(page);
-  await page.getByTestId('matrix-accept').click();
-  await page.getByTestId(`matrix-chip-${ids[2]}`).click();
-  await page.getByTestId('matrix-check').click();
-  await expect(page.getByTestId('matrix-team')).toBeVisible();
-  const before = await zeit(page);
+  await rate(page, 'ai');
+  await onward(page);
+  await page.getByTestId('matrix-w-hoch').click();
+  const reopen = async () => {
+    await page.reload();
+    await page.getByTestId('project-begin').click();
+    await expect(game(page, 'sort')).toBeVisible();
+  };
+  await reopen();
+  await expect(card(page)).toHaveAttribute('data-risk', ids[1] ?? '');
+  await expect(page.getByTestId('matrix-w-hoch')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('matrix-place')).toBeDisabled();
 
-  await page.reload();
-  await page.getByTestId('project-begin').click();
-  await expect(game(page, 'sort')).toBeVisible();
-  await expect(card(page)).toHaveAttribute('data-risk', ids[2] ?? '');
-  await expect(page.getByTestId('matrix-team')).toBeVisible();
-  await expect(page.getByTestId('matrix-decided')).toHaveAttribute(
-    'data-open',
-    String(ids.length - 2),
-  );
-  await expect(page.getByTestId('matrix-checks')).toHaveAttribute(
-    'data-left',
-    String(B.teamChecks - 1),
-  );
+  await rate(page, 'team');
+  const before = await zeit(page);
+  await reopen();
+  await expect(answer(page)).toHaveAttribute('data-risk', ids[1] ?? '');
+  await expect(answer(page)).toHaveAttribute('data-checked', 'true');
   expect(await zeit(page)).toBe(before);
   const stored = await page.evaluate((key) => {
     const raw = window.localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as { project: { inputs: { type: string }[] } }).project : null;
   }, STORAGE_KEY);
-  expect(stored?.inputs.map((i) => i.type).slice(-3)).toEqual(['place', 'show', 'check']);
+  expect(stored?.inputs.map((i) => i.type).slice(-4)).toEqual(['accept', 'next', 'aim', 'check']);
 });
 
 test('is playable by keyboard alone (N-104)', async ({ page }) => {
   const { ids } = registerOf();
   await toGame(page);
-  // 1 takes over the proposal of the AI, Enter goes to the next open card.
+  // 1 to 3 answer the open question, first the probability; Enter sets the card down and
+  // then brings the next one.
   for (let i = 0; i < ids.length; i++) {
-    await expect(page.getByTestId('matrix-decided')).toHaveAttribute(
-      'data-open',
-      String(ids.length - i),
-    );
-    await page.keyboard.press('1');
-    await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'true');
+    await expect(card(page)).toHaveAttribute('data-risk', ids[i] ?? '');
+    await page.keyboard.press('2');
+    await expect(page.getByTestId('matrix-w-mittel')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('3');
+    await expect(page.getByTestId('matrix-a-hoch')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Enter');
+    await expect(answer(page)).toHaveAttribute('data-risk', ids[i] ?? '');
     await page.keyboard.press('Enter');
   }
   await expect(game(page, 'top')).toBeVisible();
@@ -257,7 +374,13 @@ test('is playable by keyboard alone (N-104)', async ({ page }) => {
   await expect(screen(page, 'situation')).toBeVisible();
 });
 
-test('fits the matrix into the width of the window (N-101)', async ({ page }) => {
+test('has the team check a card with the key 4 (N-104, P-153)', async ({ page }) => {
+  await toGame(page);
+  await page.keyboard.press('4');
+  await expect(answer(page)).toHaveAttribute('data-checked', 'true');
+});
+
+test('fits the questions and the matrix into the width of the window (N-101)', async ({ page }) => {
   await toGame(page);
   const width = page.viewportSize()?.width ?? 0;
   const box = await page.getByTestId('matrix-table').boundingBox();
@@ -268,49 +391,34 @@ test('fits the matrix into the width of the window (N-101)', async ({ page }) =>
       return panel ? panel.scrollWidth <= panel.clientWidth : false;
     }),
   ).toBe(true);
-  // Every field is large enough to hit with a finger.
-  for (const place of await page.locator('.phase-matrix-place').all()) {
-    const size = await place.boundingBox();
-    // The browser reports the 36 px of the style sheet a hair short when the field starts on
-    // a fraction of a pixel, hence the rounding.
-    expect(Math.round(size?.height ?? 0)).toBeGreaterThanOrEqual(36);
+  // Every answer is large enough to hit with a finger.
+  const answers = await page.locator('.phase-matrix-answer').all();
+  expect(answers).toHaveLength(6);
+  for (const node of answers) {
+    const size = await node.boundingBox();
+    expect(Math.round(size?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(size?.width ?? 0)).toBeGreaterThanOrEqual(44);
   }
 });
 
-test('stays where the player scrolled to when a card is placed', async ({ page }) => {
+test('stays where the player scrolled to while a card is being answered', async ({ page }) => {
   await toGame(page);
   const panel = page.locator('.panel');
-  // The last row of the matrix is below the fold in both window sizes; bring it up.
-  await page.getByTestId('matrix-previous').scrollIntoViewIfNeeded();
-  // On a phone the matrix is taller than the panel, so its middle may have left the top by
-  // now. Bring the field back before measuring: a click scrolls to its target by itself, and
-  // that scrolling is not what this test is about.
-  const field = page.getByTestId('matrix-place-mittel-mittel');
-  await field.scrollIntoViewIfNeeded();
+  // Make sure there is something to scroll: the questions come after the card and its facts.
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 500 });
+  await page.getByTestId('matrix-a-mittel').scrollIntoViewIfNeeded();
   const before = await panel.evaluate((node) => node.scrollTop);
   expect(before).toBeGreaterThan(0);
-  await field.click();
-  await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'true');
-  // The page may get shorter when the card leaves a field it shared with others; then the
-  // browser moves up by just what is missing, and no further.
+  await page.getByTestId('matrix-a-mittel').click();
+  await expect(page.getByTestId('matrix-a-mittel')).toHaveAttribute('aria-pressed', 'true');
   const after = await panel.evaluate((node) => ({
     top: node.scrollTop,
     most: node.scrollHeight - node.clientHeight,
   }));
   expect(after.top).toBe(Math.min(before, after.most));
-  // A new stage starts at the top again.
-  await sortMatrix(page, 'ai');
+  // The answer to the card and the next card start at the top again.
+  await page.getByTestId('matrix-w-mittel').click();
+  await page.getByTestId('matrix-place').click();
+  await expect(answer(page)).toBeVisible();
   expect(await panel.evaluate((node) => node.scrollTop)).toBe(0);
-});
-
-test('says in words how the matrix stands as a whole, without a picture too (P-164)', async ({
-  page,
-}) => {
-  registerOf();
-  await toGame(page);
-  // The AI is wrong about at least one drawn risk, so the matrix starts out of balance.
-  await expect(page.getByTestId('matrix-strain')).not.toHaveAttribute('data-level', '0');
-  await expect(page.locator('.tour-marker')).toHaveCount(0);
-  await sortMatrix(page, 'truth');
-  await expect(page.getByTestId('matrix-strain')).toHaveAttribute('data-level', '0');
 });

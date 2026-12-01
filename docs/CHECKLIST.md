@@ -83,7 +83,10 @@ Auf Handy und Laptop, mit Bild:
 - [ ] Menü → Fehlerbericht kopieren: Der Bericht enthält die Zeile `PROJEKT-REPLAY`
 - [ ] `?klassik=1` öffnet das frühere Spiel mit fünf Leveln; die Links im Menü führen hin und zurück (P-01)
 - [ ] Jede Phase: Der erste Zug gelingt ohne «Hilfe»; die Führung verschwindet danach (K-01)
-- [ ] Phase 2: Achsen, Stufen und Kartennummern sind im Bild lesbar, auch am Handy; in der Auflösung rutschen die Kisten auf ihr richtiges Feld (K-05, K-07)
+- [ ] Phase 2: Achsen, Stufen und Kartennummern sind im Bild lesbar, auch am Handy; nach einer falsch gesetzten Karte neigt sich die Platte sichtbar, und mit der nächsten Karte rutscht die Kiste auf ihr richtiges Feld (P-164, K-05, K-07)
+- [ ] Phase 2: Die zwei Tatsachen auf jeder Karte reichen, um die Einstufung abzulesen, ohne sie zu verraten (P-160; fachlich von der Gruppe zu prüfen)
+- [ ] Phase 1: Am Anfang stehen nur die Tafeln des ersten Ortes im Bild; nach einem Entscheid wird die Tafel sichtbar grün oder rot, und mit «Weiter zu» kommen die Tafeln des nächsten Ortes dazu, ohne dass die alten springen (P-103, P-115, P-118)
+- [ ] Phase 3: Das Etikett «Vorschlag der AI» ist an der Strategie gut lesbar und drängt die Kosten nicht aus dem Bild, auch am Handy (P-208, P-215)
 - [ ] Phase 4: Etikett, Erklärzeilen unter den drei Knöpfen und «beobachtet seit Woche X» sind lesbar (K-08 bis K-10)
 - [ ] Fokus oder Zeiger auf einem Knopf mit Kosten: Die Anzeigen zeigen die Änderung schraffiert und als Zahl (K-11)
 - [ ] Der Hauptknopf bleibt am unteren Rand der Karte, auch wenn die Karte scrollt (K-14)

@@ -177,10 +177,10 @@ export const BALANCE = {
         /** P-157: a card on its true field, on a field next to it, and a right pick. */
         points: { exact: 2, near: 1, top: 1 },
         /**
-         * P-164: from how many steps of error over all crates the slab tilts a little, clearly
-         * and badly. Coarse on purpose: the slab says that something is wrong, not what.
+         * P-164: from how many steps between a crate and its true field the slab tilts a
+         * little, clearly and badly when that crate is set down.
          */
-        strain: [1, 4, 8],
+        strain: [1, 2, 3],
       },
       /** Phase 3 (P-200 ff.): a plan of measures, then the project in fast motion. */
       massnahmen: {

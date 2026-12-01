@@ -42,12 +42,10 @@ for (const [index, name] of NAMES.entries()) {
 
 test('every button that answers to a digit shows that digit (K-14)', async ({ page }) => {
   await toGame(page, 3);
-  // The two ways on from the plan of the AI answer to 1 and 2.
-  expect(await badge(page, '[data-testid="adopt-ai"]')).toBe('1');
-  expect(await badge(page, '[data-testid="own-plan"]')).toBe('2');
-  await page.keyboard.press('2');
-  await expect(page.getByTestId('own-plan')).toHaveCount(0);
+  // The four strategies answer to 1 to 4; taking the AI's proposal for the rest has no digit.
   const keyed = page.locator('[data-screen="game"] button[data-key]');
+  await expect(keyed).toHaveCount(4);
+  expect(await page.getByTestId('adopt-ai').getAttribute('data-key')).toBeNull();
   for (let i = 0; i < (await keyed.count()); i++) {
     const key = await keyed.nth(i).getAttribute('data-key');
     expect(await badge(page, `[data-screen="game"] button[data-key="${key}"]`)).toBe(key);
@@ -67,6 +65,10 @@ test('the button that leads on is the primary one and stays at the lower edge (K
   page,
 }) => {
   await toGame(page, 3);
+  // A choice has no button that leads on; the overview of the plan has one.
+  await expect(page.locator('[data-screen="game"] [data-primary="true"]')).toHaveCount(0);
+  await page.getByTestId('adopt-ai').click();
+  await expect(page.locator('[data-stage="uebersicht"]')).toBeVisible();
   const row = page.locator('[data-screen="game"] .actions', {
     has: page.locator('[data-primary="true"]'),
   });
@@ -74,10 +76,10 @@ test('the button that leads on is the primary one and stays at the lower edge (K
   await expect(row).toHaveCSS('position', 'sticky');
   // With the card scrolled to its top the button is still in reach.
   await page.locator('.panel').evaluate((node) => (node.scrollTop = 0));
-  await expect(page.getByTestId('own-plan')).toBeInViewport();
+  await expect(page.getByTestId('launch')).toBeInViewport();
   // Enter triggers it.
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('own-plan')).toHaveCount(0);
+  await expect(page.getByTestId('launch')).toHaveCount(0);
 });
 
 test('phase 1: Enter does not walk away from a hint that is not decided (K-14)', async ({
@@ -90,9 +92,10 @@ test('phase 1: Enter does not walk away from a hint that is not decided (K-14)',
   await expect(page.getByTestId('erk-back')).not.toHaveAttribute('data-primary', 'true');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-view="clue"]')).toBeVisible();
-  // The digit decides, and the game leads on by itself.
+  // The digit decides, and the answer takes the place of the choice (P-103).
   await page.keyboard.press('1');
-  await expect(page.locator('[data-view="clue"]')).toHaveCount(0);
+  await expect(page.getByTestId('erk-answer')).toBeVisible();
+  await expect(page.locator('[data-view="clue"]')).toBeVisible();
 });
 
 test('phase 1: at a hint that is decided, the way back is the primary button (K-14)', async ({
@@ -102,8 +105,13 @@ test('phase 1: at a hint that is decided, the way back is the primary button (K-
   await page.locator('[data-screen="game"] [data-guide-target]').click();
   await page.locator('[data-screen="game"] [data-guide-target]').click();
   await page.keyboard.press('1');
+  await expect(page.getByTestId('erk-answer')).toBeVisible();
+  await expect(page.getByTestId('erk-back')).toHaveAttribute('data-primary', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-view="clue"]')).toHaveCount(0);
+  // Looking at it again shows the same: the answer, and the way back as the step that leads on.
   await page.locator('[data-testid^="erk-open-"]').first().click();
-  await expect(page.locator('[data-view="clue"]')).toBeVisible();
+  await expect(page.getByTestId('erk-answer')).toBeVisible();
   await expect(page.getByTestId('erk-back')).toHaveAttribute('data-primary', 'true');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-view="clue"]')).toHaveCount(0);

@@ -19,14 +19,14 @@ export function recommendedFor(riskId: string): StrategyId {
   return risk?.art === 'echt' ? risk.empfohleneStrategie : 'akzeptieren';
 }
 
-/** From the AI's proposal through every risk to the overview of the plan. */
+/** From the first risk through every risk to the overview of the plan. */
 export async function planEach(
   page: Page,
   pick: (riskId: string) => StrategyId = recommendedFor,
 ): Promise<string[]> {
-  await expect(game(page, 'vorschlag')).toBeVisible();
-  const count = await page.getByTestId('ai-plan').locator('> li').count();
-  await page.getByTestId('own-plan').click();
+  await expect(game(page, 'risiko')).toBeVisible();
+  const progress = (await page.getByTestId('risk-progress').textContent()) ?? '';
+  const count = Number(/von (\d+)/.exec(progress)?.[1] ?? 0);
   const planned: string[] = [];
   for (let i = 0; i < count; i++) {
     await expect(page.getByTestId('risk-progress')).toHaveText(`Risiko ${i + 1} von ${count}`);

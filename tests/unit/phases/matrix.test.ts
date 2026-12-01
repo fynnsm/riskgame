@@ -9,6 +9,7 @@ import { startGauges } from '../../../src/core/gauges.ts';
 import { PHASE_GAMES } from '../../../src/core/phases/index.ts';
 import type { MatrixContext, MatrixState } from '../../../src/core/phases/matrix.ts';
 import {
+  cardFacts,
   cellDistance,
   matrixGame,
   matrixStrain,
@@ -17,6 +18,7 @@ import {
   reviewCards,
   teamStatement,
   trueCell,
+  verdictOf,
 } from '../../../src/core/phases/matrix.ts';
 import type { PhaseInput, PlayStyle } from '../../../src/core/project/phase.ts';
 import { PLAY_STYLES } from '../../../src/core/project/phase.ts';
@@ -91,17 +93,35 @@ function playOut(register: Register, style: PlayStyle, seed = 1): Table {
 const found = standardRegister(project, draw, 1);
 const withApparent = addEntry(found, { riskId: 'SR-01', origin: 'erkundung', phase: 1 });
 
+const next: PhaseInput = { type: 'next' };
+/** Every card in turn on its true field, each answer acknowledged: the sorting is over. */
+const allTrue = (register: Register) =>
+  send(open(register), ...register.entries.flatMap((e) => [placeTrue(e.riskId), next]));
+/** The cards before `riskId` rated rightly, so that `riskId` is the open card. */
+const upTo = (register: Register, riskId: string) => {
+  const index = register.entries.findIndex((e) => e.riskId === riskId);
+  return send(
+    open(register),
+    ...register.entries.slice(0, index).flatMap((e) => [placeTrue(e.riskId), next]),
+  );
+};
+
 describe('matrix: start (P-151)', () => {
-  it('lays one card per entry on the field the AI proposed, undecided', () => {
+  it('holds one card per entry, the first one open, nothing set down yet', () => {
     const state = start(withApparent);
     expect(state.stage).toBe('sort');
     expect(state.cards.map((c) => c.riskId)).toEqual([...draw.echt, 'SR-01']);
-    expect(state.focus).toBe('R-01');
+    expect(state).toMatchObject({ focus: 'R-01', judged: false, aim: { w: null, a: null } });
     expect(state.checksLeft).toBe(B.teamChecks);
     for (const card of state.cards) {
       const ai = project.risiken.find((r) => r.id === card.riskId)?.aiSchaetzung;
-      expect(card.cell).toEqual({ w: ai?.wahrscheinlichkeit, a: ai?.auswirkung });
-      expect(card).toMatchObject({ decided: false, checked: false, noRisk: false });
+      expect(card.ai).toEqual({ w: ai?.wahrscheinlichkeit, a: ai?.auswirkung });
+      expect(card).toMatchObject({
+        decided: false,
+        checked: false,
+        accepted: false,
+        noRisk: false,
+      });
     }
   });
 
@@ -119,42 +139,36 @@ describe('matrix: start (P-151)', () => {
   });
 });
 
-describe('matrix: placing a card (P-152, P-154)', () => {
-  it('rates the entry as unchecked and marks nothing if the field is the player’s own', () => {
-    // R-02 is one the AI gets wrong, so its true field is not the AI's.
-    const table = send(open(found), placeTrue('R-02'));
-    const truth = trueCell(project, 'R-02');
-    expect(findEntry(table.register, 'R-02')).toMatchObject({
-      bewertung: { wahrscheinlichkeit: truth.w, auswirkung: truth.a, geprueft: false },
-      aiUngeprueft: false,
-    });
-    expect(table.state.cards[1]).toMatchObject({ cell: truth, decided: true, checked: false });
-    expect(table.events).toEqual(['phase.matrix.place']);
-    expect(table.zeit).toBe(0);
+describe('matrix: answering the two questions (P-152)', () => {
+  it('keeps each answer, lets it change, and changes nothing else', () => {
+    let table = send(open(found), { type: 'aim', riskId: 'R-01', w: 'hoch' });
+    expect(table.state.aim).toEqual({ w: 'hoch', a: null });
+    table = send(table, { type: 'aim', riskId: 'R-01', a: 'tief' });
+    table = send(table, { type: 'aim', riskId: 'R-01', w: 'mittel' });
+    expect(table.state.aim).toEqual({ w: 'mittel', a: 'tief' });
+    expect(table.state.cards[0]?.decided).toBe(false);
+    expect(table.register).toEqual(found);
+    expect(table.events).toEqual(['phase.matrix.aim', 'phase.matrix.aim', 'phase.matrix.aim']);
   });
 
-  it('marks the entry when the card stays on the field of the AI, and clears it on a move', () => {
-    const ai = start(found).cards[1]?.ai ?? { w: 'tief', a: 'tief' };
-    let table = send(open(found), { type: 'place', riskId: 'R-02', ...ai });
-    expect(findEntry(table.register, 'R-02')?.aiUngeprueft).toBe(true);
-    table = send(table, placeTrue('R-02'));
-    expect(findEntry(table.register, 'R-02')?.aiUngeprueft).toBe(false);
-  });
-
-  it('never removes a mark an earlier phase has set', () => {
-    const marked = flagAiUnchecked(found, 'R-02');
-    const table = send(open(marked), placeTrue('R-02'));
-    expect(findEntry(table.register, 'R-02')?.aiUngeprueft).toBe(true);
-    expect(
-      findEntry(send(table, { type: 'check', riskId: 'R-02' }).register, 'R-02'),
-    ).toMatchObject({ aiUngeprueft: true });
+  it('takes both answers at once, as a tap on a field gives them', () => {
+    const table = send(open(found), { type: 'aim', riskId: 'R-01', w: 'tief', a: 'hoch' });
+    expect(table.state.aim).toEqual({ w: 'tief', a: 'hoch' });
   });
 
   it.each([
+    [{ type: 'aim', riskId: 'R-01' }, 'needs «w» or «a»'],
+    [{ type: 'aim', riskId: 'R-01', w: 'riesig' }, '«w» must be one of'],
+    [{ type: 'aim', riskId: 'R-02', w: 'tief' }, 'is not the open card'],
+    [{ type: 'place', riskId: 'R-02', w: 'tief', a: 'tief' }, 'is not the open card'],
+    [{ type: 'accept', riskId: 'R-02' }, 'is not the open card'],
+    [{ type: 'check', riskId: 'R-02' }, 'is not the open card'],
     [{ type: 'place', riskId: 'R-99', w: 'tief', a: 'tief' }, 'names no card'],
     [{ type: 'place', w: 'tief', a: 'tief' }, 'names no card'],
     [{ type: 'place', riskId: 'R-01', w: 'riesig', a: 'tief' }, '«w» must be one of'],
     [{ type: 'place', riskId: 'R-01', w: 'tief', a: 3 }, '«a» must be one of'],
+    [{ type: 'next' }, 'is not set down yet'],
+    [{ type: 'show', riskId: 'R-01' }, 'unknown input'],
     [{ type: 'dance' }, 'unknown input'],
   ])('rejects %j', (input, message) => {
     expect(() => send(open(found), input as PhaseInput)).toThrow(GameError);
@@ -162,33 +176,93 @@ describe('matrix: placing a card (P-152, P-154)', () => {
   });
 });
 
+describe('matrix: setting a card down and its answer (P-152, P-154)', () => {
+  it('is final, shows the answer, and gives the entry its true rating', () => {
+    // R-01 is truly tief/mittel in the fixture; the player puts it two steps off.
+    const table = send(open(found), { type: 'place', riskId: 'R-01', w: 'hoch', a: 'hoch' });
+    expect(table.state).toMatchObject({ focus: 'R-01', judged: true, aim: { w: null, a: null } });
+    const card = table.state.cards[0];
+    expect(card).toMatchObject({ cell: { w: 'hoch', a: 'hoch' }, decided: true, checked: false });
+    expect(card && verdictOf(card, project)).toBe('daneben');
+    expect(findEntry(table.register, 'R-01')).toMatchObject({
+      bewertung: { wahrscheinlichkeit: 'tief', auswirkung: 'mittel', geprueft: false },
+      aiUngeprueft: false,
+    });
+    expect(table.events).toEqual(['phase.matrix.place']);
+    expect(table.zeit).toBe(0);
+    expect(() => send(table, placeTrue('R-01'))).toThrow('is not the open card');
+    expect(() => send(table, { type: 'check', riskId: 'R-01' })).toThrow('is not the open card');
+  });
+
+  it('does not mark a card the player rated alone, even on the field of the AI', () => {
+    const ai = start(found).cards[0]?.ai ?? { w: 'tief', a: 'tief' };
+    const table = send(open(found), { type: 'place', riskId: 'R-01', ...ai });
+    expect(table.state.cards[0]?.accepted).toBe(false);
+    expect(findEntry(table.register, 'R-01')?.aiUngeprueft).toBe(false);
+  });
+
+  it('marks the entry of whoever takes over the proposal of the AI', () => {
+    const table = send(open(found), { type: 'accept', riskId: 'R-01' });
+    const card = table.state.cards[0];
+    expect(card).toMatchObject({ cell: card?.ai, decided: true, accepted: true });
+    expect(findEntry(table.register, 'R-01')?.aiUngeprueft).toBe(true);
+    expect(table.events).toEqual(['phase.matrix.accept']);
+  });
+
+  it('never removes a mark an earlier phase has set', () => {
+    const marked = flagAiUnchecked(found, 'R-01');
+    expect(findEntry(send(open(marked), placeTrue('R-01')).register, 'R-01')).toMatchObject({
+      aiUngeprueft: true,
+    });
+    expect(
+      findEntry(send(open(marked), { type: 'check', riskId: 'R-01' }).register, 'R-01'),
+    ).toMatchObject({ aiUngeprueft: true });
+  });
+
+  it('brings the next card after the answer, and the picks after the last (P-155)', () => {
+    let table = send(open(found), placeTrue('R-01'), next);
+    expect(table.state).toMatchObject({ focus: 'R-02', judged: false, settled: 'R-01' });
+    expect(openCards(table.state)).toHaveLength(found.entries.length - 1);
+    expect(table.events).toEqual(['phase.matrix.place', 'phase.matrix.next']);
+    table = allTrue(found);
+    expect(table.state).toMatchObject({ stage: 'top', picks: [], focus: null, judged: false });
+    expect(() => send(table, placeTrue('R-01'))).toThrow('not possible in stage «top»');
+    expect(() => send(table, next)).toThrow('not possible in stage «top»');
+    expect(() => send(table, { type: 'close' })).toThrow('not possible in stage «top»');
+  });
+
+  it('finds an apparent risk out as soon as it is set down', () => {
+    const table = send(upTo(withApparent, 'SR-01'), {
+      type: 'place',
+      riskId: 'SR-01',
+      w: 'hoch',
+      a: 'mittel',
+    });
+    expect(table.state.cards.at(-1)).toMatchObject({ noRisk: true, checked: false });
+    expect(findEntry(table.register, 'SR-01')?.bewertung).toMatchObject({
+      wahrscheinlichkeit: 'tief',
+      auswirkung: 'tief',
+    });
+  });
+});
+
 describe('matrix: check by the team (P-153)', () => {
-  it('moves the card to its true field for good, rates it as checked and costs time', () => {
-    const table = send(open(found), { type: 'check', riskId: 'R-04' });
+  it('puts the open card on its true field, rates it as checked and costs time', () => {
+    const table = send(upTo(found, 'R-04'), { type: 'check', riskId: 'R-04' });
     const truth = trueCell(project, 'R-04');
     expect(table.state.cards[3]).toMatchObject({ cell: truth, decided: true, checked: true });
+    expect(table.state.judged).toBe(true);
     expect(table.state.checksLeft).toBe(B.teamChecks - 1);
     expect(table.zeit).toBe(-B.checkCostTime);
     expect(findEntry(table.register, 'R-04')).toMatchObject({
       bewertung: { wahrscheinlichkeit: truth.w, auswirkung: truth.a, geprueft: true },
       aiUngeprueft: false,
     });
-    expect(() => send(table, placeTrue('R-04'))).toThrow('stays where it is');
-    expect(() => send(table, { type: 'check', riskId: 'R-04' })).toThrow('already checked');
-  });
-
-  it('clears the mark of a card that first lay on the field of the AI', () => {
-    const ai = start(found).cards[3]?.ai ?? { w: 'tief', a: 'tief' };
-    const table = send(
-      open(found),
-      { type: 'place', riskId: 'R-04', ...ai },
-      { type: 'check', riskId: 'R-04' },
-    );
-    expect(findEntry(table.register, 'R-04')?.aiUngeprueft).toBe(false);
+    expect(() => send(table, { type: 'check', riskId: 'R-04' })).toThrow('is not the open card');
   });
 
   it('shows an apparent risk for what it is; it stays in the register, in the lowest field', () => {
-    const table = send(open(withApparent), { type: 'check', riskId: 'SR-01' });
+    const table = send(upTo(withApparent, 'SR-01'), { type: 'check', riskId: 'SR-01' });
     expect(table.state.cards.at(-1)).toMatchObject({
       cell: { w: 'tief', a: 'tief' },
       checked: true,
@@ -200,36 +274,17 @@ describe('matrix: check by the team (P-153)', () => {
 
   it('goes only as often as the balance allows', () => {
     const ids = draw.echt.slice(0, B.teamChecks);
-    const table = send(open(found), ...ids.map((riskId) => ({ type: 'check', riskId })));
+    const table = send(open(found), ...ids.flatMap((riskId) => [{ type: 'check', riskId }, next]));
     expect(table.state.checksLeft).toBe(0);
     expect(table.zeit).toBe(-B.teamChecks * B.checkCostTime);
-    expect(() => send(table, { type: 'check', riskId: 'R-10' })).toThrow('no team checks left');
+    const after = draw.echt[B.teamChecks] as string;
+    expect(() => send(table, { type: 'check', riskId: after })).toThrow('no team checks left');
   });
 });
 
-describe('matrix: from sorting to picking (P-155, P-156)', () => {
-  const sorted = (register: Register) =>
-    send(open(register), ...register.entries.map((e) => placeTrue(e.riskId)));
-
-  it('keeps the card in view the player asked for', () => {
-    const table = send(open(found), { type: 'show', riskId: 'R-05' });
-    expect(table.state.focus).toBe('R-05');
-    expect(table.events).toEqual(['phase.matrix.show']);
-    expect(() => send(table, { type: 'show', riskId: 'R-77' })).toThrow(GameError);
-  });
-
-  it('moves on only when every card is decided', () => {
-    const table = send(open(found), placeTrue('R-01'));
-    expect(openCards(table.state)).toHaveLength(found.entries.length - 1);
-    expect(() => send(table, { type: 'rank' })).toThrow('9 cards are not decided yet');
-    const done = send(sorted(found), { type: 'rank' });
-    expect(done.state).toMatchObject({ stage: 'top', picks: [], focus: null });
-    expect(() => send(done, placeTrue('R-01'))).toThrow('not possible in stage «top»');
-    expect(() => send(done, { type: 'close' })).toThrow('not possible in stage «top»');
-  });
-
+describe('matrix: picking the most important (P-156)', () => {
   it('picks and unpicks cards, at most as many as get a measure', () => {
-    let table = send(sorted(found), { type: 'rank' });
+    let table = allTrue(found);
     expect(requiredPicks(table.state)).toBe(BALANCE.project.topRisks);
     expect(() => send(table, { type: 'finish' })).toThrow('0 cards picked, 5 are needed');
     const five = draw.echt.slice(0, 5);
@@ -241,8 +296,8 @@ describe('matrix: from sorting to picking (P-155, P-156)', () => {
     expect(() => send(table, { type: 'pick', riskId: 'R-99' })).toThrow(GameError);
   });
 
-  it('takes the highest ranked of the own matrix on request (P-34)', () => {
-    const table = send(sorted(found), { type: 'rank' }, { type: 'pickRanked' }, { type: 'finish' });
+  it('takes the highest ranked of the matrix on request (P-34)', () => {
+    const table = send(allTrue(found), { type: 'pickRanked' }, { type: 'finish' });
     const top = table.register.entries.filter((e) => e.top).map((e) => e.riskId);
     expect(top).toEqual(
       standardRegister(project, draw, 2)
@@ -262,12 +317,15 @@ describe('matrix: from sorting to picking (P-155, P-156)', () => {
     for (const riskId of ['R-01', 'R-02', 'SR-01']) {
       small = addEntry(small, { riskId, origin: 'erkundung', phase: 1 });
     }
+    // The apparent risk is rated wrongly and without a check; it is found out all the same.
     let table = send(
       open(small),
       placeTrue('R-01'),
+      next,
       placeTrue('R-02'),
-      { type: 'check', riskId: 'SR-01' },
-      { type: 'rank' },
+      next,
+      { type: 'place', riskId: 'SR-01', w: 'tief', a: 'tief' },
+      next,
     );
     expect(requiredPicks(table.state)).toBe(2);
     expect(() => send(table, { type: 'pick', riskId: 'SR-01' })).toThrow('is no risk');
@@ -284,16 +342,15 @@ describe('matrix: points (P-157, P-158)', () => {
     const max = withApparent.entries.length * B.points.exact + 5 * B.points.top;
     expect(game.score(table.state, ctx)).toEqual({ points: max, max });
     expect(table.zeit).toBe(-B.teamChecks * B.checkCostTime);
-    // The check went to the card the AI was furthest off: the apparent risk.
-    expect(table.state.cards.at(-1)?.noRisk).toBe(true);
+    // A check went to the card the AI was furthest off: the apparent risk.
+    expect(table.state.cards.at(-1)).toMatchObject({ noRisk: true, checked: true });
   });
 
   it('knows the maximum from the first moment, and counts picks only once they are final', () => {
     const state = start(withApparent);
     const max = withApparent.entries.length * B.points.exact + 5 * B.points.top;
     expect(game.score(state, ctx)).toEqual({ points: 0, max });
-    let table = send(open(found), ...found.entries.map((e) => placeTrue(e.riskId)));
-    table = send(table, { type: 'rank' }, { type: 'pickRanked' });
+    const table = send(allTrue(found), { type: 'pickRanked' });
     expect(game.score(table.state, ctx).points).toBe(found.entries.length * B.points.exact);
   });
 
@@ -333,6 +390,28 @@ describe('matrix: points (P-157, P-158)', () => {
     expect(review.filter((r) => r.picked)).toHaveLength(5);
     expect(review.filter((r) => r.picked).every((r) => r.belongsToTop)).toBe(true);
     expect(review.filter((r) => r.belongsToTop).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('names the own field and the true one for every card of the review (P-158)', () => {
+    const table = send(
+      open(withApparent),
+      { type: 'place', riskId: 'R-01', w: 'hoch', a: 'hoch' },
+      next,
+      ...withApparent.entries.slice(1).flatMap((e) => [placeTrue(e.riskId), next]),
+      { type: 'pickRanked' },
+      { type: 'finish' },
+    );
+    const review = reviewCards(table.state, project);
+    expect(review.find((r) => r.riskId === 'R-01')).toMatchObject({
+      verdict: 'daneben',
+      yours: { w: 'hoch', a: 'hoch' },
+      truth: { w: 'tief', a: 'mittel' },
+    });
+    // An apparent risk belongs in the lowest field.
+    expect(review.find((r) => r.riskId === 'SR-01')?.truth).toEqual({ w: 'tief', a: 'tief' });
+    for (const card of review.filter((r) => r.verdict === 'richtig')) {
+      expect(card.yours).toEqual(card.truth);
+    }
   });
 });
 
@@ -388,6 +467,13 @@ describe('matrix: content of the block «spiel» (P-160)', () => {
     autor: 'XX',
     status: 'entwurf',
   };
+  const fact = {
+    risiko: 'R-03',
+    wahrscheinlichkeit: 'Das Update ist angekündigt.',
+    auswirkung: 'Einige Tage Anpassung.',
+    autor: 'XX',
+    status: 'entwurf',
+  };
   const validate = (spiel: unknown) => {
     const files = makeFiles() as Record<string, Record<string, unknown>>;
     (files['phase-2.json'] as Record<string, unknown>).spiel = spiel;
@@ -398,30 +484,42 @@ describe('matrix: content of the block «spiel» (P-160)', () => {
     return result.ok ? [] : result.errors;
   };
 
-  it('accepts statements for real risks, and a block without any', () => {
+  it('accepts statements for real risks, facts for any risk, and a block without either', () => {
     expect(validate({ teamAussagen: [statement] }).ok).toBe(true);
+    expect(validate({ tatsachen: [fact, { ...fact, risiko: 'SR-01' }] }).ok).toBe(true);
     expect(validate({}).ok).toBe(true);
     expect(matrixContent.id).toBe('matrix');
   });
 
-  it('finds the statement of a risk, or none', () => {
+  it('finds the statement and the facts of a risk, or none', () => {
     const withText = {
       ...phase,
-      spiel: { teamAussagen: [statement] },
+      spiel: { teamAussagen: [statement], tatsachen: [fact] },
     } as PhaseContent<MatrixSpiel>;
     expect(teamStatement(withText, 'R-03')?.text).toBe('Das Team sagt etwas.');
     expect(teamStatement(withText, 'R-04')).toBeNull();
-    expect(teamStatement(phase, 'R-03')).toBeNull();
+    expect(cardFacts(withText, 'R-03')?.auswirkung).toBe('Einige Tage Anpassung.');
+    expect(cardFacts(withText, 'R-04')).toBeNull();
+    const bare = { ...phase, spiel: {} } as PhaseContent<MatrixSpiel>;
+    expect(teamStatement(bare, 'R-03')).toBeNull();
+    expect(cardFacts(bare, 'R-03')).toBeNull();
   });
 
-  it('hides draft statements in the published build and stays playable (P-64)', () => {
+  it('hides drafts in the published build and stays playable (P-64)', () => {
     const released = { ...statement, risiko: 'R-04', status: 'freigegeben' as const };
-    const spiel = { teamAussagen: [{ ...statement, status: 'entwurf' as const }, released] };
+    const releasedFact = { ...fact, risiko: 'R-04', status: 'freigegeben' as const };
+    const spiel = {
+      tatsachen: [{ ...fact, status: 'entwurf' as const }, releasedFact],
+      teamAussagen: [{ ...statement, status: 'entwurf' as const }, released],
+    };
     expect(matrixContent.selectReleased?.(spiel, { ...phase, spiel })).toEqual({
-      spiel: { teamAussagen: [released] },
+      spiel: { tatsachen: [releasedFact], teamAussagen: [released] },
       available: true,
     });
-    expect(matrixContent.selectReleased?.({}, phase)).toEqual({ spiel: {}, available: true });
+    expect(matrixContent.selectReleased?.({}, { ...phase, spiel: {} })).toEqual({
+      spiel: {},
+      available: true,
+    });
   });
 
   it('rejects unknown fields and texts that break the rules for texts', () => {
@@ -432,6 +530,12 @@ describe('matrix: content of the block «spiel» (P-160)', () => {
     expect(errors({ teamAussagen: [{ ...statement, status: 'fertig' }] })).toEqual([
       expect.stringContaining('«spiel.teamAussagen[0].status»'),
     ]);
+    expect(errors({ tatsachen: [{ ...fact, auswirkung: 'x'.repeat(201) }] })).toEqual([
+      expect.stringContaining('«spiel.tatsachen[0].auswirkung»: ist zu lang (201 Zeichen'),
+    ]);
+    expect(errors({ tatsachen: [{ risiko: 'R-03', autor: 'XX', status: 'entwurf' }] })).not.toEqual(
+      [],
+    );
   });
 
   it('rejects a statement for a risk the project does not have', () => {
@@ -451,145 +555,133 @@ describe('matrix: content of the block «spiel» (P-160)', () => {
       'phase-2.json, Feld «spiel.teamAussagen[1].risiko»: für «R-03» gibt es schon eine Aussage des Teams',
     ]);
   });
+
+  it('rejects facts for a risk the project does not have, and two for the same risk', () => {
+    expect(errors({ tatsachen: [{ ...fact, risiko: 'R-99' }] })).toEqual([
+      'phase-2.json, Feld «spiel.tatsachen[0].risiko»: «R-99» ist kein Risiko des Projekts',
+    ]);
+    expect(errors({ tatsachen: [fact, fact] })).toEqual([
+      'phase-2.json, Feld «spiel.tatsachen[1].risiko»: für «R-03» gibt es schon Tatsachen',
+    ]);
+  });
 });
 
-describe('matrix: the slab and its tilt (P-164, P-165)', () => {
+describe('matrix: the slab and how it takes each crate (P-164, P-165)', () => {
   const slabOf = (table: Table) => {
     const slab = game.site?.(table.state, ctx, table.register).slab;
     if (!slab) throw new Error('the matrix has no slab');
     return slab;
   };
-  const allTrue = (register: Register) =>
-    send(open(register), ...register.entries.map((entry) => placeTrue(entry.riskId)));
 
-  it('lies at rest once every card is on its true field', () => {
-    const table = allTrue(withApparent);
+  it('is empty and at rest at the start, and offers its fields', () => {
+    const slab = slabOf(open(found));
+    expect(slab).toMatchObject({ crates: [], strain: 0, movable: true });
+    expect(matrixStrain(start(found), project)).toEqual({ level: 0, probability: 0, impact: 0 });
+  });
+
+  it('lets the open card float above the field once both questions are answered', () => {
+    let table = send(open(found), { type: 'aim', riskId: 'R-01', w: 'hoch' });
+    expect(slabOf(table).crates).toEqual([]);
+    table = send(table, { type: 'aim', riskId: 'R-01', a: 'tief' });
+    expect(slabOf(table).crates).toEqual([
+      {
+        id: 'R-01',
+        col: 0,
+        row: 2,
+        look: 'open',
+        selected: true,
+        strapped: false,
+        verdict: null,
+        from: null,
+      },
+    ]);
+  });
+
+  it('stays at rest under a crate on its true field', () => {
+    const table = send(open(found), placeTrue('R-01'));
     expect(matrixStrain(table.state, project)).toEqual({ level: 0, probability: 0, impact: 0 });
     const slab = slabOf(table);
-    expect(slab.strain).toBe(0);
+    expect(slab).toMatchObject({ strain: 0, movable: false });
     expect(slab.tilt.x).toBeCloseTo(0);
     expect(slab.tilt.z).toBeCloseTo(0);
+    expect(slab.crates[0]).toMatchObject({ id: 'R-01', col: 1, row: 0, verdict: 'right' });
   });
 
-  it('tilts more the more steps the cards are off, in the steps of the balance', () => {
-    const riskId = found.entries[0]?.riskId as string;
-    const truth = trueCell(project, riskId);
-    // The opposite corner is as far as a card can be off.
-    const far = {
-      w: truth.w === 'hoch' ? 'tief' : 'hoch',
-      a: truth.a === 'hoch' ? 'tief' : 'hoch',
-    };
-    const off = send(allTrue(found), { type: 'place', riskId, ...far });
-    const steps = cellDistance(far as typeof truth, truth);
-    expect(matrixStrain(off.state, project).level).toBe(
-      B.strain.filter((from) => steps >= from).length,
-    );
-    expect(matrixStrain(off.state, project).level).toBeGreaterThan(0);
-    const slab = slabOf(off);
-    expect(Math.hypot(slab.tilt.x, slab.tilt.z)).toBeCloseTo(slab.strain / B.strain.length);
+  it.each([
+    [{ w: 'mittel', a: 'mittel' }, 1],
+    [{ w: 'hoch', a: 'mittel' }, 2],
+    [{ w: 'hoch', a: 'hoch' }, 3],
+    [{ w: 'hoch', a: 'tief' }, 3],
+  ])('tilts by the steps the crate is off: %j gives level %i', (cell, level) => {
+    // R-01 is truly tief/mittel.
+    const table = send(open(found), { type: 'place', riskId: 'R-01', ...cell });
+    const steps = cellDistance(cell as ReturnType<typeof trueCell>, trueCell(project, 'R-01'));
+    expect(B.strain.filter((from) => steps >= from).length).toBe(level);
+    expect(matrixStrain(table.state, project).level).toBe(level);
+    const slab = slabOf(table);
+    expect(Math.hypot(slab.tilt.x, slab.tilt.z)).toBeCloseTo(level / B.strain.length);
   });
 
-  it('says whether the player rates too high or too low, and sinks on that side', () => {
-    const low = found.entries.find((e) => trueCell(project, e.riskId).a !== 'hoch');
-    if (!low) throw new Error('the fixture has no risk below the highest impact');
-    const truth = trueCell(project, low.riskId);
-    const table = send(allTrue(found), {
-      type: 'place',
-      riskId: low.riskId,
-      w: truth.w,
-      a: 'hoch',
-    });
-    expect(matrixStrain(table.state, project)).toMatchObject({ probability: 0, impact: 1 });
-    expect(slabOf(table).tilt.x).toBeGreaterThan(0);
-    expect(slabOf(table).tilt.z).toBeCloseTo(0);
+  it('says on which axis the crate was rated too high or too low, and sinks on that side', () => {
+    const high = send(open(found), { type: 'place', riskId: 'R-01', w: 'tief', a: 'hoch' });
+    expect(matrixStrain(high.state, project)).toMatchObject({ probability: 0, impact: 1 });
+    expect(slabOf(high).tilt.x).toBeGreaterThan(0);
+    expect(slabOf(high).tilt.z).toBeCloseTo(0);
+    const low = send(open(found), { type: 'place', riskId: 'R-01', w: 'tief', a: 'tief' });
+    expect(matrixStrain(low.state, project)).toMatchObject({ probability: 0, impact: -1 });
+    expect(slabOf(low).tilt.x).toBeLessThan(0);
   });
 
-  it('puts one crate per card on the field it lies on, and shows what was done with it', () => {
-    const first = found.entries[0]?.riskId as string;
-    const second = found.entries[1]?.riskId as string;
-    let table = open(found);
-    expect(slabOf(table).crates).toHaveLength(found.entries.length);
-    expect(slabOf(table).crates.every((c) => c.look === 'open' && c.verdict === null)).toBe(true);
-    expect(slabOf(table).movable).toBe(true);
-    expect(
-      slabOf(table)
-        .crates.filter((c) => c.selected)
-        .map((c) => c.id),
-    ).toEqual([first]);
-
-    table = send(table, { type: 'place', riskId: first, w: 'hoch', a: 'tief' });
-    table = send(table, { type: 'check', riskId: second });
-    const crates = slabOf(table).crates;
-    expect(crates.find((c) => c.id === first)).toMatchObject({ look: 'placed', col: 0, row: 2 });
-    const truth = trueCell(project, second);
-    expect(crates.find((c) => c.id === second)).toMatchObject({
-      look: 'checked',
-      col: ['tief', 'mittel', 'hoch'].indexOf(truth.a),
-      row: ['tief', 'mittel', 'hoch'].indexOf(truth.w),
-    });
+  it('shows the crate where it was put while its answer is on show, then lets it slide (K-07)', () => {
+    let table = send(open(found), { type: 'place', riskId: 'R-01', w: 'hoch', a: 'hoch' });
+    expect(slabOf(table).crates).toEqual([
+      {
+        id: 'R-01',
+        col: 2,
+        row: 2,
+        look: 'placed',
+        selected: false,
+        strapped: false,
+        verdict: 'wrong',
+        from: null,
+      },
+    ]);
+    table = send(table, next);
+    // With the next card the slab is at rest and the crate is on its way to its true field.
+    expect(slabOf(table)).toMatchObject({ strain: 0, tilt: { x: 0, z: -0 }, movable: true });
+    expect(slabOf(table).crates).toEqual([
+      {
+        id: 'R-01',
+        col: 1,
+        row: 0,
+        look: 'placed',
+        selected: false,
+        strapped: false,
+        verdict: null,
+        from: { col: 2, row: 2 },
+      },
+    ]);
+    // Once the next card is set down nothing slides any more.
+    table = send(table, placeTrue('R-02'));
+    expect(slabOf(table).crates.find((c) => c.id === 'R-01')?.from).toBeNull();
+    // The player's own field stays on the card: it decided the points.
+    expect(table.state.cards[0]?.cell).toEqual({ w: 'hoch', a: 'hoch' });
   });
 
-  it('straps the picked crates and gives the verdicts only in the review', () => {
-    let table = send(allTrue(found), { type: 'rank' }, { type: 'pickRanked' });
+  it('marks a crate the team has checked', () => {
+    const table = send(open(found), { type: 'check', riskId: 'R-01' }, next);
+    expect(slabOf(table).crates[0]).toMatchObject({ look: 'checked', col: 1, row: 0, from: null });
+  });
+
+  it('straps the picked crates and gives the verdicts again only in the review', () => {
+    let table = send(allTrue(found), { type: 'pickRanked' });
     expect(slabOf(table).movable).toBe(false);
+    expect(slabOf(table).crates).toHaveLength(found.entries.length);
     expect(slabOf(table).crates.filter((c) => c.strapped)).toHaveLength(requiredPicks(table.state));
     expect(slabOf(table).crates.every((c) => c.verdict === null && !c.selected)).toBe(true);
     table = send(table, { type: 'finish' });
     expect(slabOf(table).crates.every((c) => c.verdict === 'right')).toBe(true);
-  });
-
-  it('moves a wrongly placed crate to its true field in the review, and only then (P-158)', () => {
-    // R-01 is truly tief/mittel; it is put two steps off, everything else where it belongs.
-    const wrong = { type: 'place', riskId: 'R-01', w: 'hoch', a: 'hoch' };
-    let table = send(allTrue(found), wrong, { type: 'rank' }, { type: 'pickRanked' });
-    const before = slabOf(table).crates.find((c) => c.id === 'R-01');
-    expect(before).toMatchObject({ col: 2, row: 2, from: null });
-    expect(slabOf(table).strain).toBeGreaterThan(0);
-    const points = game.score(table.state, ctx).points;
-
-    table = send(table, { type: 'finish' });
-    const crates = slabOf(table).crates;
-    expect(crates.find((c) => c.id === 'R-01')).toMatchObject({
-      col: 1,
-      row: 0,
-      verdict: 'wrong',
-      from: { col: 2, row: 2 },
-    });
-    // Whatever was right stays where it is.
-    expect(crates.filter((c) => c.id !== 'R-01').every((c) => c.from === null)).toBe(true);
-    // With every crate where it belongs the slab is at rest.
-    expect(slabOf(table)).toMatchObject({ strain: 0, tilt: { x: 0, z: 0 }, movable: false });
-    // Moving the crate changes nothing about the score: only the right picks are added, as ever.
-    const rightPicks = reviewCards(table.state, project).filter(
-      (r) => r.picked && r.belongsToTop,
-    ).length;
-    expect(game.score(table.state, ctx).points).toBe(points + rightPicks * B.points.top);
-    expect(table.state.cards.find((c) => c.riskId === 'R-01')?.cell).toEqual({
-      w: 'hoch',
-      a: 'hoch',
-    });
-  });
-
-  it('names the own field and the true one for every card of the review (P-158)', () => {
-    const wrong = { type: 'place', riskId: 'R-01', w: 'hoch', a: 'hoch' };
-    const table = send(
-      allTrue(withApparent),
-      wrong,
-      { type: 'rank' },
-      { type: 'pickRanked' },
-      { type: 'finish' },
-    );
-    const review = reviewCards(table.state, project);
-    expect(review.find((r) => r.riskId === 'R-01')).toMatchObject({
-      verdict: 'daneben',
-      yours: { w: 'hoch', a: 'hoch' },
-      truth: { w: 'tief', a: 'mittel' },
-    });
-    // An apparent risk belongs in the lowest field.
-    expect(review.find((r) => r.riskId === 'SR-01')?.truth).toEqual({ w: 'tief', a: 'tief' });
-    for (const card of review.filter((r) => r.verdict === 'richtig')) {
-      expect(card.yours).toEqual(card.truth);
-    }
+    expect(slabOf(table)).toMatchObject({ strain: 0, movable: false });
   });
 
   it('has an empty slab for an empty register', () => {
