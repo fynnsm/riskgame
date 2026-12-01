@@ -430,6 +430,11 @@
   white-space: normal;
 }
 
+/* Outside the rating of single cards the slab has nothing to say. */
+.site-label[data-kind='note'][data-state='off'] {
+  display: none;
+}
+
 .site-label[data-kind='note'][data-state='0'] {
   border-color: var(--good);
 }

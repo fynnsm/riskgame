@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { BALANCE } from '../../src/core/balance.ts';
 import type { LeitstandState } from '../../src/core/phases/leitstand.ts';
+import type { MatrixState } from '../../src/core/phases/matrix.ts';
 import type { MassnahmenState } from '../../src/core/phases/massnahmen.ts';
 import type { UntersuchungState } from '../../src/core/phases/untersuchung.ts';
 import { TUNING } from '../../src/render/tuning.ts';
@@ -302,44 +303,57 @@ test('takes the pins away when the game is over or the register is opened (P-76)
   await expect(screen(page, 'error')).toHaveCount(0);
 });
 
-test('plays the matrix on the slab: crates are picked up and pushed to a field (P-78, P-166)', async ({
+test('plays the matrix on the slab: a field answers both questions, the card sets the crate down (P-78, P-166)', async ({
   page,
 }) => {
   test.slow();
   let table = open(projectAfter(1));
   while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
-  const cards = table.run.register.entries.length;
   await openWith(page, '/?quality=1', progressWith(table.save));
   await page.getByTestId('project-begin').click();
   const game = screen(page, 'game');
+  const crates = page.locator('.tour-marker[data-kind="crate"]');
+  const fields = page.locator('.tour-marker[data-kind="field"]');
+  const note = page.locator('.site-label[data-marker="note:strain"]');
   await expect(game).toHaveAttribute('data-matrix-stage', 'sort');
   await expect(app(page)).toHaveAttribute('data-site', 'true');
-  await expect(page.locator('.tour-marker[data-kind="crate"]')).toHaveCount(cards);
-  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
-  await expect(page.getByTestId('matrix-strain')).toBeVisible();
+  // The slab starts empty: the cards come one at a time.
+  await expect(fields).toHaveCount(9);
+  await expect(crates).toHaveCount(0);
+  await expect(note).toHaveText('Wohin gehört Karte 1?');
 
-  // A field takes the crate in hand: the card is decided.
-  await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'false');
+  // A field answers both questions: the crate floats there, nothing is set down yet.
+  await expect(page.getByTestId('matrix-place')).toBeDisabled();
   await clickFreeMarker(page, '.tour-marker[data-kind="field"]');
-  await expect(page.getByTestId('matrix-own')).toHaveAttribute('data-decided', 'true');
-  await expect(page.getByTestId('matrix-decided')).toHaveAttribute('data-open', String(cards - 1));
+  await expect(page.getByTestId('matrix-aim')).toBeVisible();
+  await expect(crates).toHaveCount(1);
+  await expect(crates).toHaveAttribute('data-state', 'current');
+  await expect(page.getByTestId('matrix-answer')).toHaveCount(0);
 
-  // Another crate is picked up in the picture.
-  const first = await page.getByTestId('matrix-card').getAttribute('data-risk');
-  const other = page.locator(`.tour-marker[data-kind="crate"]:not([data-marker="crate:${first}"])`);
-  await other.first().dispatchEvent('click');
-  await expect(page.getByTestId('matrix-card')).not.toHaveAttribute('data-risk', first ?? '');
+  // The card sets it down, and the answer comes at once, in the card and at the slab.
+  await page.getByTestId('matrix-place').click();
+  await expect(page.getByTestId('matrix-answer')).toBeVisible();
+  const level = await page.getByTestId('matrix-strain').getAttribute('data-level');
+  await expect(note).toHaveAttribute('data-state', level ?? '');
+  await expect(fields).toHaveCount(0);
+  await page.getByTestId('matrix-next').click();
+  await expect(fields).toHaveCount(9);
+  await expect(crates).toHaveCount(1);
+  await expect(note).toHaveText('Wohin gehört Karte 2?');
 
-  // The same by keyboard: the table lies folded in the card (M-04).
-  await page.getByTestId('matrix-fold').locator('summary').click();
-  await page.getByTestId('matrix-place-hoch-hoch').focus();
+  // The same by keyboard: 1 to 3 answer the open question, Enter sets the card down (M-04).
+  await page.keyboard.press('1');
+  await page.keyboard.press('3');
+  await expect(crates).toHaveCount(2);
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('matrix-decided')).toHaveAttribute('data-open', String(cards - 2));
+  await expect(page.getByTestId('matrix-answer')).toBeVisible();
 
-  // After a reload the slab is there again, and once the fields are closed only crates remain.
+  // After a reload the answer is on show again, with both crates on the slab.
   await page.reload();
   await page.getByTestId('project-begin').click();
-  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
+  await expect(page.getByTestId('matrix-answer')).toBeVisible();
+  await expect(crates).toHaveCount(2);
+  await expect(fields).toHaveCount(0);
   await expect(screen(page, 'error')).toHaveCount(0);
 });
 
@@ -482,19 +496,33 @@ test('inspects the annex with the hammer: a part is knocked on in the picture an
   await expect(screen(page, 'error')).toHaveCount(0);
 });
 
-/** The first input of a game whose buttons in the picture only come after it; null where they are there at once. */
-const TO_BUTTONS: readonly ({ type: string } | null)[] = [
+/**
+ * Phase 2 at its fullest: every card but the last is rated, so their crates stand on the slab
+ * while the fields are still offered for the last one.
+ */
+function toLastCard(table: Table): Table {
+  let current = table;
+  for (let guard = 0; guard < 200; guard++) {
+    const state = current.run.game as MatrixState;
+    if (!state.judged && state.cards.filter((card) => !card.decided).length <= 1) return current;
+    current = send(current, carefulInput(current));
+  }
+  throw new Error('the matrix does not reach its last card');
+}
+
+/** What brings a game to the state with the most buttons in the picture; null where they are there at once. */
+const TO_BUTTONS: readonly ({ type: string } | ((table: Table) => Table) | null)[] = [
   null,
-  null,
+  toLastCard,
   { type: 'adoptAi' },
   null,
   { type: 'openCase' },
 ];
 
 /**
- * Projects to try per phase. In phase 2 the seed decides how many crates share a field; with
- * several of these three or four of them do (four with 2 and 12), which once put a crate over
- * the button of the field behind.
+ * Projects to try per phase. In phase 2 the seed decides how many crates share a field once
+ * they stand on their true fields; with several seeds three or four of them do, which once
+ * put a crate over the button of the field behind.
  */
 const REACH_SEEDS: readonly (readonly number[])[] = [
   [4711],
@@ -513,7 +541,8 @@ for (const [index, first, seed] of TO_BUTTONS.flatMap((input, phase) =>
     test.slow();
     let table = open(projectAfter(index, seed));
     while (table.run.stage !== 'game') table = send(table, { type: 'continue' });
-    if (first) table = send(table, first);
+    if (typeof first === 'function') table = first(table);
+    else if (first) table = send(table, first);
     await openWith(page, '/?quality=1', progressWith(table.save));
     await page.getByTestId('project-begin').click();
     await expect(app(page)).toHaveAttribute('data-site', 'true');

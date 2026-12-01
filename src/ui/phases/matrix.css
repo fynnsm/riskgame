@@ -1,4 +1,4 @@
-/* Phase 2, «Sortierpuzzle» (P-150 ff.). Only classes with the prefix of this phase. */
+/* Phase 2, «Risikomatrix» (P-150 ff.). Only classes with the prefix of this phase. */
 
 .phase-matrix-table {
   width: 100%;
@@ -62,9 +62,12 @@ tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
   margin-bottom: 4px;
 }
 
-.btn.phase-matrix-chip {
-  min-width: 34px;
-  min-height: 34px;
+.phase-matrix-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
   padding: 2px 6px;
   border-radius: 8px;
   font-size: 0.9rem;
@@ -74,27 +77,20 @@ tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
   border: 2px solid var(--dark);
 }
 
-.btn.phase-matrix-chip-open {
+/* The answer to the open card, not set down yet. */
+.phase-matrix-chip-aimed {
   border-style: dashed;
-  font-weight: 500;
-}
-
-.btn.phase-matrix-chip-checked {
-  background: var(--good);
-  border-color: var(--good);
-  color: #fff;
-}
-
-.btn.phase-matrix-chip[aria-current='true'] {
   box-shadow: 0 0 0 3px var(--accent);
 }
 
-.btn.phase-matrix-place {
-  width: 100%;
-  min-height: 36px;
-  padding: 2px 4px;
-  font-size: 0.8rem;
-  font-weight: 600;
+.phase-matrix-chip-judged {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.phase-matrix-chip-checked {
+  background: var(--good);
+  border-color: var(--good);
+  color: #fff;
 }
 
 .phase-matrix-card h2,
@@ -147,8 +143,71 @@ tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
   color: var(--risky);
 }
 
-/* P-164: what the slab says about the whole matrix. */
-.phase-matrix-strain {
+/* P-151: what is known in the project stands out from the wording of the risk. */
+.phase-matrix-facts {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 6px solid var(--accent);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.phase-matrix-facts h3,
+.phase-matrix-question h3 {
+  margin: 0 0 4px;
+}
+
+.phase-matrix-facts p {
+  margin: 4px 0;
+}
+
+/* P-152: the two questions, three answers side by side under each. */
+.phase-matrix-question {
+  margin: 12px 0;
+  padding: 2px;
+  border-radius: 10px;
+}
+
+.phase-matrix-answers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.btn.phase-matrix-answer {
+  min-height: 44px;
+  padding: 6px 4px;
+}
+
+.btn.phase-matrix-answer-on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn.phase-matrix-answer-on::before {
+  content: '✓ ';
+}
+
+/* The two ways around answering stand apart from the main path. */
+.phase-matrix-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.phase-matrix-more .btn {
+  flex: 1 1 12rem;
+  font-weight: 600;
+}
+
+.phase-matrix-more p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* P-154, P-164: the answer to a card; the edge says how the slab took it. */
+.phase-matrix-answer-box {
   margin: 8px 0;
   padding: 8px 12px;
   border-left: 6px solid #3d9a47;
@@ -156,16 +215,20 @@ tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
   background: #ffffff;
 }
 
-.phase-matrix-strain-1 {
+.phase-matrix-answer-box.phase-matrix-strain-1 {
   border-left-color: #d9a400;
 }
 
-.phase-matrix-strain-2 {
+.phase-matrix-answer-box.phase-matrix-strain-2 {
   border-left-color: #e0731d;
 }
 
-.phase-matrix-strain-3 {
+.phase-matrix-answer-box.phase-matrix-strain-3 {
   border-left-color: #c8372f;
+}
+
+.phase-matrix-answer-box p {
+  margin: 6px 0;
 }
 
 .phase-matrix-fold {
@@ -175,10 +238,4 @@ tr:nth-child(1) > .phase-matrix-cell:nth-child(4) {
 .phase-matrix-fold summary {
   cursor: pointer;
   font-weight: 600;
-}
-
-/* K-01: before the first move the fields of the table show that they can be chosen. */
-.phase-matrix-guided .phase-matrix-place:not(:disabled) {
-  outline: 3px solid var(--warn);
-  outline-offset: 1px;
 }

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import type { MatrixState } from '../../src/core/phases/matrix.ts';
-import { matrixScore, reviewCards } from '../../src/core/phases/matrix.ts';
+import { matrixScore, reviewCards, trueCell } from '../../src/core/phases/matrix.ts';
 import { openWith } from './support/progress.ts';
 import type { Table } from './support/project.ts';
 import { CONTENT, open, progressWith, projectAfter, send } from './support/project.ts';
@@ -44,33 +44,57 @@ test('names both edges of the slab and their three steps in the picture (K-05)',
   expect(high?.x ?? 0).toBeGreaterThan(low?.x ?? 0);
 });
 
-test('writes the number of its card on every crate and marks the one in view (K-05)', async ({
+const NEXT = { type: 'next' };
+
+/** A field one step beside the true one, and one as far from it as the matrix allows. */
+function fieldsFor(riskId: string) {
+  const truth = trueCell(CONTENT.project, riskId);
+  return {
+    truth,
+    near: { w: truth.w, a: truth.a === 'mittel' ? ('hoch' as const) : ('mittel' as const) },
+    far: {
+      w: truth.w === 'hoch' ? ('tief' as const) : ('hoch' as const),
+      a: truth.a === 'hoch' ? ('tief' as const) : ('hoch' as const),
+    },
+  };
+}
+
+test('writes the number of its card on every crate and marks the one in play (K-05)', async ({
   page,
 }) => {
   test.slow();
-  const table = await toMatrix(page);
-  const { cards, focus } = stateOf(table);
-  for (const [index, card] of cards.entries()) {
-    await expect(crate(page, card.riskId)).toHaveText(String(index + 1));
-  }
-  await expect(crate(page, focus ?? '')).toHaveAttribute('data-state', 'current');
+  const table = await toMatrix(page, (start) => {
+    const [first, second] = stateOf(start).cards;
+    if (!first || !second) throw new Error('the register has fewer than two cards');
+    const placed = send(start, {
+      type: 'place',
+      riskId: first.riskId,
+      ...fieldsFor(first.riskId).truth,
+    });
+    return send(send(placed, NEXT), { type: 'aim', riskId: second.riskId, w: 'hoch', a: 'hoch' });
+  });
+  const [first, second] = stateOf(table).cards;
+  // Only cards that are set down, and the one being answered, have a crate.
+  await expect(page.locator('.tour-marker[data-kind="crate"]')).toHaveCount(2);
+  await expect(crate(page, first?.riskId ?? '')).toHaveText('1');
+  await expect(crate(page, first?.riskId ?? '')).toHaveAttribute('data-state', 'decided');
+  await expect(crate(page, second?.riskId ?? '')).toHaveText('2');
+  await expect(crate(page, second?.riskId ?? '')).toHaveAttribute('data-state', 'current');
   await expect(page.locator('.tour-marker[data-state="current"]')).toHaveCount(1);
-  // Another card comes into view: the mark moves with it.
-  const other = cards.find((card) => card.riskId !== focus);
-  await page.getByTestId('matrix-next-card').click();
-  await expect(page.getByTestId('matrix-card')).toHaveAttribute('data-risk', other?.riskId ?? '');
-  await expect(crate(page, other?.riskId ?? '')).toHaveAttribute('data-state', 'current');
-  await expect(crate(page, focus ?? '')).toHaveAttribute('data-state', 'open');
 });
 
-test('says in the picture what the card says about the whole matrix (K-06)', async ({ page }) => {
+test('says in the picture how the slab takes the card just set down (K-06)', async ({ page }) => {
   test.slow();
-  await toMatrix(page);
-  const level = await page.getByTestId('matrix-strain').getAttribute('data-level');
-  const note = label(page, 'note:strain');
-  await expect(note).toHaveAttribute('data-state', level ?? '');
-  await expect(note).toHaveText(/^(Alles stimmig|Leichte|Deutliche|Starke)/);
+  await toMatrix(page, (start) => {
+    const first = stateOf(start).cards[0];
+    if (!first) throw new Error('the register is empty');
+    return send(start, { type: 'place', riskId: first.riskId, ...fieldsFor(first.riskId).far });
+  });
   await expect(page.getByTestId('matrix-strain')).toBeVisible();
+  await expect(page.getByTestId('matrix-strain')).toHaveAttribute('data-level', '3');
+  const note = label(page, 'note:strain');
+  await expect(note).toHaveAttribute('data-state', '3');
+  await expect(note).toHaveText(/^Starke Schieflage: /);
   // It stays inside the window, on a phone as well.
   const box = await note.boundingBox();
   const width = page.viewportSize()?.width ?? 0;
@@ -82,9 +106,9 @@ test('says in the picture what the card says about the whole matrix (K-06)', asy
 function beforeReview(table: Table): Table {
   let current = table;
   for (const card of stateOf(table).cards) {
-    current = send(current, { type: 'place', riskId: card.riskId, w: card.ai.w, a: card.ai.a });
+    current = send(send(current, { type: 'accept', riskId: card.riskId }), NEXT);
   }
-  return send(send(current, { type: 'rank' }), { type: 'pickRanked' });
+  return send(current, { type: 'pickRanked' });
 }
 
 test('says for every card where it was put and where it belongs (P-158, K-07)', async ({
@@ -122,16 +146,28 @@ test('says for every card where it was put and where it belongs (P-158, K-07)', 
   await expect(page.getByTestId('gauge-zeit')).toHaveAttribute('data-value', String(before));
 });
 
-test('lets a wrongly placed crate slide to its true field in the picture (P-158, K-07)', async ({
+test('lets a wrongly placed crate slide to its true field with the next card (P-154, K-07)', async ({
   page,
 }) => {
   test.slow();
-  const table = await toMatrix(page, beforeReview);
-  const review = reviewCards(stateOf(send(table, { type: 'finish' })), CONTENT.project);
-  const wrong =
-    review.find((r) => r.verdict === 'daneben') ?? review.find((r) => r.verdict !== 'richtig');
-  const right = review.find((r) => r.verdict === 'richtig');
-  if (!wrong || !right) throw new Error('the draw has no wrong and no right card');
+  // The first card stands rightly; the second was just set down one field beside its own.
+  const table = await toMatrix(page, (start) => {
+    const [first, second] = stateOf(start).cards;
+    if (!first || !second) throw new Error('the register has fewer than two cards');
+    const placed = send(start, {
+      type: 'place',
+      riskId: first.riskId,
+      ...fieldsFor(first.riskId).truth,
+    });
+    return send(send(placed, NEXT), {
+      type: 'place',
+      riskId: second.riskId,
+      ...fieldsFor(second.riskId).near,
+    });
+  });
+  const [right, wrong] = stateOf(table).cards;
+  if (!right || !wrong) throw new Error('the register has fewer than two cards');
+  await expect(page.getByTestId('matrix-answer')).toHaveAttribute('data-verdict', 'knapp');
   const place = async (riskId: string) => {
     const box = await crate(page, riskId).boundingBox();
     return { x: Math.round(box?.x ?? 0), y: Math.round(box?.y ?? 0) };
@@ -149,19 +185,18 @@ test('lets a wrongly placed crate slide to its true field in the picture (P-158,
   const wrongBefore = await place(wrong.riskId);
   const rightBefore = await place(right.riskId);
 
-  await page.getByTestId('next').click();
-  await expect(page.locator('[data-matrix-stage="review"]')).toBeVisible();
+  await page.getByTestId('matrix-next').click();
+  await expect(page.getByTestId('matrix-card')).toBeVisible();
   await expect
     .poll(async () => {
       const now = await place(wrong.riskId);
       return Math.hypot(now.x - wrongBefore.x, now.y - wrongBefore.y);
     })
     .toBeGreaterThan(20);
-  // What was right stays where it was.
+  // What was right stays where it was, apart from the slab coming to rest.
   const rightAfter = await place(right.riskId);
-  expect(Math.hypot(rightAfter.x - rightBefore.x, rightAfter.y - rightBefore.y)).toBeLessThan(8);
-  await expect(page.getByTestId(`matrix-truth-${wrong.riskId}`)).toContainText('richtig wäre');
-  // No field can be picked any more, and the crates keep their numbers.
-  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(0);
+  expect(Math.hypot(rightAfter.x - rightBefore.x, rightAfter.y - rightBefore.y)).toBeLessThan(12);
+  // The next card is open: the fields are offered again, and the crates keep their numbers.
+  await expect(page.locator('.tour-marker[data-kind="field"]')).toHaveCount(9);
   await expect(crate(page, wrong.riskId)).toHaveText(/^\d+/);
 });

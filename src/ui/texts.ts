@@ -495,6 +495,7 @@ export const T = {
         `Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
       checked: 'im Team geprüft',
       unchecked: 'ungeprüft von der AI übernommen',
+      own: 'selbst eingestuft',
       top: 'unter den wichtigsten',
       noMeasure: 'keine',
       apparent: 'Scheinrisiko',
@@ -677,88 +678,108 @@ export const T = {
       matrix: {
         gameTitle: 'Risikomatrix',
         guide: {
-          site: 'Tippe im Bild auf das Feld, in das dieses Risiko gehört.',
-          table: 'Setze diese Karte in der Matrix auf das Feld, in das sie gehört.',
-          goal: 'Ziel: Jedes Risiko liegt auf dem Feld, das zu seiner Wahrscheinlichkeit und Auswirkung passt.',
+          hint: 'Lies die Karte und beantworte die zwei Fragen darunter.',
+          goal: 'Ziel: Stufe jedes Risiko nach Wahrscheinlichkeit und Auswirkung richtig ein.',
         },
         gameLead:
-          'Du setzt die Risiken aus deinem Register in die Matrix und wählst die fünf wichtigsten aus.',
+          'Du stufst die Risiken aus deinem Register einzeln ein und wählst danach die fünf wichtigsten aus.',
         draft: 'Entwurf',
         rating: (probability: string, impact: string) =>
           `Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
+        // P-164: how the slab takes the card that was just set down.
         strain: {
           level: [
-            'Einstufung: alles stimmig.',
-            'Einstufung: leichte Schieflage. Etwas ist falsch eingestuft.',
-            'Einstufung: deutliche Schieflage. Mehreres ist falsch eingestuft.',
-            'Einstufung: starke Schieflage. Vieles ist falsch eingestuft.',
+            'Die Platte bleibt gerade.',
+            'Die Platte neigt sich leicht.',
+            'Die Platte neigt sich deutlich.',
+            'Die Platte neigt sich stark.',
           ],
           // K-06: the same in few words, for the note in the picture.
           short: {
             level: [
-              'Alles stimmig',
+              'Die Platte bleibt gerade',
               'Leichte Schieflage',
               'Deutliche Schieflage',
               'Starke Schieflage',
             ],
-            probabilityHigh: 'Wahrscheinlichkeit insgesamt zu hoch',
-            probabilityLow: 'Wahrscheinlichkeit insgesamt zu tief',
-            impactHigh: 'Auswirkung insgesamt zu hoch',
-            impactLow: 'Auswirkung insgesamt zu tief',
+            probabilityHigh: 'Wahrscheinlichkeit zu hoch',
+            probabilityLow: 'Wahrscheinlichkeit zu tief',
+            impactHigh: 'Auswirkung zu hoch',
+            impactLow: 'Auswirkung zu tief',
             join: (level: string, bias: readonly string[]) =>
               bias.length > 0 ? `${level}: ${bias.join(', ')} angesetzt.` : `${level}.`,
+            // Before the card is set down the note says what is asked.
+            open: (n: number) => `Wohin gehört Karte ${n}?`,
           },
-          probabilityHigh: 'Insgesamt ist die Wahrscheinlichkeit zu hoch angesetzt.',
-          probabilityLow: 'Insgesamt ist die Wahrscheinlichkeit zu tief angesetzt.',
-          impactHigh: 'Insgesamt ist die Auswirkung zu hoch angesetzt.',
-          impactLow: 'Insgesamt ist die Auswirkung zu tief angesetzt.',
+          probabilityHigh: 'Du hast die Wahrscheinlichkeit zu hoch angesetzt.',
+          probabilityLow: 'Du hast die Wahrscheinlichkeit zu tief angesetzt.',
+          impactHigh: 'Du hast die Auswirkung zu hoch angesetzt.',
+          impactLow: 'Du hast die Auswirkung zu tief angesetzt.',
         },
         slab: {
           // K-04: the picture shows crates on a slab; the words stay those of the matrix.
-          lead: 'Die Platte im Bild ist die Risikomatrix, jede Kiste eines deiner Risiken. Die AI hat sie vorsortiert und jede Einstufung begründet. Ein Teil liegt falsch: Dann neigt sich die Platte.',
-          hint: 'Tippe im Bild auf eine Kiste, um das Risiko auszuwählen, und auf ein Feld, um es dort einzustufen. Grün vorne links ist tief, rot hinten rechts ist hoch.',
+          lead: 'Die Platte im Bild ist die Risikomatrix, jede Kiste eines deiner Risiken. Grün vorne links ist tief, rot hinten rechts ist hoch. Liegt eine Kiste falsch, neigt sich die Platte.',
+          hint: 'Statt die zwei Fragen zu beantworten, kannst du im Bild auf ein Feld tippen. Gesetzt wird die Karte erst mit «Karte setzen».',
           table: 'Matrix als Tabelle',
           // K-05: written on the two edges of the slab.
           probability: 'Wahrscheinlichkeit',
           impact: 'Auswirkung',
           strapHint: 'Tippe im Bild auf die Risiken, die du auswählst.',
+          fieldLabel: (probability: string, impact: string) =>
+            `Feld wählen: Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
         },
         sort: {
-          lead: 'Die AI hat deine Risiken vorsortiert und jede Einstufung begründet. Ein Teil davon ist falsch. Entscheide bei jeder Karte, wohin sie gehört.',
-          decided: (n: number, total: number) => `${n} von ${total} Karten entschieden`,
+          lead: 'Die Karten kommen einzeln. Auf jeder steht, was im Projekt dazu bekannt ist. Daraus liest du ab, wie wahrscheinlich das Risiko ist und wie schlimm es wäre. Nach jeder Karte siehst du, ob du richtig lagst.',
+          aiLead:
+            'Die AI schlägt für jede Karte ein Feld vor. Ein Teil davon ist falsch: Sie kennt die Tatsachen aus dem Projekt nicht.',
           checks: (left: number, cost: number) =>
             `Im Team prüfen: noch ${left} Mal möglich, kostet je ${cost} Punkte Zeit`,
           matrixHeading: 'Die Matrix',
-          caption: 'Zeilen: Wahrscheinlichkeit. Spalten: Auswirkung. Die Zahlen sind deine Karten.',
+          caption:
+            'Zeilen: Wahrscheinlichkeit. Spalten: Auswirkung. Die Zahlen sind deine Karten, jede auf ihrem richtigen Feld.',
           corner: 'Wahrsch. / Auswirkung',
-          placeHere: 'Hierhin',
-          placeHereLabel: (probability: string, impact: string) =>
-            `Karte hierhin setzen: Wahrscheinlichkeit ${probability}, Auswirkung ${impact}`,
           chipLabel: (n: number, title: string, state: string) => `Karte ${n}: ${title}, ${state}`,
           chipState: {
-            open: 'Vorschlag der AI, noch offen',
-            decided: 'von dir entschieden',
+            aimed: 'deine Antwort, noch nicht gesetzt',
+            judged: 'eben gesetzt',
+            decided: 'eingestuft',
             checked: 'im Team geprüft',
           },
-          legend:
-            'Gestrichelt: noch offen, liegt auf dem Vorschlag der AI. Mit Haken: im Team geprüft.',
+          legend: 'Mit Haken: im Team geprüft. Gestrichelt: deine Antwort, noch nicht gesetzt.',
           cardOf: (n: number, total: number) => `Karte ${n} von ${total}`,
+          factsHeading: 'Was im Projekt bekannt ist',
+          factProbability: 'Zur Wahrscheinlichkeit:',
+          factImpact: 'Zur Auswirkung:',
           aiHeading: 'Vorschlag der AI',
-          yoursHeading: 'Deine Einstufung',
-          yoursOpen:
-            'Noch offen. Tippe in der Matrix auf ein Feld oder übernimm den Vorschlag der AI.',
-          yoursFromAi: 'Du hast den Vorschlag der AI ungeprüft übernommen.',
-          teamHeading: 'Prüfung im Team',
-          teamNoRisk: 'Das Team sagt: Das ist kein Risiko. Die Karte liegt darum im tiefsten Feld.',
-          teamFixed: 'Die Karte ist geprüft und bleibt auf diesem Feld.',
+          questionProbability: 'Wahrscheinlichkeit: Wie wahrscheinlich ist es?',
+          questionImpact: 'Auswirkung: Wie schlimm wäre es?',
+          place: 'Karte setzen',
+          placeHint: 'Beantworte beide Fragen, dann kannst du die Karte setzen.',
           accept: 'Vorschlag der AI übernehmen',
           check: (cost: number) => `Im Team prüfen (Zeit −${cost})`,
-          previous: 'Vorherige Karte',
           next: 'Nächste Karte',
-          nextOpen: 'Nächste offene Karte',
           finish: 'Weiter zur Auswahl',
-          openLeft: (n: number) =>
-            n === 1 ? 'Noch 1 Karte ist offen.' : `Noch ${n} Karten sind offen.`,
+        },
+        // P-154: the answer right after a card is set down.
+        answer: {
+          heading: {
+            richtig: 'Richtig eingestuft',
+            knapp: 'Knapp daneben',
+            daneben: 'Falsch eingestuft',
+          },
+          checked: 'Im Team geprüft',
+          checkedNote: 'Das Team hat die Karte auf ihr richtiges Feld gesetzt.',
+          yours: (rating: string) => `Deine Einstufung: ${rating}`,
+          truth: (rating: string) => `Richtig ist: ${rating}`,
+          same: (rating: string) => `Richtig ist: ${rating}`,
+          noRisk:
+            'Das ist kein Risiko. Die Karte gehört darum ins tiefste Feld und kann nicht zu den wichtigsten zählen.',
+          teamHeading: 'Das sagt das Team',
+          accepted: 'Du hast den Vorschlag der AI ungeprüft übernommen. Das steht nun im Register.',
+          aiRight: 'Der Vorschlag der AI stimmte.',
+          aiWrong: 'Der Vorschlag der AI war falsch.',
+          points: (points: number, max: number) => `${points} von ${max} Punkten für diese Karte`,
+          slide: 'Mit der nächsten Karte rutscht die Kiste auf ihr richtiges Feld.',
         },
         top: {
           heading: 'Die wichtigsten Risiken',
@@ -766,17 +787,16 @@ export const T = {
             n === 1
               ? 'Nur für das wichtigste Risiko gibt es in der nächsten Phase eine Massnahme. Wähle es aus.'
               : `Nur die ${n} wichtigsten Risiken bekommen in der nächsten Phase eine Massnahme. Wähle sie aus.`,
+          hint: 'Am wichtigsten ist, was wahrscheinlich und zugleich schlimm ist: in der Matrix das Feld hoch und hoch und die Felder daneben.',
           count: (n: number, required: number) => `${n} von ${required} gewählt`,
-          ranked: 'Die obersten nach deiner Matrix wählen',
+          ranked: 'Die obersten der Matrix wählen',
           picked: 'gewählt',
           noRisk: 'kein Risiko, nicht wählbar',
           finish: 'Auswahl abschliessen',
         },
         review: {
           heading: 'Auflösung',
-          lead: 'So gut passt deine Matrix zur Lage im Projekt. Bei jeder Karte steht, wo du sie eingestuft hast und wo sie hingehört.',
-          leadPicture:
-            'So gut passt deine Matrix zur Lage im Projekt. Im Bild sind die falsch eingestuften Kisten auf ihr richtiges Feld gerutscht.',
+          lead: 'So gut hast du eingestuft und ausgewählt. Bei jeder Karte steht, wo du sie eingestuft hast und wo sie hingehört.',
           // P-158: «deine Einstufung → richtig wäre».
           yours: (rating: string) => `Deine Einstufung: ${rating}`,
           truth: (rating: string) => `richtig wäre: ${rating}`,
