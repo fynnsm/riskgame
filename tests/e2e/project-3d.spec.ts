@@ -379,12 +379,12 @@ test('builds before the storm: parts are set, changed in the picture and tested 
   await openWith(page, '/?quality=1', progressWith(table.save));
   await page.getByTestId('project-begin').click();
   const game = screen(page, 'game');
-  await expect(game).toHaveAttribute('data-stage', 'vorschlag');
+  // P-201: the game starts at the first risk.
+  await expect(game).toHaveAttribute('data-stage', 'risiko');
   await expect(app(page)).toHaveAttribute('data-site', 'true');
   // Nothing can be picked in the picture before the plan stands.
   await expect(page.locator('.tour-marker')).toHaveCount(0);
 
-  await page.getByTestId('own-plan').click();
   const budget = Number(await page.getByTestId('reserve-budget').getAttribute('data-value'));
   // The first part by keyboard (M-04).
   await page.getByTestId('strategy-vermindern').focus();
@@ -569,6 +569,9 @@ for (const [index, first, seed] of TO_BUTTONS.flatMap((input, phase) =>
             const panel = document.querySelector('.panel')?.getBoundingClientRect();
             const problems: string[] = [];
             for (const node of document.querySelectorAll<HTMLElement>('.tour-marker')) {
+              // P-166: a crate that only shows where a card stands takes no tap; the field
+              // below it does, and that one must be free.
+              if (getComputedStyle(node).pointerEvents === 'none') continue;
               const box = node.getBoundingClientRect();
               const x = box.left + box.width / 2;
               const y = box.top + box.height / 2;
