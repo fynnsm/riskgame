@@ -305,7 +305,8 @@ function siteCard(state: ErkundungState, ctx: Ctx, send: Send): HTMLElement {
       button(X.finish, () => send({ type: 'finish' }), { primary: leadOut, testId: 'erk-finish' }),
       nextPlaceButton(state, ctx, send),
     ]),
-    el('details', { class: 'phase-erkundung-all', attrs: { 'data-testid': 'erk-all' } }, [
+    // P-116: open from the start, so the clues can be read as words without a click.
+    el('details', { class: 'phase-erkundung-all', attrs: { 'data-testid': 'erk-all', open: '' } }, [
       el('summary', { text: S.list }),
       ...ctx.project.orte.map((place) => {
         const here = state.clues.filter((c) => c.ort === place.id && !c.fixed);

@@ -272,6 +272,10 @@ test('plays the exploration on the building site: a place is picked in the pictu
   await expect(page.getByTestId('erk-entries')).toHaveAttribute('data-value', '1');
 
   // The same flight by keyboard: the list names every place (M-04).
+  // P-116: the list is open without a click, and can be folded away.
+  await expect(page.getByTestId('erk-all')).toHaveAttribute('open', '');
+  await page.getByTestId('erk-all').locator('summary').click();
+  await expect(page.locator('[data-testid^="erk-fly-"]').first()).toBeHidden();
   await page.getByTestId('erk-all').locator('summary').click();
   const other = page.locator(`[data-testid^="erk-fly-"]:not([data-testid="erk-fly-${picked}"])`);
   await other.first().focus();
