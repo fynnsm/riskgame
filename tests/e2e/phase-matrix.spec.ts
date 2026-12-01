@@ -63,6 +63,16 @@ function farFrom(riskId: string) {
   };
 }
 
+/** P-164: how hard a card set down on `cell` strains the slab: one level per step, at most three. */
+function strainLevel(riskId: string, cell: { w: string; a: string }): number {
+  const order = ['tief', 'mittel', 'hoch'];
+  const truth = trueCell(CONTENT.project, riskId);
+  const steps =
+    Math.abs(order.indexOf(truth.w) - order.indexOf(cell.w)) +
+    Math.abs(order.indexOf(truth.a) - order.indexOf(cell.a));
+  return Math.min(3, steps);
+}
+
 const facts = (riskId: string) =>
   (
     CONTENT.phases[1]?.spiel as {
@@ -125,7 +135,12 @@ test('takes two answers, sets the card down and says at once what was wrong (P-1
     `${truth.w}-${truth.a}`,
   );
   await expect(answer(page)).toContainText('Deine Einstufung:');
-  await expect(page.getByTestId('matrix-strain')).toHaveAttribute('data-level', '3');
+  // Which card comes first depends on the register; the strain follows from how far off it is.
+  expect(strainLevel(riskId, far)).toBeGreaterThanOrEqual(2);
+  await expect(page.getByTestId('matrix-strain')).toHaveAttribute(
+    'data-level',
+    String(strainLevel(riskId, far)),
+  );
   await expect(page.getByTestId('matrix-card-points')).toContainText('0 von 2');
   // While the answer is on show the card stands where it was put.
   await expect(page.getByTestId(`matrix-cell-${far.w}-${far.a}`)).toHaveAttribute(

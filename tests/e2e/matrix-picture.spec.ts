@@ -83,18 +83,32 @@ test('writes the number of its card on every crate and marks the one in play (K-
   await expect(page.locator('.tour-marker[data-state="current"]')).toHaveCount(1);
 });
 
+/** P-164: how hard a card set down on `cell` strains the slab: one level per step, at most three. */
+function strainLevel(riskId: string, cell: { w: string; a: string }): number {
+  const order = ['tief', 'mittel', 'hoch'];
+  const truth = trueCell(CONTENT.project, riskId);
+  const steps =
+    Math.abs(order.indexOf(truth.w) - order.indexOf(cell.w)) +
+    Math.abs(order.indexOf(truth.a) - order.indexOf(cell.a));
+  return Math.min(3, steps);
+}
+
 test('says in the picture how the slab takes the card just set down (K-06)', async ({ page }) => {
   test.slow();
-  await toMatrix(page, (start) => {
+  const table = await toMatrix(page, (start) => {
     const first = stateOf(start).cards[0];
     if (!first) throw new Error('the register is empty');
     return send(start, { type: 'place', riskId: first.riskId, ...fieldsFor(first.riskId).far });
   });
   await expect(page.getByTestId('matrix-strain')).toBeVisible();
-  await expect(page.getByTestId('matrix-strain')).toHaveAttribute('data-level', '3');
+  // Which card comes first depends on the register; the strain follows from how far off it is.
+  const first = stateOf(table).cards[0]?.riskId ?? '';
+  const level = strainLevel(first, fieldsFor(first).far);
+  expect(level).toBeGreaterThanOrEqual(2);
+  await expect(page.getByTestId('matrix-strain')).toHaveAttribute('data-level', String(level));
   const note = label(page, 'note:strain');
-  await expect(note).toHaveAttribute('data-state', '3');
-  await expect(note).toHaveText(/^Starke Schieflage: /);
+  await expect(note).toHaveAttribute('data-state', String(level));
+  await expect(note).toHaveText(level === 3 ? /^Starke Schieflage: / : /^Deutliche Schieflage: /);
   // It stays inside the window, on a phone as well.
   const box = await note.boundingBox();
   const width = page.viewportSize()?.width ?? 0;

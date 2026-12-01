@@ -76,6 +76,14 @@
   margin: -15px 0 0 -15px;
 }
 
+/*
+ * P-166: while the cards are set down, a crate on the slab only shows where a card stands.
+ * A tap goes through it to the field below, which is what can be picked then.
+ */
+:root:has([data-matrix-stage='sort']) .tour-marker[data-kind='crate'] {
+  pointer-events: none;
+}
+
 .tour-marker[data-kind='field'] {
   width: 44px;
   height: 44px;
