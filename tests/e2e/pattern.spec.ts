@@ -42,12 +42,10 @@ for (const [index, name] of NAMES.entries()) {
 
 test('every button that answers to a digit shows that digit (K-14)', async ({ page }) => {
   await toGame(page, 3);
-  // The two ways on from the plan of the AI answer to 1 and 2.
-  expect(await badge(page, '[data-testid="adopt-ai"]')).toBe('1');
-  expect(await badge(page, '[data-testid="own-plan"]')).toBe('2');
-  await page.keyboard.press('2');
-  await expect(page.getByTestId('own-plan')).toHaveCount(0);
+  // The four strategies answer to 1 to 4; taking the AI's proposal for the rest has no digit.
   const keyed = page.locator('[data-screen="game"] button[data-key]');
+  await expect(keyed).toHaveCount(4);
+  expect(await page.getByTestId('adopt-ai').getAttribute('data-key')).toBeNull();
   for (let i = 0; i < (await keyed.count()); i++) {
     const key = await keyed.nth(i).getAttribute('data-key');
     expect(await badge(page, `[data-screen="game"] button[data-key="${key}"]`)).toBe(key);
@@ -67,6 +65,10 @@ test('the button that leads on is the primary one and stays at the lower edge (K
   page,
 }) => {
   await toGame(page, 3);
+  // A choice has no button that leads on; the overview of the plan has one.
+  await expect(page.locator('[data-screen="game"] [data-primary="true"]')).toHaveCount(0);
+  await page.getByTestId('adopt-ai').click();
+  await expect(page.locator('[data-stage="uebersicht"]')).toBeVisible();
   const row = page.locator('[data-screen="game"] .actions', {
     has: page.locator('[data-primary="true"]'),
   });
@@ -74,10 +76,10 @@ test('the button that leads on is the primary one and stays at the lower edge (K
   await expect(row).toHaveCSS('position', 'sticky');
   // With the card scrolled to its top the button is still in reach.
   await page.locator('.panel').evaluate((node) => (node.scrollTop = 0));
-  await expect(page.getByTestId('own-plan')).toBeInViewport();
+  await expect(page.getByTestId('launch')).toBeInViewport();
   // Enter triggers it.
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('own-plan')).toHaveCount(0);
+  await expect(page.getByTestId('launch')).toHaveCount(0);
 });
 
 test('phase 1: Enter does not walk away from a hint that is not decided (K-14)', async ({

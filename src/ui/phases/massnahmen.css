@@ -134,3 +134,19 @@
 .phase-massnahmen-part[data-part='akzeptieren'] {
   border-style: dashed;
 }
+
+/* P-208: the AI's proposal as a label on its strategy. */
+.phase-massnahmen-ai-badge {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border: 2px solid #e0731d;
+  border-radius: 999px;
+  background: #fff4e8;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.phase-massnahmen-adopt {
+  margin: 12px 0;
+}

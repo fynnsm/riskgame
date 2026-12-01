@@ -38,7 +38,7 @@ async function toGame(page: Page): Promise<void> {
     await expect(screen(page, 'theory')).toBeVisible();
     await page.getByTestId('next').click();
   }
-  await expect(game(page, 'vorschlag')).toBeVisible();
+  await expect(game(page, 'risiko')).toBeVisible();
 }
 
 /** Accepts every risk still open, from a risk screen to the overview. */
@@ -61,8 +61,18 @@ test('plans a measure for each of the five risks, runs the time-lapse and scores
 }) => {
   const start = expectedStart();
   await toGame(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Der Plan der AI');
-  await expect(page.getByTestId('ai-plan').locator('> li')).toHaveCount(start.top.length);
+  // P-201: the game starts at the first risk. The proposal of the AI is a label on one of
+  // the four strategies (P-208), and the way to take it for everything is offered below.
+  const first = start.top[0] ?? '';
+  await expect(page.getByTestId('risk')).toHaveAttribute('data-risk', first);
+  await expect(page.getByTestId('risk-progress')).toHaveText(`Risiko 1 von ${start.top.length}`);
+  const proposed = spiel.plaene.find((p) => p.risiko === first)?.aiVorschlag.strategie ?? '';
+  await expect(page.getByTestId('ai-badge')).toHaveCount(1);
+  await expect(page.getByTestId(`strategy-${proposed}`)).toHaveAttribute('data-ai', 'true');
+  await expect(page.getByTestId(`strategy-${proposed}`).getByTestId('ai-badge')).toContainText(
+    'Vorschlag der AI',
+  );
+  await expect(page.getByTestId('adopt-ai')).toBeVisible();
 
   const budget = await gaugeValue(page, 'budget');
   const zeit = await gaugeValue(page, 'zeit');
@@ -221,8 +231,6 @@ test('is playable by keyboard alone (N-104)', async ({ page }) => {
 test('fits the width of the window on every screen of the game', async ({ page }) => {
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await toGame(page);
-  expect(await fits()).toBe(true);
-  await page.getByTestId('own-plan').click();
   await expect(page.getByTestId('strategies').locator('button')).toHaveCount(4);
   expect(await fits()).toBe(true);
   await planRest(page);

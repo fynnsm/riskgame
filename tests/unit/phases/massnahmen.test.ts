@@ -111,7 +111,7 @@ function registerWith(top: readonly string[], others: readonly string[] = []): R
 
 /** Plans every risk with the strategy the function names and stops at the overview. */
 function planAll(table: Table, pick: (riskId: string) => string): Table {
-  let current = send(table, { type: 'ownPlan' });
+  let current = table;
   while (current.state.stage === 'risiko') {
     const riskId = current.state.top[current.state.cursor] ?? '';
     current = send(current, { type: 'plan', riskId, strategie: pick(riskId) });
@@ -279,7 +279,8 @@ describe('the start of the game (P-201, P-202)', () => {
   it('plans for the risks marked as most important, by rank', () => {
     const register = standardRegister(project, draw, 2);
     const { state } = begin(register);
-    expect(state.stage).toBe('vorschlag');
+    // P-201: planning starts with the first risk; there is no step before it.
+    expect(state).toMatchObject({ stage: 'risiko', cursor: 0, revising: false });
     expect(state.top).toHaveLength(BALANCE.project.topRisks);
     expect(state.top.every((id) => findEntry(register, id)?.top)).toBe(true);
     expect(state.available).toEqual({ budget: 90, zeit: 90 });
@@ -362,7 +363,7 @@ describe('planning (P-202 to P-204, P-208)', () => {
   const top = ['R-01', 'R-02', 'R-03'];
 
   it('goes through the risks one by one and ends at the overview', () => {
-    let table = send(begin(registerWith(top)), { type: 'ownPlan' });
+    let table = begin(registerWith(top));
     expect(table.state).toMatchObject({ stage: 'risiko', cursor: 0 });
     table = send(table, { type: 'plan', riskId: 'R-01', strategie: 'vermeiden' });
     expect(table.state).toMatchObject({ stage: 'risiko', cursor: 1 });
@@ -400,6 +401,24 @@ describe('planning (P-202 to P-204, P-208)', () => {
     // What the AI says a measure costs is not what it costs.
     expect(aiEstimate(ctx, 'R-01')).toEqual({ budget: 0, zeit: 0 });
     expect(aiEstimate(ctx, 'R-03')).toEqual(strategyCost(ctx, 'R-03', 'uebertragen'));
+  });
+
+  it('takes the proposal of the AI only for what is not planned yet (P-208)', () => {
+    let table = begin(registerWith(top));
+    table = send(table, { type: 'plan', riskId: 'R-01', strategie: 'vermindern' });
+    const step = game.apply(table.state, { type: 'adoptAi' }, ctx, table.register, table.gauges);
+    expect(step.events).toEqual([{ event: 'phase.massnahmen.ai.adopt', data: { measures: 2 } }]);
+    table = send(table, { type: 'adoptAi' });
+    expect(table.state).toMatchObject({ stage: 'uebersicht', cursor: 0 });
+    expect(table.state.choices).toEqual({
+      'R-01': { strategie: 'vermindern', vonAi: false },
+      'R-02': { strategie: 'akzeptieren', vonAi: true },
+      'R-03': { strategie: 'uebertragen', vonAi: true },
+    });
+    // With the plan complete there is nothing left to adopt: not in the overview, not while revising.
+    expect(() => send(table, { type: 'adoptAi' })).toThrow(/cannot «adoptAi» in stage uebersicht/);
+    const revising = send(table, { type: 'revise', riskId: 'R-02' });
+    expect(() => send(revising, { type: 'adoptAi' })).toThrow(/nothing left to adopt/);
   });
 
   it('lets one measure be decided again and returns to the overview', () => {
@@ -464,7 +483,7 @@ describe('planning (P-202 to P-204, P-208)', () => {
     ['advancing before the launch', () => ({ type: 'advance' }), /cannot «advance» in stage/],
     ['closing before the end', () => ({ type: 'close' }), /cannot «close» in stage/],
     ['revising before the overview', () => ({ type: 'revise', riskId: 'R-01' }), /cannot «revise»/],
-    ['planning before choosing how', () => ({ type: 'plan' }), /cannot «plan» in stage vorschlag/],
+    ['the step before planning, which is gone', () => ({ type: 'ownPlan' }), /«ownPlan»/],
   ])('rejects %s', (_name, input, message) => {
     const table = begin(registerWith(top));
     expect(() => send(table, input(table))).toThrow(GameError);
@@ -472,7 +491,7 @@ describe('planning (P-202 to P-204, P-208)', () => {
   });
 
   it('rejects a plan for the wrong risk or with an unknown strategy', () => {
-    const table = send(begin(registerWith(top)), { type: 'ownPlan' });
+    const table = begin(registerWith(top));
     const bad: [PhaseInput, RegExp][] = [
       [{ type: 'plan', riskId: 'R-09', strategie: 'vermeiden' }, /R-09 is not among/],
       [{ type: 'plan', strategie: 'vermeiden' }, /undefined is not among/],
@@ -482,8 +501,6 @@ describe('planning (P-202 to P-204, P-208)', () => {
       ],
       [{ type: 'plan', riskId: 'R-01', strategie: 'zaubern' }, /Unknown strategy «zaubern»/],
       [{ type: 'plan', riskId: 'R-01' }, /Unknown strategy «undefined»/],
-      [{ type: 'adoptAi' }, /cannot «adoptAi» in stage risiko/],
-      [{ type: 'ownPlan' }, /cannot «ownPlan» in stage risiko/],
     ];
     for (const [input, message] of bad) expect(() => send(table, input)).toThrow(message);
     const overview = send(begin(registerWith(top)), { type: 'adoptAi' });
@@ -872,11 +889,12 @@ describe('the game on the building site (P-79, P-214)', () => {
 
   it('gives every risk that gets a measure an open plot, under a storm that looms', () => {
     const start = site(begin(registerWith(top)));
+    // P-201: the first risk is on the table from the start, so its plot is the one marked.
     expect(start.plots).toEqual(
-      top.map((id) => ({
+      top.map((id, index) => ({
         id: `plot:${id}`,
         part: null,
-        selected: false,
+        selected: index === 0,
         outcome: null,
         pickable: false,
       })),
@@ -885,7 +903,7 @@ describe('the game on the building site (P-79, P-214)', () => {
   });
 
   it('marks the plot being decided and puts the chosen part on it', () => {
-    let table = send(begin(registerWith(top)), { type: 'ownPlan' });
+    let table = begin(registerWith(top));
     expect(site(table).plots?.map((p) => p.selected)).toEqual([true, false, false, false]);
     table = send(table, { type: 'plan', riskId: 'R-01', strategie: 'vermindern' });
     const plots = site(table).plots ?? [];

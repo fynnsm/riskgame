@@ -830,8 +830,6 @@ export const T = {
       massnahmen: {
         gameTitle: 'Planen und Zeitraffer',
         guide: {
-          proposal:
-            'Entscheide zuerst: Planst du jedes Risiko selbst, oder übernimmst du den Plan der AI?',
           risk: 'Wähle für dieses Risiko eine der vier Strategien.',
           goal: 'Ziel: Jedes wichtige Risiko hat eine passende Strategie, und dir bleibt eine Reserve.',
         },
@@ -853,12 +851,11 @@ export const T = {
           akzeptieren: 'Wirkung: keine. Tritt das Risiko ein, trifft es dich voll.',
         } satisfies Record<StrategyId, string>,
         proposal: {
-          heading: 'Der Plan der AI',
-          lead: 'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Du kannst ihn als Ganzes übernehmen oder jedes Risiko selbst planen. Hier steht nur die Schätzung der AI; die tatsächlichen Kosten stehen bei jeder Strategie, sobald du ein Risiko selbst planst.',
+          lead: 'Für jedes Risiko schlägt die AI eine Strategie vor und schätzt deren Kosten. Ihr Vorschlag ist an der Strategie markiert. Die Schätzung der AI kann falsch sein; es gelten die Kosten, die bei der Strategie stehen.',
+          badge: (estimate: string) => `Vorschlag der AI, von ihr geschätzt: ${estimate}`,
           strategy: (name: string) => `Die AI schlägt vor: ${name}`,
           estimate: (text: string) => `Kostenschätzung der AI: ${text}`,
-          own: 'Selbst planen',
-          adopt: 'AI-Plan übernehmen',
+          adopt: 'Für alle offenen Risiken den Vorschlag der AI übernehmen',
           adoptHint:
             'Übernommene Massnahmen kannst du danach einzeln ändern. Was du ungeprüft lässt, wird im Register vermerkt.',
         },
@@ -916,7 +913,7 @@ export const T = {
         site: {
           // K-04: the picture shows building parts and a storm; the words stay those of the plan.
           proposalLead:
-            'Für deine wichtigsten Risiken hat die AI einen Massnahmenplan mit Kostenschätzung entworfen. Übernimm ihn als Ganzes oder plane jedes Risiko selbst. Hier steht nur die Schätzung der AI; die tatsächlichen Kosten stehen bei jeder Strategie, sobald du ein Risiko selbst planst. Im Bild steht jede Strategie als Bauteil am Gebäude, und der Zeitraffer zieht als Sturm darüber.',
+            'Für jedes Risiko schlägt die AI eine Strategie vor und schätzt deren Kosten. Ihr Vorschlag ist an der Strategie markiert. Die Schätzung der AI kann falsch sein; es gelten die Kosten, die bei der Strategie stehen. Im Bild steht jede Strategie als Bauteil am Gebäude, und der Zeitraffer zieht als Sturm darüber.',
           parts:
             'Im Bild: Vermeiden ist ein Umbau, Vermindern ein Stützgerüst, Übertragen ein Versicherungsschild, Akzeptieren ein leerer Platz mit Fähnchen.',
           more: 'Formulierung, deine Bewertung und Vorschlag der AI',
