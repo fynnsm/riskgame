@@ -181,6 +181,8 @@ export const BALANCE = {
          * little, clearly and badly when that crate is set down.
          */
         strain: [1, 2, 3],
+        /** P-164: what a card set down wrongly costs in stability, by the level of the tilt. */
+        strainCost: [5, 10, 20],
       },
       /** Phase 3 (P-200 ff.): a plan of measures, then the project in fast motion. */
       massnahmen: {

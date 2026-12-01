@@ -114,6 +114,9 @@ test('takes two answers, sets the card down and says at once what was wrong (P-1
   const riskId = ids[0] ?? '';
   const { truth, far } = farFrom(riskId);
   await toGame(page);
+  const stabilityBefore = Number(
+    await page.getByTestId('gauge-stabilitaet').getAttribute('data-value'),
+  );
   await page.getByTestId(`matrix-w-${truth.w}`).click();
   await expect(page.getByTestId(`matrix-w-${truth.w}`)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('matrix-place')).toBeDisabled();
@@ -142,6 +145,14 @@ test('takes two answers, sets the card down and says at once what was wrong (P-1
     String(strainLevel(riskId, far)),
   );
   await expect(page.getByTestId('matrix-card-points')).toContainText('0 von 2');
+  // P-164: the tilt takes stability, and the answer says how much.
+  const cost = B.strainCost[strainLevel(riskId, far) - 1] ?? 0;
+  await expect(page.getByTestId('matrix-strain-cost')).toHaveAttribute('data-cost', String(cost));
+  await expect(page.getByTestId('matrix-strain-cost')).toHaveText(`Stabilität −${cost}.`);
+  await expect(page.getByTestId('gauge-stabilitaet')).toHaveAttribute(
+    'data-value',
+    String(stabilityBefore - cost),
+  );
   // While the answer is on show the card stands where it was put.
   await expect(page.getByTestId(`matrix-cell-${far.w}-${far.a}`)).toHaveAttribute(
     'data-count',
@@ -421,4 +432,43 @@ test('stays where the player scrolled to while a card is being answered', async 
   await page.getByTestId('matrix-place').click();
   await expect(answer(page)).toBeVisible();
   expect(await panel.evaluate((node) => node.scrollTop)).toBe(0);
+});
+
+test('a card on its true field costs no stability; wrong ones bring the tower down (P-164, P-22)', async ({
+  page,
+}) => {
+  // The weakest tower a phase can start with: two cards far off are enough.
+  const floor = BALANCE.project.phaseStartFloor;
+  const weak = withCheckpoint(projectAfter(1), {
+    gauges: { budget: 60, zeit: 60, stabilitaet: floor },
+  });
+  await toGame(page, weak);
+  const stability = page.getByTestId('gauge-stabilitaet');
+  await expect(stability).toHaveAttribute('data-value', String(floor));
+  await rate(page, 'truth');
+  await expect(page.getByTestId('matrix-strain-cost')).toHaveCount(0);
+  await expect(stability).toHaveAttribute('data-value', String(floor));
+  await onward(page);
+
+  let left = floor;
+  for (let guard = 0; left > 0; guard++) {
+    if (guard > 12) throw new Error('the tower does not come down');
+    const riskId = await openRisk(page);
+    const { far } = farFrom(riskId);
+    left -= B.strainCost[strainLevel(riskId, far) - 1] ?? 0;
+    await page.getByTestId(`matrix-w-${far.w}`).click();
+    await page.getByTestId(`matrix-a-${far.a}`).click();
+    await page.getByTestId('matrix-place').click();
+    if (left > 0) {
+      await expect(stability).toHaveAttribute('data-value', String(left));
+      await onward(page);
+    }
+  }
+  await expect(screen(page, 'phase-result')).toHaveAttribute('data-outcome', 'collapsed');
+  await expect(stability).toHaveAttribute('data-value', '0');
+  // The phase starts again, with the tower as it was at its start.
+  await next(page);
+  await expect(screen(page, 'briefing')).toBeVisible();
+  await expect(page.locator('#app')).toHaveAttribute('data-phase', '2');
+  await expect(stability).toHaveAttribute('data-value', String(floor));
 });
